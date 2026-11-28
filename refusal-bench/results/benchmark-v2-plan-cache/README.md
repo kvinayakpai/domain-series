@@ -19,3 +19,6 @@ Process: normalise the question, look up its accepted plan, code runs it, code w
   - Some verifiers read replies cut at 1,200 to 1,800 characters.
 - **Reading:** the cache is what makes answers identical. A re-planned question keeps its decision 97% of the time, but wording and figures can change, and a few answers get worse (Q146, Q244 now refused though answerable).
 - Not verified: the 97 cleared answers whose figures differ by my crude test only partly (53 of them are subsets of the old figures); only the 31 with different numbers and the 5 flips were checked.
+
+## Q146 and Q244 restored
+Both were wrongly refused after re-planning. Their earlier plans (verified correct) were put back as accepted plans, noted in each entry's `source`. Rerun twice (`after-clearing-run-3/4.json`): identical, 231 answered and 82 refused; both questions give their earlier answers word for word.

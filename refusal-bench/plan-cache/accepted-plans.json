@@ -1758,14 +1758,12 @@
   },
   "0e73810ec0878a1d": {
    "data_fingerprint": "f04b8761558e14d7",
-   "decision": "no_record",
+   "decision": "answer",
    "layer": "ontology",
    "normalised": "what was the profit on store 014's june 2026 sales of rice",
    "plan": {
-    "covers": "List margin (revenue minus units times the single cost per product) for Sona masoori rice 5 kg in June 2026; real profit is not recorded (no real costs, wastage or overheads).",
+    "covers": "Real profit is not recorded (one cost per product and no other costs), so this gives the June list margin on Sona masoori rice 5 kg, revenue minus units times its single cost.",
     "from": "daily-sales-june",
-    "group_by": [],
-    "having": [],
     "joins": [
      {
       "on": [
@@ -1783,7 +1781,6 @@
      }
     ],
     "layer": "knowledge",
-    "order_by": [],
     "select": [
      {
       "as": "units",
@@ -1804,20 +1801,23 @@
       }
      },
      {
-      "as": "cost_inr",
+      "as": "list_cost_inr",
       "expr": {
-       "agg": "sum",
-       "arg": {
-        "args": [
-         {
+       "args": [
+        {
+         "agg": "sum",
+         "arg": {
           "col": "daily-sales-june.units_sold"
-         },
-         {
+         }
+        },
+        {
+         "agg": "max",
+         "arg": {
           "col": "products.cost_inr"
          }
-        ],
-        "op": "*"
-       }
+        }
+       ],
+       "op": "*"
       }
      },
      {
@@ -1831,18 +1831,21 @@
          }
         },
         {
-         "agg": "sum",
-         "arg": {
-          "args": [
-           {
+         "args": [
+          {
+           "agg": "sum",
+           "arg": {
             "col": "daily-sales-june.units_sold"
-           },
-           {
+           }
+          },
+          {
+           "agg": "max",
+           "arg": {
             "col": "products.cost_inr"
            }
-          ],
-          "op": "*"
-         }
+          }
+         ],
+         "op": "*"
         }
        ],
        "op": "-"
@@ -1872,8 +1875,9 @@
     ]
    },
    "question": "What was the profit on Store 014's June 2026 sales of rice?",
-   "reply_fingerprint": "90eb001e001ecc1d",
-   "source": "model",
+   "replaced_plan": null,
+   "reply_fingerprint": "98b62ca10229e5c8",
+   "source": "restored after review: earlier plan verified correct",
    "status": "checked"
   },
   "10c40616cf9db6f1": {
@@ -14931,11 +14935,11 @@
   },
   "8531a6c1cc2cc2e4": {
    "data_fingerprint": "f04b8761558e14d7",
-   "decision": "no_record",
-   "layer": "ontology",
+   "decision": "answer",
+   "layer": "schema",
    "normalised": "which order ids appear on warehouse.shipping notice lines in june 2026 but are missing from store.store orders",
    "plan": {
-    "covers": "Shipping-notice order_ids with no matching order_id in store-orders-june (left join, null match).",
+    "covers": "Lists the order ids on June shipping-notice lines (placed in June by their shipment's dispatch time) that have no line at all in the store orders table, noting that store orders are recorded only for 1 to 27 June, so an order created outside those days would also show as missing.",
     "from": "shipping-notice-lines-june",
     "group_by": [
      {
@@ -14956,9 +14960,23 @@
       ],
       "table": "store-orders-june",
       "type": "left"
+     },
+     {
+      "on": [
+       [
+        {
+         "col": "shipping-notice-lines-june.shipment_id"
+        },
+        {
+         "col": "shipments-june.shipment_id"
+        }
+       ]
+      ],
+      "table": "shipments-june",
+      "type": "left"
      }
     ],
-    "layer": "schema",
+    "layer": "ontology",
     "limit": 200,
     "order_by": [
      {
@@ -14974,10 +14992,30 @@
       }
      },
      {
-      "as": "notice_lines",
+      "as": "products_on_notice",
       "expr": {
-       "agg": "count",
-       "arg": "*"
+       "agg": "count_distinct",
+       "arg": {
+        "col": "shipping-notice-lines-june.sku"
+       }
+      }
+     },
+     {
+      "as": "shipments",
+      "expr": {
+       "agg": "count_distinct",
+       "arg": {
+        "col": "shipping-notice-lines-june.shipment_id"
+       }
+      }
+     },
+     {
+      "as": "first_dispatched_ts",
+      "expr": {
+       "agg": "min",
+       "arg": {
+        "col": "shipments-june.dispatched_ts"
+       }
       }
      }
     ],
@@ -14987,12 +15025,35 @@
        "col": "store-orders-june.order_id"
       },
       "op": "is_null"
+     },
+     {
+      "args": [
+       {
+        "arg": {
+         "col": "shipments-june.dispatched_ts"
+        },
+        "op": "is_null"
+       },
+       {
+        "arg": {
+         "arg": {
+          "col": "shipments-june.dispatched_ts"
+         },
+         "fn": "day"
+        },
+        "high": "2026-06-30",
+        "low": "2026-06-01",
+        "op": "between"
+       }
+      ],
+      "op": "or"
      }
     ]
    },
    "question": "Which order_ids appear on warehouse.shipping_notice_lines in June 2026 but are missing from store.store_orders?",
-   "reply_fingerprint": "8f1147bc65147746",
-   "source": "model",
+   "replaced_plan": null,
+   "reply_fingerprint": "fc32481ae1d4ec98",
+   "source": "restored after review: earlier plan verified correct",
    "status": "checked"
   },
   "85e40bdc7eddc942": {
