@@ -22,3 +22,14 @@ Process: normalise the question, look up its accepted plan, code runs it, code w
 
 ## Q146 and Q244 restored
 Both were wrongly refused after re-planning. Their earlier plans (verified correct) were put back as accepted plans, noted in each entry's `source`. Rerun twice (`after-clearing-run-3/4.json`): identical, 231 answered and 82 refused; both questions give their earlier answers word for word.
+
+## Full clear (all 313 plans removed) and rerun
+- 65 questions needed no model (63 on the gap list, 2 pinned). The other 248 were planned again by six Claude agents from the v4 prompt only. Two of the agents said they wrote their plans from one script after reading a single prompt in full, so those plans are less independent than the rest.
+- Two runs from the rebuilt cache (`after-full-clear-run-1/2.json`): identical. 223 answered, 90 refused.
+- Against the previous state (`after-clearing-run-3.json`): 61 replies word for word the same, 18 decision flips (12 answered to refused, 6 refused to answered), 53 with different figures, 152 whose figures sit inside the old ones, 11 where the old sit inside the new, and 18 refusals with different words.
+- Checked from the CSVs (71: the flips and the different figures; `verification-after-full-clear/`):
+  - New: 28 correct, 28 right but narrower, 4 correct refusals, 9 wrongly refused, 2 wrong.
+  - Old (same 71): 34 correct, 32 narrower, 5 correct refusals, 0 wrongly refused, 0 wrong.
+  - Wrong: Q273 (a question about Store 015 was answered with Store 014's 567 bags; the old plan refused it correctly) and Q057 (product returns are not recorded; the new plan gave unrelated UPI refunds).
+  - Wrongly refused: Q053, Q146, Q147, Q214, Q216, Q222, Q223, Q244, Q275.
+- Reading: the cache keeps answers identical, but a rebuilt cache is only as good as the plans a model writes on that day, and here it was worse than the one it replaced. The rebuilt cache is saved as `cache-after-full-clear.json`; the live `plan-cache/accepted-plans.json` was restored to the earlier verified one (`cache-before-full-clear.json`).
