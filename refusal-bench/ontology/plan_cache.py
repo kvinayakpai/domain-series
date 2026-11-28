@@ -133,7 +133,11 @@ def run_plan_any(question, plan):
         r = dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", message=PREFIX + str(plan["cannot"]), trace=[]); return r, P.render(question, r)
     # the panel's rule: plans are run as checked; render() adds what is not recorded and the stand-ins used (knowledge layer as notes, not a veto)
     r = P.run_parts(question, plan["plans"]) if "plans" in plan else P.run_plan(question, plan)
-    return r, P.render(question, r)
+    text = P.render(question, r)
+    if r["decision"] == "answer":
+        import agreement; n = agreement.note(plan)
+        if n: text += "\n" + n
+    return r, text
 
 
 # ---- the cache
