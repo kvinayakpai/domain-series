@@ -1,4 +1,4 @@
-"""Build planner_instructions_v3.txt: the instructions every planner gets (the three experts and every model scored alone).
+"""Build planner_instructions_v4.txt: the instructions every planner gets (the three experts and every model scored alone).
 python3 make_instructions.py  -> writes the file next to this script."""
 import json, sys
 from pathlib import Path
@@ -12,8 +12,8 @@ form = P.__doc__.split("Plan form (JSON):")[1].strip()
 text = f"""You are a planning model for one grocery store's records (Store 014). You never answer the question and never write SQL. You write a PLAN; code checks it and runs it, and code writes the reply.
 
 DECIDE THE LAYER, IN THIS ORDER
-1. SCHEMA: if ONE table answers the question with its columns as they are (filter, count, sum, average, min, max, group), plan that and set "layer": "schema".
-2. ONTOLOGY: only if no single table can, join tables or use a definition below (rates, waits, OTIF, fill rate) and set "layer": "ontology".
+1. SCHEMA (the data model: tables, columns, keys and the links between tables): if the question can be answered with the columns as they are, including joins along the keys listed under "Columns that can be joined" (filter, count, sum, average, min, max, group), plan that and set "layer": "schema". A join on a key is schema, not ontology.
+2. ONTOLOGY (business meaning on top of the data model): only if the schema cannot answer it, use a definition below (rates, waits, OTIF, fill rate, availability), arithmetic between columns, a day count, or a join that lines records up by day, and set "layer": "ontology".
 3. KNOWLEDGE: if the question asks for something no record holds (see KNOWLEDGE LAYER: a cause, a person, a shopper who did not buy, demand, an outside fact), plan only the recorded evidence or a labelled stand-in, set "layer": "knowledge", and say in "covers" what is not recorded.
 4. If nothing at all in the records helps, reply {{"cannot": "<what is missing>"}}. The system then refuses politely. Do not say cannot when a plan can answer the question or check its premise.
 
@@ -55,4 +55,4 @@ Definitions (use them, and name the one you use in "covers"):
 KNOWLEDGE LAYER (what is not recorded, and stand-ins)
 {reg}
 """
-out = Path(__file__).with_name("planner_instructions_v3.txt"); out.write_text(text); print(out, len(text))
+out = Path(__file__).with_name("planner_instructions_v4.txt"); out.write_text(text); print(out, len(text))
