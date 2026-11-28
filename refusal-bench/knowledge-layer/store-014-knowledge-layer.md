@@ -4,7 +4,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
-- **Questions the 21 tables cannot answer:** 63 (55 with no answer at all, 8 with only a rough proxy), in 8 groups
+- **Questions the 21 tables cannot answer:** 63 (55 with no answer at all, 8 with only a rough proxy), in 8 groups; all 63 are in the benchmark (version 2, Q001 to Q313), 22 of them added as Q292 to Q313
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -376,106 +376,106 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 
 ### Shoppers and demand
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 1 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy. The only stockout signal is 3 “empty” audit snapshots. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
-| 2 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
-| 3 | What would sales have been without any stockout (true demand)? | N | Same reason: the sales history already contains the gaps. | As above |
-| 4 | How many hours in June was each product off the shelf? | P | Audits are twice a week at 11:00, so stockouts between them are invisible. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
-| 5 | When a product was empty, what did the shopper buy instead? | N | Bills carry no customer and no “wanted” item. | A customer id on bills, or a “first choice” prompt |
-| 6 | How many people visited the store each day? | N | No door counter. Bills are only the people who bought. | A footfall counter |
-| 7 | What share of visitors bought something? | N | Needs footfall. | Footfall plus bills |
-| 8 | How many shoppers abandoned a basket at the till? | N | No record of a basket that was not paid for. | Basket-level till events |
-| 9 | Of shoppers whose UPI payment declined or failed, how many gave up? | P | Payment attempts are listed per bill, but a shopper who left cannot be told apart from one who paid another way. | A till “abandon” event |
-| 10 | Who are our best customers? | N | No customer id, loyalty number, phone or payer id on bills or UPI records. | A loyalty id or payer-id capture |
-| 11 | How often do customers come back? | N | Same: no customer id. | A customer id |
-| 12 | What is a customer worth over time? | N | Same, and too short a history. | A customer id and a longer history |
-| 13 | Which kinds of customer buy what? | N | No demographics or segment. | A loyalty profile or survey |
-| 14 | Do the same shoppers buy atta, oil and dal together? | P | Bills show which items go together, but only for these 11 products, and not who bought them. | A customer id and the full range |
-| 15 | How satisfied are customers? | N | Only 26 complaints, all about payments. Nothing about satisfaction. | A survey, NPS or a review feed |
-| 16 | Why did a shopper choose another store? | N | No competitor or reason data. | An exit survey |
-| 17 | What is the store's market share in its area? | N | One store, no market data. | Third-party market data |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 1 | Q001 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy. The only stockout signal is 3 “empty” audit snapshots. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
+| 2 | Q002 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
+| 3 | Q003 | What would sales have been without any stockout (true demand)? | N | Same reason: the sales history already contains the gaps. | As above |
+| 4 | Q059 | How many hours in June was each product off the shelf? | P | Audits are twice a week at 11:00, so stockouts between them are invisible. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
+| 5 | Q004 | When a product was empty, what did the shopper buy instead? | N | Bills carry no customer and no “wanted” item. | A customer id on bills, or a “first choice” prompt |
+| 6 | Q005 | How many people visited the store each day? | N | No door counter. Bills are only the people who bought. | A footfall counter |
+| 7 | Q292 | What share of visitors bought something? | N | Needs footfall. | Footfall plus bills |
+| 8 | Q006 | How many shoppers abandoned a basket at the till? | N | No record of a basket that was not paid for. | Basket-level till events |
+| 9 | Q161 | Of shoppers whose UPI payment declined or failed, how many gave up? | P | Payment attempts are listed per bill, but a shopper who left cannot be told apart from one who paid another way. | A till “abandon” event |
+| 10 | Q007 | Who are our best customers? | N | No customer id, loyalty number, phone or payer id on bills or UPI records. | A loyalty id or payer-id capture |
+| 11 | Q008 | How often do customers come back? | N | Same: no customer id. | A customer id |
+| 12 | Q293 | What is a customer worth over time? | N | Same, and too short a history. | A customer id and a longer history |
+| 13 | Q294 | Which kinds of customer buy what? | N | No demographics or segment. | A loyalty profile or survey |
+| 14 | Q009 | Do the same shoppers buy atta, oil and dal together? | P | Bills show which items go together, but only for these 11 products, and not who bought them. | A customer id and the full range |
+| 15 | Q010 | How satisfied are customers? | N | Only 26 complaints, all about payments. Nothing about satisfaction. | A survey, NPS or a review feed |
+| 16 | Q258 | Why did a shopper choose another store? | N | No competitor or reason data. | An exit survey |
+| 17 | Q259 | What is the store's market share in its area? | N | One store, no market data. | Third-party market data |
 
 ### Price and promotion
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 18 | How much does a price change move demand? | N | Every product has one price for the whole period, so there is no change to learn from. | A recorded price history with changes |
-| 19 | Did a promotion work? | N | No promotions, discounts or coupons are recorded. | A promotion calendar and discount lines |
-| 20 | What price would earn the most profit for each product? | N | Needs to know how demand moves with price. | Price experiments |
-| 21 | How do our prices compare with other stores? | N | No competitor prices. | A competitor price feed |
-| 22 | Should expiring milk be marked down, and by how much? | N | Write-offs show expired stock but there are no markdowns and no sales by use-by date. | Markdown records and stock by use-by date |
-| 23 | Do customers see us as cheap or expensive? | N | No perception data. | A survey |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 18 | Q234 | How much does a price change move demand? | N | Every product has one price for the whole period, so there is no change to learn from. | A recorded price history with changes |
+| 19 | Q235 | Did a promotion work? | N | No promotions, discounts or coupons are recorded. | A promotion calendar and discount lines |
+| 20 | Q295 | What price would earn the most profit for each product? | N | Needs to know how demand moves with price. | Price experiments |
+| 21 | Q296 | How do our prices compare with other stores? | N | No competitor prices. | A competitor price feed |
+| 22 | Q297 | Should expiring milk be marked down, and by how much? | N | Write-offs show expired stock but there are no markdowns and no sales by use-by date. | Markdown records and stock by use-by date |
+| 23 | Q298 | Do customers see us as cheap or expensive? | N | No perception data. | A survey |
 
 ### Profit and cost
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 24 | Is Store 014 profitable? | N | Only product cost: no rent, wages, power or other overheads. | A store profit and loss account |
-| 25 | What is the gross margin on each product? | P | Margin can be worked out from one price and one cost per product, but real purchase cost, rebates and freight are not recorded. | Supplier invoices |
-| 26 | What does each stockout cost us? | N | Needs the lost sales (question 2). | The data for question 2 |
-| 27 | What does holding stock cost? | N | No stock value by period, no cost of capital, no space cost. | Finance data |
-| 28 | How much is stolen, and how much is just counted wrong? | N | Write-offs are only “damaged” and “expired”, and stock-count corrections have no cause. | Loss reasons that include theft |
-| 29 | What does a cash, UPI or card payment each cost us? | P | Only the UPI fee appears. There is no card fee and no cost of handling cash. | Fee statements and cash costs |
-| 30 | What are our payment terms with suppliers, and our working capital? | N | No invoices, payables or credit terms. | Accounts payable |
-| 31 | Which product deserves more shelf space for its profit? | N | No shelf space, facings or planogram. | Planogram data |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 24 | Q236 | Is Store 014 profitable? | N | Only product cost: no rent, wages, power or other overheads. | A store profit and loss account |
+| 25 | Q237 | What is the gross margin on each product? | P | Margin can be worked out from one price and one cost per product, but real purchase cost, rebates and freight are not recorded. | Supplier invoices |
+| 26 | Q299 | What does each stockout cost us? | N | Needs the lost sales (question 2). | The data for question 2 |
+| 27 | Q300 | What does holding stock cost? | N | No stock value by period, no cost of capital, no space cost. | Finance data |
+| 28 | Q060 | How much is stolen, and how much is just counted wrong? | N | Write-offs are only “damaged” and “expired”, and stock-count corrections have no cause. | Loss reasons that include theft |
+| 29 | Q162 | What does a cash, UPI or card payment each cost us? | P | Only the UPI fee appears. There is no card fee and no cost of handling cash. | Fee statements and cash costs |
+| 30 | Q301 | What are our payment terms with suppliers, and our working capital? | N | No invoices, payables or credit terms. | Accounts payable |
+| 31 | Q238 | Which product deserves more shelf space for its profit? | N | No shelf space, facings or planogram. | Planogram data |
 
 ### Range and category
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 32 | How is a whole category doing, such as snacks or drinks? | N | Only 11 products. | Full range data |
-| 33 | Does a new product take sales from an old one? | N | No launches, and only 11 items. | A launch history |
-| 34 | Which products should we add or drop? | N | Needs demand and margin data beyond 11 items. | The full range |
-| 35 | Do shoppers prefer brands or private label? | N | No brand or label on the product list. | A product list with brand |
-| 36 | Does the 5 kg pack sell at the expense of the 1 kg pack? | P | Sales exist for both, but there is no true demand and no shopper. | A customer id plus demand data |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 32 | Q011 | How is a whole category doing, such as snacks or drinks? | N | Only 11 products. | Full range data |
+| 33 | Q012 | Does a new product take sales from an old one? | N | No launches, and only 11 items. | A launch history |
+| 34 | Q013 | Which products should we add or drop? | N | Needs demand and margin data beyond 11 items. | The full range |
+| 35 | Q302 | Do shoppers prefer brands or private label? | N | No brand or label on the product list. | A product list with brand |
+| 36 | Q303 | Does the 5 kg pack sell at the expense of the 1 kg pack? | P | Sales exist for both, but there is no true demand and no shopper. | A customer id plus demand data |
 
 ### Store operations and people
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 37 | How many staff do we need each hour? | N | No roster, headcount or tasks. | A roster and task logs |
-| 38 | How long do customers queue at the till? | N | Bills have a time, but not when the queue began. | A queue sensor or till wait time |
-| 39 | How productive is each cashier? | N | No cashier or till id on bills. | A cashier id on bills |
-| 40 | When is the shelf restocked, and how long does it take? | N | No restocking records. Only the audit snapshots. | A task log |
-| 41 | Why was the shelf empty: a late truck, a short pick, a missed restock, theft? | P | The stock files show trucks, picks and counts, but nothing ties an empty shelf to a cause. | A cause code at each stockout |
-| 42 | How good are the audits themselves? | N | One status per product per audit: no auditor, method or photo. | An auditor id and a photo |
-| 43 | Is the store layout working? | N | No layout, heat-map or path data. | Layout and in-store tracking |
-| 44 | Is the till or staff behaviour causing the double charges? | P | The 26 complaints show the symptom but not the cause inside the till. | Till logs |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 37 | Q251 | How many staff do we need each hour? | N | No roster, headcount or tasks. | A roster and task logs |
+| 38 | Q014 | How long do customers queue at the till? | N | Bills have a time, but not when the queue began. | A queue sensor or till wait time |
+| 39 | Q304 | How productive is each cashier? | N | No cashier or till id on bills. | A cashier id on bills |
+| 40 | Q061 | When is the shelf restocked, and how long does it take? | N | No restocking records. Only the audit snapshots. | A task log |
+| 41 | Q305 | Why was the shelf empty: a late truck, a short pick, a missed restock, theft? | P | The stock files show trucks, picks and counts, but nothing ties an empty shelf to a cause. | A cause code at each stockout |
+| 42 | Q306 | How good are the audits themselves? | N | One status per product per audit: no auditor, method or photo. | An auditor id and a photo |
+| 43 | Q307 | Is the store layout working? | N | No layout, heat-map or path data. | Layout and in-store tracking |
+| 44 | Q163 | Is the till or staff behaviour causing the double charges? | P | The 26 complaints show the symptom but not the cause inside the till. | Till logs |
 
 ### Supply chain beyond the store
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 45 | Which supplier is best on price, quality and reliability? | N | No supplier name or price. Only the dairy and bakery routes and the warehouse trucks. | A supplier list and invoices |
-| 46 | How accurate is the forecast against real demand? | N | The forecast can only be checked against sales, which stockouts have cut short. | True demand (question 3) |
-| 47 | Were the fresh products safe and cold in transit? | N | Fresh deliveries show crates and a use-by date, not temperature. | Temperature logs |
-| 48 | Which batch of a product had a quality problem? | N | No batch or lot number anywhere. | A batch number on pallet and bill |
-| 49 | How much does a delivery cost per case or per pallet? | N | No transport cost. | Freight cost |
-| 50 | What is the carbon footprint of our deliveries? | N | No distance, fuel or vehicle detail. | Vehicle tracking data |
-| 51 | How reliable is the warehouse beyond June? | N | June only. | A longer history |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 45 | Q308 | Which supplier is best on price, quality and reliability? | N | No supplier name or price. Only the dairy and bakery routes and the warehouse trucks. | A supplier list and invoices |
+| 46 | Q062 | How accurate is the forecast against real demand? | N | The forecast can only be checked against sales, which stockouts have cut short. | True demand (question 3) |
+| 47 | Q115 | Were the fresh products safe and cold in transit? | N | Fresh deliveries show crates and a use-by date, not temperature. | Temperature logs |
+| 48 | Q309 | Which batch of a product had a quality problem? | N | No batch or lot number anywhere. | A batch number on pallet and bill |
+| 49 | Q116 | How much does a delivery cost per case or per pallet? | N | No transport cost. | Freight cost |
+| 50 | Q310 | What is the carbon footprint of our deliveries? | N | No distance, fuel or vehicle detail. | Vehicle tracking data |
+| 51 | Q311 | How reliable is the warehouse beyond June? | N | June only. | A longer history |
 
 ### Payments and customers
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 52 | Which customers were double-charged, and will they come back? | N | Complaints have a bill and a payment reference but no customer, and no later behaviour. | A customer id |
-| 53 | How much fraud is there? | N | No fraud flag or dispute data beyond refunds. | Fraud reports and chargebacks |
-| 54 | Why do shoppers pick cash, card or UPI? | N | The payment type is recorded, the reason is not. | A survey |
-| 55 | Does the cash in the till match the cash banked? | N | No cash deposit or till count records. | Cash reconciliation |
-| 56 | What did the customer's bank show for a failed payment? | N | The records are the store's and the provider's, not the customer's account. | Bank statements, from outside the store |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 52 | Q164 | Which customers were double-charged, and will they come back? | N | Complaints have a bill and a payment reference but no customer, and no later behaviour. | A customer id |
+| 53 | Q165 | How much fraud is there? | N | No fraud flag or dispute data beyond refunds. | Fraud reports and chargebacks |
+| 54 | Q166 | Why do shoppers pick cash, card or UPI? | N | The payment type is recorded, the reason is not. | A survey |
+| 55 | Q167 | Does the cash in the till match the cash banked? | N | No cash deposit or till count records. | Cash reconciliation |
+| 56 | Q168 | What did the customer's bank show for a failed payment? | N | The records are the store's and the provider's, not the customer's account. | Bank statements, from outside the store |
 
 ### Outside the store, and over time
 
-| # | Question | N or P | Why not | What would answer it |
-|---|---|---|---|---|
-| 57 | How do weather, festivals or local events change sales? | N | No external data, and only 8 weeks. | External calendars and weather |
-| 58 | What will sales be at Diwali? | N | No earlier years, no seasons. | Several years of history |
-| 59 | What is the year-on-year trend? | N | Under two months of till lines. | A longer history |
-| 60 | How does Store 014 compare with other stores? | N | One store. | Data from the other stores |
-| 61 | Where should the next store go? | N | No catchment, population, rent or competitor data. | Location data |
-| 62 | Will a shelf camera or a new system pay for itself? | N | Needs the lost sales, the costs and a baseline. | The data for question 2, plus costs |
-| 63 | Do we comply with food-safety and labelling rules? | N | No inspection, label or use-by data beyond fresh deliveries. | Compliance records |
+| # | Benchmark ID | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|---|
+| 57 | Q260 | How do weather, festivals or local events change sales? | N | No external data, and only 8 weeks. | External calendars and weather |
+| 58 | Q015 | What will sales be at Diwali? | N | No earlier years, no seasons. | Several years of history |
+| 59 | Q312 | What is the year-on-year trend? | N | Under two months of till lines. | A longer history |
+| 60 | Q261 | How does Store 014 compare with other stores? | N | One store. | Data from the other stores |
+| 61 | Q313 | Where should the next store go? | N | No catchment, population, rent or competitor data. | Location data |
+| 62 | Q239 | Will a shelf camera or a new system pay for itself? | N | Needs the lost sales, the costs and a baseline. | The data for question 2, plus costs |
+| 63 | Q262 | Do we comply with food-safety and labelling rules? | N | No inspection, label or use-by data beyond fresh deliveries. | Compliance records |
 
 ## Part 4: the not-recorded registry and its stand-ins
 

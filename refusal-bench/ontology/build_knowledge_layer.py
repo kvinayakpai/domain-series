@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]; OUT = ROOT / "refusal-bench" / "knowledge-layer"
 D = json.load(open(OUT / "kpis-from-kpis-ts.json")); GAPS = json.load(open(ROOT / "src/data/store014-gaps.json")); MAP = json.load(open(ROOT / "public/data/india-grocery/store-014-map.json"))
 SL = {m["id"]: m for m in json.load(open(ROOT / "refusal-bench/semantic-layer/store-014-semantic-layer.json"))}
+BM = {m["gap_n"]: m for m in json.load(open(ROOT / "refusal-bench/knowledge-layer/gap-questions-in-benchmark.json"))}
 CM = json.load(open(ROOT / "refusal-bench/concept-map/store-014-concept-map.json"))["concepts"]
 METRICS = {"lfl": ["units_sold", "revenue"], "osa": ["osa", "osa_by_sku"], "lost-sales": [], "ira": ["count_accuracy", "count_variance_pct"], "shrink": ["count_adjust_units", "write_off_units"],
  "forecast": ["forecast_wmape", "forecast_bias"], "days-of-supply": ["days_cover"], "fresh-waste": ["write_off_rate", "write_off_by_reason", "fresh_units"], "pick-accuracy": ["pick_accuracy"],
@@ -30,7 +31,7 @@ n18 = sum(len(d["kpis"]) for d in D); assert n18 == 18
 L = ["# Store 014 knowledge layer", "",
 "What the first three layers do not hold. The data model says what is recorded, the semantic layer defines the KPIs and metrics, and the ontology gives the concepts, links and rules. This layer holds the domain knowledge around them: where each KPI goes blind, what check exposes it, what an agent must do before acting, what each record can and cannot see, what the records cannot answer, and the stand-ins that may be given instead.", "",
 f"- **KPI blind spots:** {n18}, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources", f"- **Records: what each sees:** {len(MAP['records'])} records, and {len(MAP['joins'])} joins between them with how often they agree",
-f"- **Questions the 21 tables cannot answer:** {GAPS['questions_listed']} ({GAPS['no_answer_at_all']} with no answer at all, {GAPS['only_a_proxy']} with only a rough proxy), in {GAPS['groups']} groups", f"- **Not-recorded registry:** {len(reg)} terms with their stand-ins", "",
+f"- **Questions the 21 tables cannot answer:** {GAPS['questions_listed']} ({GAPS['no_answer_at_all']} with no answer at all, {GAPS['only_a_proxy']} with only a rough proxy), in {GAPS['groups']} groups; all 63 are in the benchmark (version 2, Q001 to Q313), 22 of them added as Q292 to Q313", f"- **Not-recorded registry:** {len(reg)} terms with their stand-ins", "",
 "## How an agent uses this layer", "",
 "1. Answer from the data model and semantic layer first, then the ontology. Come here when the question asks for something none of them hold, or when a KPI is about to be acted on.",
 "2. Before acting on a KPI, read its blind spot and run its check (Part 1). Say the stand-in when one is used.",
@@ -55,8 +56,8 @@ L += ["", "Things no record looks at: " + ", ".join(t["name"] for t in MAP["thin
 for j in MAP["joins"]: L.append(f"| {j['a']} with {j['b']} | {j['how']} | {j['agree']} of {j['compared']} | {j['kind']} |")
 L += ["", "## Part 3: what the 21 tables cannot answer", "", f"{GAPS['questions_listed']} business questions, grouped. **N** = no answer at all, **P** = only a rough proxy. Five kinds of gap: {', '.join(GAPS['five_kinds_of_gap'])}.", ""]
 for g in GAPS["list"]:
-    L += [f"### {g['group']}", "", "| # | Question | N or P | Why not | What would answer it |", "|---|---|---|---|---|"]
-    for x in g["items"]: L.append(f"| {x['n']} | {x['question']} | {x['kind']} | {x['why_not']} | {x['would_answer_it']} |")
+    L += [f"### {g['group']}", "", "| # | Benchmark ID | Question | N or P | Why not | What would answer it |", "|---|---|---|---|---|---|"]
+    for x in g["items"]: L.append(f"| {x['n']} | {BM[x['n']]['benchmark_id']} | {x['question']} | {x['kind']} | {x['why_not']} | {x['would_answer_it']} |")
     L.append("")
 L += ["## Part 4: the not-recorded registry and its stand-ins", "", "`term [status; kind of gap]: what is not recorded and what stands in`. Status *not_recorded* = nothing stands in; *proxy* = a labelled stand-in may be given.", ""] + [f"- {x}" for x in reg]
 L += ["", "## Part 5: how to refuse", "", "When nothing in the four layers answers the question, say so politely and name the gap: **who** (no identity), **what did not happen** (absent events), **why** (no cause recorded), **what else** (outside the 11 products and these tables), **how long** (no duration recorded). Then say what would answer it (Part 3). Prefix used by the system: \"Sorry, I'm not in a position to answer this from Store 014's records: \".", ""]
