@@ -1708,5 +1708,395 @@
     ]
    ]
   }
+ },
+ {
+  "id": "final_tender_after_upi_failure",
+  "name": "Final approved tender after a UPI failure",
+  "area": "Payments",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "For bills where a UPI attempt did not succeed (declined, failed or no response): the tender of the approved payment that ended the bill, counted by tender. Bills with no approved payment would show as none.",
+  "formula": "count(bills with a non-approved UPI attempt) by tender of the approved payment",
+  "sql": "select coalesce((select a.tender from pos_payments a where a.bill_id=p.bill_id and a.till_status='approved'),'none (gave up)') final_tender, count(*) bills\nfrom (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved') p group by 1 order by 2 desc",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "Shoppers who left before a bill existed are not recorded. A bill that ends with an approved payment of any tender is not a walk-out.",
+  "unit": "bills",
+  "agg": null,
+  "value": {
+   "columns": [
+    "final_tender",
+    "bills"
+   ],
+   "rows": [
+    [
+     "UPI",
+     370
+    ],
+    [
+     "cash",
+     268
+    ],
+    [
+     "card",
+     118
+    ]
+   ]
+  }
+ },
+ {
+  "id": "two_methods_one_bill",
+  "name": "Bills paid with two different methods",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Bills with more than one distinct tender among approved payments, shown beside bills where more than one tender was only attempted.",
+  "formula": "count(bills with >1 distinct approved tender); count(bills with >1 distinct attempted tender)",
+  "sql": "select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_more_than_one_tender, count(*) bills from\n(select bill_id, count(distinct case when till_status='approved' then tender end) approved_tenders, count(distinct tender) attempted_tenders from pos_payments group by bill_id)",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "Every bill has exactly one approved payment, so no bill is paid two ways; a failed attempt followed by another tender is a retry, not a split payment.",
+  "unit": "bills",
+  "agg": null,
+  "value": {
+   "columns": [
+    "paid_two_ways",
+    "tried_more_than_one_tender",
+    "bills"
+   ],
+   "rows": [
+    [
+     0,
+     476,
+     30077
+    ]
+   ]
+  }
+ },
+ {
+  "id": "pallet_tare",
+  "name": "Implied pallet tare weight",
+  "area": "Supply",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "Notice weight of each pallet minus the weight of the cases on its notice lines (cases times case_kg).",
+  "formula": "pallets.notice_kg - sum(shipping_notice_lines.cases * products.case_kg)",
+  "sql": "select p.sscc, round(p.notice_kg - sum(n.cases*pr.case_kg),1) tare_kg from pallets p join shipping_notice_lines n on n.sscc=p.sscc join products pr on pr.sku=n.sku group by p.sscc order by p.sscc",
+  "sources": [
+   "pallets",
+   "shipping_notice_lines",
+   "products"
+  ],
+  "caveats": "Uses the notice's own lines; the real contents are not recorded.",
+  "unit": "kg",
+  "agg": null,
+  "value": {
+   "columns": [
+    "sscc",
+    "tare_kg"
+   ],
+   "rows": [
+    [
+     "029000010000010320",
+     22.0
+    ],
+    [
+     "029000010000010337",
+     22.0
+    ],
+    [
+     "029000010000010344",
+     22.0
+    ],
+    [
+     "029000010000010351",
+     22.0
+    ],
+    [
+     "029000010000010368",
+     22.0
+    ],
+    [
+     "029000010000010375",
+     22.0
+    ],
+    [
+     "029000010000010382",
+     22.0
+    ],
+    [
+     "029000010000010399",
+     22.0
+    ],
+    [
+     "029000010000010405",
+     22.0
+    ],
+    [
+     "029000010000010412",
+     22.0
+    ],
+    [
+     "029000010000010429",
+     22.0
+    ],
+    [
+     "029000010000010436",
+     22.0
+    ],
+    [
+     "029000010000010443",
+     22.0
+    ],
+    [
+     "029000010000010450",
+     22.0
+    ],
+    [
+     "029000010000010467",
+     22.0
+    ],
+    [
+     "029000010000010474",
+     22.0
+    ],
+    [
+     "029000010000010481",
+     22.0
+    ],
+    [
+     "029000010000010498",
+     22.0
+    ],
+    [
+     "029000010000010504",
+     22.0
+    ],
+    [
+     "029000010000010511",
+     22.0
+    ],
+    [
+     "029000010000010528",
+     22.0
+    ],
+    [
+     "029000010000010535",
+     22.0
+    ],
+    [
+     "029000010000010542",
+     22.0
+    ],
+    [
+     "029000010000010559",
+     22.0
+    ],
+    [
+     "029000010000010566",
+     22.0
+    ],
+    [
+     "029000010000010573",
+     22.0
+    ],
+    [
+     "029000010000010580",
+     22.0
+    ],
+    [
+     "029000010000010597",
+     22.0
+    ],
+    [
+     "029000010000010603",
+     22.0
+    ],
+    [
+     "029000010000010610",
+     22.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "charges_per_bill",
+  "name": "Times a bill was charged (extra debits counted)",
+  "area": "Payments",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "For each bill with extra debits: its approved payment plus the provider successes with no till payment that the refunds table links to the bill by rrn.",
+  "formula": "1 + count(refunded provider successes with no till payment) per bill",
+  "sql": "select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (select rrn from psp_upi_report where status='success') and r.rrn not in (select rrn from pos_payments where rrn is not null) group by r.bill_id order by 2 desc, 1",
+  "sources": [
+   "upi_refunds",
+   "psp_upi_report",
+   "pos_payments"
+  ],
+  "caveats": "Bills are not customers: shopper identity is not recorded. Extra debits with no refund cannot be tied to a bill.",
+  "unit": "bills",
+  "agg": null,
+  "value": {
+   "columns": [
+    "bill_id",
+    "times_charged"
+   ],
+   "rows": [
+    [
+     "B260620-110032",
+     3
+    ],
+    [
+     "B260620-110055",
+     3
+    ],
+    [
+     "B260604-140026",
+     2
+    ],
+    [
+     "B260605-120088",
+     2
+    ],
+    [
+     "B260609-040018",
+     2
+    ],
+    [
+     "B260614-100001",
+     2
+    ],
+    [
+     "B260618-110082",
+     2
+    ],
+    [
+     "B260620-110022",
+     2
+    ],
+    [
+     "B260620-110056",
+     2
+    ],
+    [
+     "B260620-120002",
+     2
+    ],
+    [
+     "B260620-120016",
+     2
+    ],
+    [
+     "B260620-120019",
+     2
+    ],
+    [
+     "B260620-120037",
+     2
+    ],
+    [
+     "B260620-120041",
+     2
+    ],
+    [
+     "B260620-120042",
+     2
+    ],
+    [
+     "B260620-120045",
+     2
+    ],
+    [
+     "B260620-120047",
+     2
+    ],
+    [
+     "B260620-120058",
+     2
+    ],
+    [
+     "B260620-120072",
+     2
+    ],
+    [
+     "B260622-140016",
+     2
+    ],
+    [
+     "B260624-090007",
+     2
+    ]
+   ]
+  }
+ },
+ {
+  "id": "timeout_provider_status",
+  "name": "Provider's final status of the UPI timeouts",
+  "area": "Payments",
+  "layer": "ontology",
+  "src": "ontology",
+  "definition": "The till's 'failed: no response' attempts matched to the provider's rows on the same initiated time and amount (the till has no rrn for them), counted by provider status.",
+  "formula": "count(timeouts) by provider status, matched on ts and amount",
+  "sql": "select s.status provider_status, count(*) timeouts from pos_payments p join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response' group by 1 order by 2 desc",
+  "sources": [
+   "pos_payments",
+   "psp_upi_report"
+  ],
+  "caveats": "Matched on time and amount, not rrn; the three bills with two matches are counted once per match.",
+  "unit": "timeouts",
+  "agg": null,
+  "value": {
+   "columns": [
+    "provider_status",
+    "timeouts"
+   ],
+   "rows": [
+    [
+     "success",
+     26
+    ],
+    [
+     "failed",
+     16
+    ],
+    [
+     "returned",
+     6
+    ]
+   ]
+  }
+ },
+ {
+  "id": "bill_amount_vs_lines",
+  "name": "Bill approved amount vs sum of till lines",
+  "area": "Sales",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "For bills that have till lines: how many have an approved amount equal to the sum of their line amounts.",
+  "formula": "count(bills where approved amount = sum(line_amount))",
+  "sql": "select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.amt - l.s) >= 0.01) differ from (select bill_id, sum(line_amount) s from pos_lines where bill_ts >= '2026-06-01' group by bill_id) l join (select bill_id, sum(amount_inr) amt from pos_payments where till_status='approved' group by bill_id) a on a.bill_id=l.bill_id",
+  "sources": [
+   "pos_lines",
+   "pos_payments"
+  ],
+  "caveats": "Till lines hold only the eleven followed items, so the line sum is below the bill amount whenever the basket had other items.",
+  "unit": "bills",
+  "agg": null,
+  "value": {
+   "columns": [
+    "bills_with_lines",
+    "equal",
+    "differ"
+   ],
+   "rows": [
+    [
+     13851,
+     0,
+     13851
+    ]
+   ]
+  }
  }
 ]

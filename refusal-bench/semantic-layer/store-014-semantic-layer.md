@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 56
-- **Ontology metrics (defined in the ontology):** 17; **derived (proposed here, owner to confirm):** 39
+- **Metrics:** 62
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 44
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -78,6 +78,12 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | UPI settlement totals | schema | 10798593.78 / 11301.86 / 0 / 10787291.92 / 18410  |
 | Payments | MDR rate | ontology | 0 % |
 | Payments | Settlement identity (net = gross - refunds - MDR) | ontology | 29 / 29  |
+| Payments | Final approved tender after a UPI failure | ontology | see below  |
+| Payments | Bills paid with two different methods | schema | 0 / 476 / 30077  |
+| Supply | Implied pallet tare weight | ontology | see below  |
+| Payments | Times a bill was charged (extra debits counted) | ontology | see below  |
+| Payments | Provider's final status of the UPI timeouts | ontology | see below  |
+| Sales | Bill approved amount vs sum of till lines | ontology | 13851 / 0 / 13851  |
 
 ## Sales
 
@@ -299,6 +305,26 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 | OIL-SUN-1L | 152 | 134 | 18 | 11.8 |
 | RICE-SM-5KG | 349 | 301 | 48 | 13.8 |
 | SUGAR-1KG | 48 | 42 | 6 | 12.5 |
+
+### Bill approved amount vs sum of till lines
+
+- **Definition:** For bills that have till lines: how many have an approved amount equal to the sum of their line amounts.
+- **Formula:** `count(bills where approved amount = sum(line_amount))`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines, pos_payments  
+- **Unit:** bills
+- **Caveat:** Till lines hold only the eleven followed items, so the line sum is below the bill amount whenever the basket had other items.
+
+```sql
+select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.amt - l.s) >= 0.01) differ from (select bill_id, sum(line_amount) s from pos_lines where bill_ts >= '2026-06-01' group by bill_id) l join (select bill_id, sum(amount_inr) amt from pos_payments where till_status='approved' group by bill_id) a on a.bill_id=l.bill_id
+```
+
+**June value:**
+
+| bills_with_lines | equal | differ |
+|---|---|---|
+| 13,851 | 0 | 13,851 |
 
 
 ## Stock
@@ -918,6 +944,55 @@ select sum(units) units, sum(value_at_cost_inr) value_at_cost from dc_stock_adju
 |---|---|
 | -96 | 6,672 |
 
+### Implied pallet tare weight
+
+- **Definition:** Notice weight of each pallet minus the weight of the cases on its notice lines (cases times case_kg).
+- **Formula:** `pallets.notice_kg - sum(shipping_notice_lines.cases * products.case_kg)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pallets, shipping_notice_lines, products  
+- **Unit:** kg
+- **Caveat:** Uses the notice's own lines; the real contents are not recorded.
+
+```sql
+select p.sscc, round(p.notice_kg - sum(n.cases*pr.case_kg),1) tare_kg from pallets p join shipping_notice_lines n on n.sscc=p.sscc join products pr on pr.sku=n.sku group by p.sscc order by p.sscc
+```
+
+**June value:**
+
+| sscc | tare_kg |
+|---|---|
+| 029000010000010320 | 22 |
+| 029000010000010337 | 22 |
+| 029000010000010344 | 22 |
+| 029000010000010351 | 22 |
+| 029000010000010368 | 22 |
+| 029000010000010375 | 22 |
+| 029000010000010382 | 22 |
+| 029000010000010399 | 22 |
+| 029000010000010405 | 22 |
+| 029000010000010412 | 22 |
+| 029000010000010429 | 22 |
+| 029000010000010436 | 22 |
+| 029000010000010443 | 22 |
+| 029000010000010450 | 22 |
+| 029000010000010467 | 22 |
+| 029000010000010474 | 22 |
+| 029000010000010481 | 22 |
+| 029000010000010498 | 22 |
+| 029000010000010504 | 22 |
+| 029000010000010511 | 22 |
+| 029000010000010528 | 22 |
+| 029000010000010535 | 22 |
+| 029000010000010542 | 22 |
+| 029000010000010559 | 22 |
+| 029000010000010566 | 22 |
+| 029000010000010573 | 22 |
+| 029000010000010580 | 22 |
+| 029000010000010597 | 22 |
+| 029000010000010603 | 22 |
+| 029000010000010610 | 22 |
+
 
 ## Payments
 
@@ -1231,6 +1306,112 @@ select sum(abs(gross_inr-refunds_inr-mdr_inr-net_inr)<0.01) ok, count(*) days fr
 | ok | days |
 |---|---|
 | 29 | 29 |
+
+### Final approved tender after a UPI failure
+
+- **Definition:** For bills where a UPI attempt did not succeed (declined, failed or no response): the tender of the approved payment that ended the bill, counted by tender. Bills with no approved payment would show as none.
+- **Formula:** `count(bills with a non-approved UPI attempt) by tender of the approved payment`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** bills
+- **Caveat:** Shoppers who left before a bill existed are not recorded. A bill that ends with an approved payment of any tender is not a walk-out.
+
+```sql
+select coalesce((select a.tender from pos_payments a where a.bill_id=p.bill_id and a.till_status='approved'),'none (gave up)') final_tender, count(*) bills
+from (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved') p group by 1 order by 2 desc
+```
+
+**June value:**
+
+| final_tender | bills |
+|---|---|
+| UPI | 370 |
+| cash | 268 |
+| card | 118 |
+
+### Bills paid with two different methods
+
+- **Definition:** Bills with more than one distinct tender among approved payments, shown beside bills where more than one tender was only attempted.
+- **Formula:** `count(bills with >1 distinct approved tender); count(bills with >1 distinct attempted tender)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** bills
+- **Caveat:** Every bill has exactly one approved payment, so no bill is paid two ways; a failed attempt followed by another tender is a retry, not a split payment.
+
+```sql
+select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_more_than_one_tender, count(*) bills from
+(select bill_id, count(distinct case when till_status='approved' then tender end) approved_tenders, count(distinct tender) attempted_tenders from pos_payments group by bill_id)
+```
+
+**June value:**
+
+| paid_two_ways | tried_more_than_one_tender | bills |
+|---|---|---|
+| 0 | 476 | 30,077 |
+
+### Times a bill was charged (extra debits counted)
+
+- **Definition:** For each bill with extra debits: its approved payment plus the provider successes with no till payment that the refunds table links to the bill by rrn.
+- **Formula:** `1 + count(refunded provider successes with no till payment) per bill`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_refunds, psp_upi_report, pos_payments  
+- **Unit:** bills
+- **Caveat:** Bills are not customers: shopper identity is not recorded. Extra debits with no refund cannot be tied to a bill.
+
+```sql
+select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (select rrn from psp_upi_report where status='success') and r.rrn not in (select rrn from pos_payments where rrn is not null) group by r.bill_id order by 2 desc, 1
+```
+
+**June value:**
+
+| bill_id | times_charged |
+|---|---|
+| B260620-110032 | 3 |
+| B260620-110055 | 3 |
+| B260604-140026 | 2 |
+| B260605-120088 | 2 |
+| B260609-040018 | 2 |
+| B260614-100001 | 2 |
+| B260618-110082 | 2 |
+| B260620-110022 | 2 |
+| B260620-110056 | 2 |
+| B260620-120002 | 2 |
+| B260620-120016 | 2 |
+| B260620-120019 | 2 |
+| B260620-120037 | 2 |
+| B260620-120041 | 2 |
+| B260620-120042 | 2 |
+| B260620-120045 | 2 |
+| B260620-120047 | 2 |
+| B260620-120058 | 2 |
+| B260620-120072 | 2 |
+| B260622-140016 | 2 |
+| B260624-090007 | 2 |
+
+### Provider's final status of the UPI timeouts
+
+- **Definition:** The till's 'failed: no response' attempts matched to the provider's rows on the same initiated time and amount (the till has no rrn for them), counted by provider status.
+- **Formula:** `count(timeouts) by provider status, matched on ts and amount`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** defined in the ontology
+- **Reads:** pos_payments, psp_upi_report  
+- **Unit:** timeouts
+- **Caveat:** Matched on time and amount, not rrn; the three bills with two matches are counted once per match.
+
+```sql
+select s.status provider_status, count(*) timeouts from pos_payments p join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response' group by 1 order by 2 desc
+```
+
+**June value:**
+
+| provider_status | timeouts |
+|---|---|
+| success | 26 |
+| failed | 16 |
+| returned | 6 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)
