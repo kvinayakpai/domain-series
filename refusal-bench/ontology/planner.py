@@ -472,14 +472,18 @@ def coverage_error(question, ctxs):
 
 
 def plan_layer(plan):
-    """schema: one table, its columns as they are. ontology: a join, arithmetic or a day count (a definition from the ontology)."""
-    if plan.get("joins"): return "ontology"
+    """Owner's definition (28 Nov 2026): schema = the data model: tables, columns, and joins along its keys (a plain column = column match inside one join group).
+    ontology = a business definition on top: arithmetic between columns, a day count, or a join that aligns by time (a day function) instead of a key.
+    (Until 28 Nov 18:25 this was: any join = ontology, one table = schema.)"""
     def has(x):
         if isinstance(x, dict):
             if x.get("op") in ("+", "-", "*", "/") and "args" in x: return True
             if x.get("fn") in ("days_between", "hours_between"): return True
             return any(has(v) for v in x.values())
         return any(has(v) for v in x) if isinstance(x, list) else False
+    for j in plan.get("joins", []):
+        for pair in j.get("on", []):
+            if not all(isinstance(n, dict) and set(n) == {"col"} for n in pair): return "ontology"   # joined by a function (a day), not by a key
     return "ontology" if any(has(plan.get(k)) for k in ("select", "having", "where", "group_by")) else "schema"
 
 
@@ -638,7 +642,7 @@ def model_plan_raw(question, layer=None):
     think_off = "nvidia" in base
     for attempt in range(int(os.environ.get("TRIES", "4"))):
         try:
-            content = prompt_v3(question, layer) if os.environ.get("INSTR_V3") else prompt_v2(question) if os.environ.get("INSTR_V2") else prompt_for(question)
+            content = prompt_v4(question, layer) if os.environ.get("INSTR_V4") else prompt_v3(question, layer) if os.environ.get("INSTR_V3") else prompt_v2(question) if os.environ.get("INSTR_V2") else prompt_for(question)
             body = {"model": model, "messages": [{"role": "user", "content": content}], "temperature": 0, "max_tokens": 16000}
             if think_off: body["chat_template_kwargs"] = {"enable_thinking": False}
             r = requests.post(f"{base}/chat/completions", timeout=int(os.environ.get("TIMEOUT", "240")), headers={"Authorization": "Bearer " + os.environ[os.environ.get("KEY_ENV", "NVIDIA_API_KEY")]}, json=body)
@@ -728,3 +732,10 @@ def prompt_v3(question, layer=None):
     from pathlib import Path
     note = ("\n" + __import__("step2").LAYER_NOTES[layer] + "\n") if layer else ""
     return Path(__file__).with_name("planner_instructions_v3.txt").read_text() + note + "\nQUESTION: " + question + "\nReply with JSON only."
+
+
+def prompt_v4(question, layer=None):
+    """Version 4 instructions (planner_instructions_v4.txt): the owner's layer definitions (schema = data model incl. joins along keys). `layer` adds the layer the panel assigned."""
+    from pathlib import Path
+    note = ("\n" + __import__("step2").LAYER_NOTES[layer] + "\n") if layer else ""
+    return Path(__file__).with_name("planner_instructions_v4.txt").read_text() + note + "\nQUESTION: " + question + "\nReply with JSON only."
