@@ -91,6 +91,20 @@ def run_gap(question, n):
     return dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", gap=n, message=PREFIX + g["why_not"] + " To answer it, Store 014 would need: " + g["would_answer_it"] + ".", trace=[])
 
 
+_STORES = None
+def known_stores():
+    """The store numbers the records are about, read from the records' own README (not typed in here)."""
+    global _STORES
+    if _STORES is None: _STORES = {int(n) for n in re.findall(r"\bStore\s+(\d{3})\b", (DATA / "README.md").read_text())}
+    return _STORES
+
+def scope_check(question):
+    """Generic: a question that names a store the records are not about is outside them. Returns the reason, or None."""
+    named = {int(n) for n in re.findall(r"\bstore\s*#?\s*(\d{1,4})\b", question, flags=re.I)}
+    other = sorted(named - known_stores())
+    if other: return "the records are for " + ", ".join(f"Store {n:03d}" for n in sorted(known_stores())) + " only; the question names " + ", ".join(f"Store {n:03d}" for n in other) + "."
+    return None
+
 _GAPQ = None
 def gap_registry():
     """The knowledge layer's list of questions the records cannot answer, as normalised question -> gap number. A question on it is refused without asking a model."""
@@ -140,7 +154,10 @@ def put(c, question, plan, status="checked", source="model"):
 
 def answer(question, plan_fn=None, cache=None, save_new=True):
     """The one entry point. Cache hit: run the stored plan (no model). Miss: plan once with plan_fn, check, store, serve."""
-    c = cache if cache is not None else load(); k = key_of(question); e = c["entries"].get(k)
+    c = cache if cache is not None else load(); k = key_of(question)
+    why = scope_check(question)
+    if why: return dict(reply=PREFIX + why, source="scope-check", key=k, status="checked", decision="no_record", layer="knowledge")
+    e = c["entries"].get(k)
     if e and e["data_fingerprint"] == data_fingerprint():
         r, reply = run_plan_any(question, e["plan"])
         if fingerprint(reply) == e["reply_fingerprint"]:
