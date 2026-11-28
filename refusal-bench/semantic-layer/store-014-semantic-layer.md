@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 54
-- **Ontology metrics (defined in the ontology):** 17; **derived (proposed here, owner to confirm):** 37
+- **Metrics:** 56
+- **Ontology metrics (defined in the ontology):** 17; **derived (proposed here, owner to confirm):** 39
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -31,6 +31,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Sales | Tender mix | schema | see below  |
 | Sales | Bills needing a second payment attempt | schema | 846 bills |
 | Sales | Retry payment attempts | schema | 872 attempts |
+| Sales | Seconds between a failed first payment attempt and the second | ontology | see below  |
+| Stock | Dates the forecast's book stock differs from the previous day's closing book stock | ontology | see below  |
 | Sales | List margin per unit | knowledge | see below  |
 | Stock | Write-off units | schema | 504 units |
 | Stock | Write-offs by reason | schema | see below  |
@@ -245,6 +247,29 @@ select count(*) - count(distinct bill_id) from pos_payments
 
 872
 
+### Seconds between a failed first payment attempt and the second
+
+- **Definition:** Average seconds from attempt 1 to attempt 2 on the same bill, split by how attempt 1 ended: 'failed: no response' or 'declined'.
+- **Formula:** `avg(attempt 2 ts - attempt 1 ts), per bill, by attempt 1 till_status`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** seconds
+- **Caveat:** Bills with a second attempt only. Counts bills, not shoppers.
+
+```sql
+select a1.till_status, count(*) bills, round(avg((julianday(a2.ts)-julianday(a1.ts))*86400.0),2) avg_seconds
+from pos_payments a1 join pos_payments a2 on a2.bill_id=a1.bill_id and a2.attempt=2
+where a1.attempt=1 and a1.till_status in ('failed: no response','declined') group by a1.till_status order by a1.till_status
+```
+
+**June value:**
+
+| till_status | bills | avg_seconds |
+|---|---|---|
+| declined | 663 | 16.36 |
+| failed: no response | 42 | 30 |
+
 ### List margin per unit
 
 - **Definition:** Selling price minus the single cost per product. A list margin, not a real margin.
@@ -277,6 +302,54 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 
 
 ## Stock
+
+### Dates the forecast's book stock differs from the previous day's closing book stock
+
+- **Definition:** For each June date after the first: how many product rows have forecasts.book_on_hand different from inventory_book.book_on_hand_close of the day before. Both are in units.
+- **Formula:** `forecasts.book_on_hand <> inventory_book.book_on_hand_close at date - 1 day, per date`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** forecasts, inventory_book  
+- **Unit:** dates
+- **Caveat:** 1 June has no previous day in the records.
+
+```sql
+select f.date, count(*) product_rows, sum(f.book_on_hand<>i.book_on_hand_close) differ
+from forecasts f join inventory_book i on i.sku=f.sku and i.date=date(f.date,'-1 day')
+group by f.date having differ>0 order by f.date
+```
+
+**June value:**
+
+| date | product_rows | differ |
+|---|---|---|
+| 2026-06-02 | 7 | 7 |
+| 2026-06-03 | 7 | 7 |
+| 2026-06-04 | 7 | 7 |
+| 2026-06-05 | 7 | 7 |
+| 2026-06-06 | 7 | 7 |
+| 2026-06-07 | 7 | 7 |
+| 2026-06-08 | 7 | 7 |
+| 2026-06-09 | 7 | 7 |
+| 2026-06-10 | 7 | 7 |
+| 2026-06-11 | 7 | 7 |
+| 2026-06-12 | 7 | 6 |
+| 2026-06-13 | 7 | 7 |
+| 2026-06-14 | 7 | 7 |
+| 2026-06-15 | 7 | 7 |
+| 2026-06-16 | 7 | 7 |
+| 2026-06-17 | 7 | 7 |
+| 2026-06-18 | 7 | 7 |
+| 2026-06-19 | 7 | 7 |
+| 2026-06-20 | 7 | 7 |
+| 2026-06-21 | 7 | 7 |
+| 2026-06-22 | 7 | 7 |
+| 2026-06-23 | 7 | 7 |
+| 2026-06-24 | 7 | 6 |
+| 2026-06-25 | 7 | 6 |
+| 2026-06-26 | 7 | 7 |
+| 2026-06-27 | 7 | 7 |
+| 2026-06-28 | 7 | 7 |
 
 ### Write-off units
 

@@ -76,7 +76,8 @@ s14:Forecast b:basis "copy (28-day mean of recorded sales)" ;
         d:col_forecasts_june__reorder_point,
         d:col_forecasts_june__sku ;
     b:meaning "A prediction of demand per product per day" ;
-    b:measuredBy b:metric_forecast_bias,
+    b:measuredBy b:metric_book_vs_prev_close,
+        b:metric_forecast_bias,
         b:metric_forecast_wmape,
         b:metric_ordered_units .
 
@@ -119,6 +120,7 @@ s14:PaymentAttempt b:basis "observes the till's answer; a timeout is 'not known 
         d:col_pos_payments_june__till_status ;
     b:meaning "One try to pay a bill by one tender" ;
     b:measuredBy b:metric_retry_attempts,
+        b:metric_retry_gap_seconds,
         b:metric_second_payment_bills,
         b:metric_tender_mix,
         b:metric_upi_attempts,
@@ -403,6 +405,21 @@ b:metric_book_stock_close a b:Metric ;
     b:readsTable d:table_inventory_book_june ;
     b:sql "select sku, book_on_hand_close from inventory_book where date=(select max(date) from inventory_book) order by sku" ;
     b:unit "packs" .
+
+b:metric_book_vs_prev_close a b:Metric ;
+    rdfs:label "Dates the forecast's book stock differs from the previous day's closing book stock" ;
+    b:area "Stock" ;
+    b:caveat "1 June has no previous day in the records." ;
+    b:definedIn "derived" ;
+    b:definition "For each June date after the first: how many product rows have forecasts.book_on_hand different from inventory_book.book_on_hand_close of the day before. Both are in units." ;
+    b:formula "forecasts.book_on_hand <> inventory_book.book_on_hand_close at date - 1 day, per date" ;
+    b:layer "ontology" ;
+    b:readsTable d:table_forecasts_june,
+        d:table_inventory_book_june ;
+    b:sql """select f.date, count(*) product_rows, sum(f.book_on_hand<>i.book_on_hand_close) differ
+from forecasts f join inventory_book i on i.sku=f.sku and i.date=date(f.date,'-1 day')
+group by f.date having differ>0 order by f.date""" ;
+    b:unit "dates" .
 
 b:metric_cases_ordered a b:Metric ;
     rdfs:label "Cases ordered" ;
@@ -700,6 +717,20 @@ b:metric_retry_attempts a b:Metric ;
     b:readsTable d:table_pos_payments_june ;
     b:sql "select count(*) - count(distinct bill_id) from pos_payments" ;
     b:unit "attempts" .
+
+b:metric_retry_gap_seconds a b:Metric ;
+    rdfs:label "Seconds between a failed first payment attempt and the second" ;
+    b:area "Sales" ;
+    b:caveat "Bills with a second attempt only. Counts bills, not shoppers." ;
+    b:definedIn "derived" ;
+    b:definition "Average seconds from attempt 1 to attempt 2 on the same bill, split by how attempt 1 ended: 'failed: no response' or 'declined'." ;
+    b:formula "avg(attempt 2 ts - attempt 1 ts), per bill, by attempt 1 till_status" ;
+    b:layer "ontology" ;
+    b:readsTable d:table_pos_payments_june ;
+    b:sql """select a1.till_status, count(*) bills, round(avg((julianday(a2.ts)-julianday(a1.ts))*86400.0),2) avg_seconds
+from pos_payments a1 join pos_payments a2 on a2.bill_id=a1.bill_id and a2.attempt=2
+where a1.attempt=1 and a1.till_status in ('failed: no response','declined') group by a1.till_status order by a1.till_status""" ;
+    b:unit "seconds" .
 
 b:metric_revenue a b:Metric ;
     rdfs:label "Revenue (followed items)" ;

@@ -8,7 +8,7 @@
 
 **Fail closed.** If a stored plan no longer gives its accepted reply, the question is blocked until a person re-accepts it. If the data or the semantic layer changed (data fingerprint), the stored plan is not trusted.
 
-**Status.** `checked` = code accepted it. `verified` = a separate verifier agrees the answer is right (not yet set; 0 of 269). Holds 313 plans: 269 from the panel's winners and 44 new; 63 are `{"gap": n}` refusals from the knowledge layer.
+**Status.** `checked` = code accepted it. `verified` = a separate verifier agrees the answer is right (not yet set; 0 of 269). Holds 313 plans: 269 from the panel's winners and 44 new; 63 are `{"gap": n}` refusals; two are metric plans from approved pins (`metric-pins.json`). On a miss, code checks the gap list and the pins before asking a model.
 
 **Not covered yet.** A paraphrase that normalises to a different key is planned again and may get a different plan. The 22 questions added in benchmark v2 and the questions the panel refused have no stored plan.
 

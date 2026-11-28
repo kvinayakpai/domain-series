@@ -46,6 +46,12 @@ check("a gap plan refuses outright, with the knowledge layer's reason and what w
 check("an unknown gap number is refused", C.run_gap("x", 9999)["decision"] == "no_record")
 rg = C.answer("What did stockouts cost?", plan_fn=lambda q: {"gap": 17}, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
 check("a gap plan is stored and served from the cache", rg["decision"] == "no_record" and rg["source"] == "planned")
+gq = next(iter(C.gap_registry()))
+rl = C.answer(gq, plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+check("a question on the knowledge layer's gap list is refused outright without calling the model", rl["decision"] == "no_record" and rl["source"] == "gap-list")
+pq = json.load(open(C.CACHE.parent / "metric-pins.json"))["pins"][0]
+rp = C.answer(pq["question"], plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+check("a pinned question runs its metric's fixed SQL without calling the model", rp["decision"] == "answer" and rp["source"] == "metric-pin")
 full = C.load()
 if full["entries"]:
     h1 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]

@@ -91,6 +91,22 @@ def run_gap(question, n):
     return dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", gap=n, message=PREFIX + g["why_not"] + " To answer it, Store 014 would need: " + g["would_answer_it"] + ".", trace=[])
 
 
+_GAPQ = None
+def gap_registry():
+    """The knowledge layer's list of questions the records cannot answer, as normalised question -> gap number. A question on it is refused without asking a model."""
+    global _GAPQ
+    if _GAPQ is None: _GAPQ = {normalise(x["question"]): x["gap_n"] for x in json.load(open(KNOWLEDGE.parent / "gap-questions-in-benchmark.json"))}
+    return _GAPQ
+
+
+_PINS = None
+def metric_pins():
+    """Person-approved pins: normalised question -> metric id (plan-cache/metric-pins.json). The model never chooses a metric."""
+    global _PINS
+    if _PINS is None: _PINS = {normalise(p["question"]): p["metric"] for p in json.load(open(CACHE.parent / "metric-pins.json"))["pins"]}
+    return _PINS
+
+
 # ---- running any accepted plan
 def run_plan_any(question, plan):
     """Run a stored plan the way the live path does: a metric id, a list of parts, a single plan, or a model's 'cannot'. Returns (result, reply_text)."""
@@ -130,6 +146,18 @@ def answer(question, plan_fn=None, cache=None, save_new=True):
         if fingerprint(reply) == e["reply_fingerprint"]:
             return dict(reply=reply, source="cache", key=k, status=e["status"], decision=r["decision"], layer=e["layer"])
         return dict(reply=PREFIX + "this question's stored plan no longer gives its accepted answer, so it is not answered until a person re-accepts it.", source="cache-mismatch", key=k, status="blocked", decision="no_record", layer=e["layer"])
+    n = gap_registry().get(normalise(question))
+    if n is not None:    # on the knowledge layer's list: refuse outright, no model call
+        new = put(c, question, {"gap": n}, status="checked", source="knowledge-layer gap list")
+        if save_new and cache is None: save(c)
+        r, reply = run_plan_any(question, {"gap": n})
+        return dict(reply=reply, source="gap-list", key=k, status=new["status"], decision=r["decision"], layer=new["layer"])
+    mid = metric_pins().get(normalise(question))
+    if mid is not None:  # a pinned whole-June metric: its fixed SQL, no model call
+        new = put(c, question, {"metric": mid}, status="checked", source="approved metric pin")
+        if save_new and cache is None: save(c)
+        r, reply = run_plan_any(question, {"metric": mid})
+        return dict(reply=reply, source="metric-pin", key=k, status=new["status"], decision=r["decision"], layer=new["layer"])
     if plan_fn is None:
         return dict(reply=PREFIX + "no accepted plan for this question and no planner available.", source="none", key=k, status="none", decision="no_record", layer=None)
     plan = plan_fn(question)

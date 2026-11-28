@@ -4,7 +4,7 @@ How the four information layers fit together. Each business concept from the ont
 
 - **Concepts:** 18 recorded, 2 not recorded (demand, lost sale)
 - **Tables covered:** 21 of 21
-- **Metrics covered:** 54 of 54
+- **Metrics covered:** 56 of 56
 - Checked by `concept_map.py`: every table, column and metric named here exists in the data model and semantic layer.
 
 ## The stack
@@ -31,12 +31,12 @@ How the four information layers fit together. Each business concept from the ont
 | receiving | A pallet line received at the back door | `goods_receipts`: grn_id, shipment_id, sscc, line, asn_sku, sku_booked, units_booked, received_ts | copy of the notice (booked by label scan) | 8, 12 | receipt_accuracy, lead_time |
 | stock | What is on hand: believed (books) and seen (audits, counts) | `inventory_book`: date, sku, book_on_hand_close<br>`shelf_audits`: audit_ts, sku, status<br>`stock_counts`: count_ts, sku, book_before, counted, adjustment | books = belief (copy); audits and counts observe | 1, 2 | osa, osa_by_sku, book_stock_close, days_cover, count_accuracy, count_variance_pct |
 | stock change | A correction or movement of stock, with a reason | `stock_counts`: adjustment, trigger<br>`dc_stock_adjustments`: sku, slot, units, cases, value_at_cost_inr, reason<br>`write_offs`: date, sku, units, reason<br>`fresh_deliveries`: delivery_ts, sku, units, crates, use_by | observes | 5, 6 | count_adjust_units, dc_adjust, write_off_units, write_off_by_reason, write_off_rate, fresh_units, fresh_life |
-| forecast | A prediction of demand per product per day | `forecasts`: date, sku, forecast_units_per_day, reorder_point, order_up_to, ordered_units | copy (28-day mean of recorded sales) | 4 | forecast_wmape, forecast_bias, ordered_units |
+| forecast | A prediction of demand per product per day | `forecasts`: date, sku, forecast_units_per_day, reorder_point, order_up_to, ordered_units | copy (28-day mean of recorded sales) | 4 | forecast_wmape, forecast_bias, ordered_units, book_vs_prev_close |
 | demand | What shoppers wanted, met or not | none | NOT RECORDED | 3, 4 | - |
 | sale | An item sold | `daily_sales`: date, sku, units_sold, revenue_inr<br>`pos_lines`: bill_id, line, sku_scanned, qty, unit_price, line_amount | daily_sales is a copy of till lines; till lines observe (eleven followed items only) | 3 | units_sold, revenue, realised_price |
 | lost sale | Demand that found an empty shelf | none | NOT RECORDED | 3 | - |
 | bill | One checkout | `pos_payments`: bill_id<br>`pos_lines`: bill_id | observes (counted from approved payments) | 10 | bills, takings, avg_bill, complaint_rate |
-| payment | One try to pay a bill by one tender | `pos_payments`: bill_id, attempt, tender, till_status, amount_inr, rrn | observes the till's answer; a timeout is 'not known yet' | 9, 10 | tender_mix, second_payment_bills, retry_attempts, upi_attempts, upi_success_till, upi_tech_fail, upi_decline, upi_timeout |
+| payment | One try to pay a bill by one tender | `pos_payments`: bill_id, attempt, tender, till_status, amount_inr, rrn | observes the till's answer; a timeout is 'not known yet' | 9, 10 | tender_mix, second_payment_bills, retry_attempts, retry_gap_seconds, upi_attempts, upi_success_till, upi_tech_fail, upi_decline, upi_timeout |
 | debit | Money taken from the customer's account, as the provider saw it | `psp_upi_report`: rrn, initiated_ts, amount_inr, status, status_ts | observes (the final word on whether the customer was debited) | 9, 10 | upi_success_provider, extra_debits |
 | settlement | A day's UPI money credited to the store | `upi_settlements`: settlement_date, upi_credits, gross_inr, refunds_inr, mdr_inr, net_inr | copy (arithmetic on the provider's day) | 12 | settlement_totals, mdr_rate, settle_check |
 | complaint | A customer complaint about a debit | `customer_complaints`: complaint_ts, kind, amount_inr, bill_id, rrn, resolved_ts, resolution | observes | 11 | complaints, complaint_rate, refund_wait_complaint |
@@ -74,13 +74,13 @@ Of 18 links, 11 join on a key, 4 join by product and day or by the ledger, and 3
 | 1 | Available means on the shelf; book stock is a belief | stock | book_stock_close, count_accuracy, count_variance_pct, days_cover, osa, osa_by_sku |
 | 2 | Silence is a question | stock | book_stock_close, count_accuracy, count_variance_pct, days_cover, osa, osa_by_sku |
 | 3 | Demand is not sales; lost sales are not recorded | demand, sale, lost sale | realised_price, revenue, units_sold |
-| 4 | Score a forecast against demand, not sales | forecast, demand | forecast_bias, forecast_wmape, ordered_units |
+| 4 | Score a forecast against demand, not sales | forecast, demand | book_vs_prev_close, forecast_bias, forecast_wmape, ordered_units |
 | 5 | Every stock correction has a reason; mirror corrections are one event | stock change | count_adjust_units, dc_adjust, fresh_life, fresh_units, write_off_by_reason, write_off_rate, write_off_units |
 | 6 | Fresh stock expires: count waste and the empty shelf together | stock change | count_adjust_units, dc_adjust, fresh_life, fresh_units, write_off_by_reason, write_off_rate, write_off_units |
 | 7 | An item is the pack, matched on its code | item, pick, case | fill_rate, otif_delivery, otif_line, pick_accuracy, shipped_kg |
 | 8 | A delivery is on time, in full and right, checked at the door | shipment, receiving | lead_time, on_time, otif_delivery, otif_line, pallets_per_shipment, receipt_accuracy, transit_time |
-| 9 | A payment has three witnesses; a timeout is not known yet | payment, debit | extra_debits, retry_attempts, second_payment_bills, tender_mix, upi_attempts, upi_decline, upi_success_provider, upi_success_till, upi_tech_fail, upi_timeout |
-| 10 | One bill, one payment; a debit with no approved payment is a charge twice | bill, payment, debit | avg_bill, bills, complaint_rate, extra_debits, retry_attempts, second_payment_bills, takings, tender_mix, upi_attempts, upi_decline, upi_success_provider, upi_success_till, upi_tech_fail, upi_timeout |
+| 9 | A payment has three witnesses; a timeout is not known yet | payment, debit | extra_debits, retry_attempts, retry_gap_seconds, second_payment_bills, tender_mix, upi_attempts, upi_decline, upi_success_provider, upi_success_till, upi_tech_fail, upi_timeout |
+| 10 | One bill, one payment; a debit with no approved payment is a charge twice | bill, payment, debit | avg_bill, bills, complaint_rate, extra_debits, retry_attempts, retry_gap_seconds, second_payment_bills, takings, tender_mix, upi_attempts, upi_decline, upi_success_provider, upi_success_till, upi_tech_fail, upi_timeout |
 | 11 | A refund answers a debit; the clock starts at the debit | complaint, refund | complaint_rate, complaints, refund_cover, refund_wait_complaint, refund_wait_debit, refunds |
 | 12 | Every record observes the world or copies another record | case, pallet, receiving, settlement | fill_rate, lead_time, mdr_rate, pallets_per_shipment, receipt_accuracy, settle_check, settlement_totals, shipped_kg |
 
@@ -97,6 +97,8 @@ Of 18 links, 11 join on a key, 4 join by product and day or by the ledger, and 3
 | Tender mix (`tender_mix`) | schema | payment | pos_payments |
 | Bills needing a second payment attempt (`second_payment_bills`) | schema | payment | pos_payments |
 | Retry payment attempts (`retry_attempts`) | schema | payment | pos_payments |
+| Seconds between a failed first payment attempt and the second (`retry_gap_seconds`) | ontology | payment | pos_payments |
+| Dates the forecast's book stock differs from the previous day's closing book stock (`book_vs_prev_close`) | ontology | forecast | forecasts, inventory_book |
 | List margin per unit (`list_margin`) | knowledge | product | products |
 | Write-off units (`write_off_units`) | schema | stock change | write_offs |
 | Write-offs by reason (`write_off_by_reason`) | schema | stock change | write_offs |
@@ -157,4 +159,4 @@ Of 18 links, 11 join on a key, 4 join by product and day or by the ledger, and 3
 
 ## Note
 
-Metrics whose source tables are wider than the concepts they are listed under: write_off_rate: daily_sales; days_cover: daily_sales; forecast_wmape: daily_sales; forecast_bias: daily_sales; lead_time: shipping_notice_lines; shipped_kg: products; extra_debits: pos_payments; refund_cover: pos_payments, psp_upi_report; refund_wait_debit: psp_upi_report. Joins across concepts are carried by the links above.
+Metrics whose source tables are wider than the concepts they are listed under: book_vs_prev_close: inventory_book; write_off_rate: daily_sales; days_cover: daily_sales; forecast_wmape: daily_sales; forecast_bias: daily_sales; lead_time: shipping_notice_lines; shipped_kg: products; extra_debits: pos_payments; refund_cover: pos_payments, psp_upi_report; refund_wait_debit: psp_upi_report. Joins across concepts are carried by the links above.
