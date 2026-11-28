@@ -1,0 +1,1251 @@
+{
+ "Q243": {
+  "from": "products",
+  "joins": [],
+  "where": [
+   {
+    "op": ">",
+    "args": [
+     {
+      "col": "products.price_inr"
+     },
+     {
+      "lit": 100
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "product_count",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "Counts the products in the products table whose selling price (price_inr) is above 100 rupees."
+ },
+ "Q244": {
+  "from": "daily-sales-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "daily-sales-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "RICE-SM-5KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "total_revenue_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   },
+   {
+    "as": "total_units_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "unit_cost_inr",
+    "expr": {
+     "col": "products.cost_inr"
+    }
+   },
+   {
+    "as": "proxy_profit_inr",
+    "expr": {
+     "op": "-",
+     "args": [
+      {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      },
+      {
+       "op": "*",
+       "args": [
+        {
+         "agg": "sum",
+         "arg": {
+          "col": "daily-sales-june.units_sold"
+         }
+        },
+        {
+         "col": "products.cost_inr"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Real profit is not recorded; this plan computes a list-margin proxy for RICE-SM-5KG in June 2026 (sum of revenue minus units sold times the single recorded cost per unit), and all other costs are absent from the records."
+ },
+ "Q245": {
+  "from": "products",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.sku"
+     },
+     {
+      "lit": "SUGAR-1KG"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "cost_inr",
+    "expr": {
+     "col": "products.cost_inr"
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "The cost in rupees of 1 kg sugar (SUGAR-1KG) as recorded in the products table."
+ },
+ "Q246": {
+  "from": "products",
+  "joins": [],
+  "where": [],
+  "group_by": [],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "products.sku"
+    }
+   },
+   {
+    "as": "margin_pct",
+    "expr": {
+     "op": "/",
+     "args": [
+      {
+       "op": "-",
+       "args": [
+        {
+         "col": "products.price_inr"
+        },
+        {
+         "col": "products.cost_inr"
+        }
+       ]
+      },
+      {
+       "col": "products.price_inr"
+      }
+     ]
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "margin_pct",
+    "dir": "desc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Computes the list-margin proxy ((price_inr - cost_inr) / price_inr) for each SKU; real gross margin is not recorded because only a single cost per product exists and no other costs are captured."
+ },
+ "Q247": {
+  "from": "pos-lines-may-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "pos-lines-may-june.sku_scanned"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-lines-may-june.bill_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "june_lines",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "min_line_diff",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "op": "-",
+      "args": [
+       {
+        "col": "pos-lines-may-june.line_amount"
+       },
+       {
+        "op": "*",
+        "args": [
+         {
+          "col": "pos-lines-may-june.qty"
+         },
+         {
+          "col": "pos-lines-may-june.unit_price"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "max_line_diff",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "op": "-",
+      "args": [
+       {
+        "col": "pos-lines-may-june.line_amount"
+       },
+       {
+        "op": "*",
+        "args": [
+         {
+          "col": "pos-lines-may-june.qty"
+         },
+         {
+          "col": "pos-lines-may-june.unit_price"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "min_abs_line_diff",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "fn": "abs",
+      "arg": {
+       "op": "-",
+       "args": [
+        {
+         "col": "pos-lines-may-june.line_amount"
+        },
+        {
+         "op": "*",
+         "args": [
+          {
+           "col": "pos-lines-may-june.qty"
+          },
+          {
+           "col": "pos-lines-may-june.unit_price"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "as": "min_unit_price_minus_list",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "op": "-",
+      "args": [
+       {
+        "col": "pos-lines-may-june.unit_price"
+       },
+       {
+        "col": "products.price_inr"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "ontology",
+  "covers": "Checks the stated premise on June 2026 pos-lines (2026-06-01..2026-06-30, rows present through 2026-06-28, eleven followed items only) by comparing line_amount to qty*unit_price, and treats a discount as line_amount < qty*unit_price or scanned unit_price below products.price_inr list price."
+ },
+ "Q248": {
+  "from": "products",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "products.sku"
+    }
+   },
+   {
+    "as": "name",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "pack",
+    "expr": {
+     "col": "products.pack"
+    }
+   },
+   {
+    "as": "gtin",
+    "expr": {
+     "col": "products.gtin"
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Returns the only recorded identity of the 5 kg atta (products row ATTA-WW-5KG: name, pack, GTIN); brand is not a recorded field and the manufacturer is an unrecorded supplier identity (person_identity/external), so neither brand nor manufacturer can be read from any table."
+ },
+ "Q249": {
+  "from": "pos-lines-may-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "pos-lines-may-june.sku_scanned"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-lines-may-june.sku_scanned"
+     },
+     {
+      "lit": "BREAD-WHITE-400G"
+     }
+    ]
+   },
+   {
+    "op": ">=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      }
+     },
+     {
+      "lit": "2026-06-01"
+     }
+    ]
+   },
+   {
+    "op": "<=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      }
+     },
+     {
+      "lit": "2026-06-30"
+     }
+    ]
+   },
+   {
+    "op": "<",
+    "args": [
+     {
+      "col": "pos-lines-may-june.unit_price"
+     },
+     {
+      "col": "products.price_inr"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "markdown_units_sold_june",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-lines-may-june.qty"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Recorded evidence only: June 2026 till lines for BREAD-WHITE-400G where the scanned unit_price is below the product's list price_inr (a markdown, i.e. a list-price stand-in, not a recorded markdown reason), summed as units sold. 'Before expiring' is not recorded: no table links a sold unit to a use-by date (fresh-deliveries use_by is per delivery, not per sale, and no per-unit expiry exists), so the expiry-timing part of the question cannot be answered from the records and is only a labelled stand-in at best."
+ },
+ "Q251": {
+  "from": "pos-payments-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "hour",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "select": [
+   {
+    "as": "hour_of_day",
+    "expr": {
+     "fn": "hour",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "approved_bills",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "hour_of_day",
+    "dir": "asc"
+   }
+  ],
+  "limit": 24,
+  "layer": "knowledge",
+  "covers": "Staff required per hour is not recorded anywhere (no roster, shifts, labor-hours, or staffing standard exists); this plan returns the only recorded hourly workload stand-in — approved payments (bills) per hour of day from June — and hours with no recorded payments will not appear."
+ },
+ "Q252": {
+  "from": "fresh-deliveries-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "fresh-deliveries-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.route"
+     },
+     {
+      "lit": "R-07"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "fresh-deliveries-june.delivery_ts"
+      }
+     },
+     {
+      "lit": "2026-06-10"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "route",
+    "expr": {
+     "col": "fresh-deliveries-june.route"
+    }
+   },
+   {
+    "as": "delivery_ts",
+    "expr": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "fresh-deliveries-june.sku"
+    }
+   },
+   {
+    "as": "product_name",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "fresh-deliveries-june.units"
+    }
+   },
+   {
+    "as": "crates",
+    "expr": {
+     "col": "fresh-deliveries-june.crates"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "delivery_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "The plan lists the recorded fresh deliveries on route R-07 on 2026-06-10 (with product names to confirm the milk route), but no table records the driver's identity (person_identity is not recorded)."
+ },
+ "Q253": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q255": {
+  "from": "fresh-deliveries-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.sku"
+     },
+     {
+      "lit": "CURD-500G"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.route"
+     },
+     {
+      "lit": "R-12"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "fresh-deliveries-june.delivery_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "delivery_ts",
+    "expr": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    }
+   },
+   {
+    "as": "route",
+    "expr": {
+     "col": "fresh-deliveries-june.route"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "fresh-deliveries-june.sku"
+    }
+   },
+   {
+    "as": "crates",
+    "expr": {
+     "col": "fresh-deliveries-june.crates"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "fresh-deliveries-june.units"
+    }
+   },
+   {
+    "as": "use_by",
+    "expr": {
+     "col": "fresh-deliveries-june.use_by"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "delivery_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Supplier identity is not recorded (person_identity); the plan returns the recorded curd (CURD-500G) deliveries on route R-12 in June 2026 with dates, crates and units, but no table holds the supplier name."
+ },
+ "Q256": {
+  "from": "stock-counts-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "stock-counts-june.trigger"
+     },
+     {
+      "lit": "manager request after complaints"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "count_ts",
+    "expr": {
+     "col": "stock-counts-june.count_ts"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "stock-counts-june.sku"
+    }
+   },
+   {
+    "as": "trigger",
+    "expr": {
+     "col": "stock-counts-june.trigger"
+    }
+   },
+   {
+    "as": "counted",
+    "expr": {
+     "col": "stock-counts-june.counted"
+    }
+   },
+   {
+    "as": "book_before",
+    "expr": {
+     "col": "stock-counts-june.book_before"
+    }
+   },
+   {
+    "as": "adjustment",
+    "expr": {
+     "col": "stock-counts-june.adjustment"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "count_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Retrieves the recorded stock counts whose trigger is 'manager request after complaints'; the specific manager's identity is not recorded in any table (person_identity not_recorded), so only the trigger code and the count details are available as evidence."
+ },
+ "Q257": {
+  "from": "dc-pick-confirmations-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "dc-pick-confirmations-june.slot"
+     },
+     {
+      "lit": "A-07-03"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "dc-pick-confirmations-june.pick_ts"
+      }
+     },
+     {
+      "lit": "2026-06-22"
+     }
+    ]
+   },
+   {
+    "op": "<",
+    "args": [
+     {
+      "col": "dc-pick-confirmations-june.cases_confirmed"
+     },
+     {
+      "col": "dc-pick-confirmations-june.cases_ordered"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "pick_ts",
+    "expr": {
+     "col": "dc-pick-confirmations-june.pick_ts"
+    }
+   },
+   {
+    "as": "order_id",
+    "expr": {
+     "col": "dc-pick-confirmations-june.order_id"
+    }
+   },
+   {
+    "as": "shipment_id",
+    "expr": {
+     "col": "dc-pick-confirmations-june.shipment_id"
+    }
+   },
+   {
+    "as": "line",
+    "expr": {
+     "col": "dc-pick-confirmations-june.line"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "dc-pick-confirmations-june.sku"
+    }
+   },
+   {
+    "as": "slot",
+    "expr": {
+     "col": "dc-pick-confirmations-june.slot"
+    }
+   },
+   {
+    "as": "cases_ordered",
+    "expr": {
+     "col": "dc-pick-confirmations-june.cases_ordered"
+    }
+   },
+   {
+    "as": "cases_confirmed",
+    "expr": {
+     "col": "dc-pick-confirmations-june.cases_confirmed"
+    }
+   },
+   {
+    "as": "confirmed_by",
+    "expr": {
+     "col": "dc-pick-confirmations-june.confirmed_by"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "pick_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Recorded evidence only: pick-confirmation lines at slot A-07-03 on 2026-06-22 where confirmed cases are less than ordered cases, with confirmed_by; the individual picker's identity is not recorded (person_identity), since confirmed_by is only the code 'slot label scan'."
+ },
+ "Q258": {
+  "from": "shelf-audits-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "shelf-audits-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.status"
+     },
+     {
+      "lit": "empty"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "shelf-audits-june.audit_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "products.name"
+   },
+   {
+    "col": "shelf-audits-june.sku"
+   }
+  ],
+  "select": [
+   {
+    "as": "product",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "shelf-audits-june.sku"
+    }
+   },
+   {
+    "as": "empty_audits",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "empty_audits",
+    "dir": "desc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Shelf audits record which products had empty shelves at the 11:00 audits in June 2026, but no table records the shoppers who chose another store, their reasons, or any competitor; the cause of leaving is not recorded."
+ },
+ "Q259": {
+  "from": "pos-payments-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "store_takings_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-payments-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Store 014's recorded approved takings for June 2026 (the only period with payment records); market share itself is not computable because the total sales of the area's market (competitors, other stores, and the area boundary) are external and not recorded, and line-level sales tables cover only the eleven followed products."
+ },
+ "Q260": {
+  "from": "daily-sales-june",
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": {
+     "lit": "2026-06-01"
+    },
+    "high": {
+     "lit": "2026-06-30"
+    }
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "daily-sales-june.date"
+    }
+   }
+  ],
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "daily-sales-june.date"
+     }
+    }
+   },
+   {
+    "as": "revenue_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   },
+   {
+    "as": "units_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "day",
+    "dir": "asc"
+   }
+  ],
+  "limit": 31,
+  "layer": "knowledge",
+  "covers": "Daily sales of the eleven followed items for June 2026 are recorded; weather, festivals, local events, any causal link between them and sales, and sales of products outside the eleven are not recorded (external and cause are not_recorded)."
+ },
+ "Q261": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [],
+  "group_by": [],
+  "select": [
+   {
+    "as": "store_014_total_revenue_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   },
+   {
+    "as": "store_014_total_units_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "distinct_products_sold",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "daily-sales-june.sku"
+     }
+    }
+   },
+   {
+    "as": "days_with_sales",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "daily-sales-june.date"
+     }
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Only Store 014's own recorded June sales are available; no table holds the chain's other stores, so the comparison itself is not recorded and this plan returns Store 014's figures alone as the recorded evidence."
+ },
+ "Q262": {
+  "cannot": "Whether Store 014 complies with food-safety and labelling rules is an external regulatory fact: no table records the rules themselves, any inspection, certification, or labelling check, and no recorded event (write-offs, use_by dates, shelf audits) can establish compliance. The knowledge layer lists this as external [not_recorded; else], and no recorded evidence or stand-in can answer a yes/no compliance question."
+ },
+ "Q263": {
+  "cannot": "No record holds any competitor's price: the 'external' knowledge item states nothing about competitors or other stores is recorded, and the only 5 kg atta price in the records is Store 014's own products.price_inr for ATTA-WW-5KG, which is not what a competitor charged."
+ },
+ "Q264": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q265": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.date"
+   }
+  ],
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "total_revenue_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   },
+   {
+    "as": "total_units_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 30,
+  "layer": "knowledge",
+  "covers": "Shows daily sales for June 2026 to locate the spike; which festival caused it is not recorded in any table (cause [not_recorded], external [not_recorded])."
+ },
+ "Q266": {
+  "cannot": "No table records power outages or internet disruptions at Store 014, and no table records the cause of any till failure or missing activity that might suggest them."
+ },
+ "Q267": {
+  "from": "products",
+  "joins": [],
+  "where": [],
+  "group_by": [],
+  "select": [
+   {
+    "as": "product_count",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "Counts the rows in the products table, which holds one row per product sold in the store."
+ },
+ "Q268": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q269": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q271": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "daily-sales-june.sku"
+    },
+    "values": [
+     "ATTA-WW-10KG",
+     "ATTA-WW-1KG",
+     "ATTA-WW-5KG"
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "total_atta_units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Total units sold of all atta SKUs (ATTA-WW-10KG, ATTA-WW-1KG, ATTA-WW-5KG) for dates in June 2026 from daily-sales-june."
+ }
+}
