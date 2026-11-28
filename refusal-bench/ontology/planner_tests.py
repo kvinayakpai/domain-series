@@ -79,5 +79,5 @@ for _name, _pl, _want in [
     ("a join by day is ontology", dict(joins=[dict(table="inventory-book-june", type="inner", on=[[{"fn": "day", "arg": _c("shelf-audits-june.audit_ts")}, _c("inventory-book-june.date")]])], select=[]), "ontology"),
     ("arithmetic between columns is ontology", dict(select=[dict(expr={"op": "/", "args": [_c("a"), _c("b")]})]), "ontology"),
     ("one table as it is is schema", dict(select=[dict(expr=_c("a"))]), "schema")]:
-    ok = P.plan_layer(_pl) == _want; print(("PASS " if ok else "FAIL ") + _name); fails += 0 if ok else 1
+    ok = P.plan_layer(_pl) == _want; print(("PASS " if ok else "FAIL ") + _name); fails += [] if ok else [_name]
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)
