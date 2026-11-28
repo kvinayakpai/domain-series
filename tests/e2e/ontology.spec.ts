@@ -20,6 +20,7 @@ const machineRun = json('auto-ontology-run.json');
 const claudeAgents = json('auto-ontology-claude-agents.json');
 const repeat = json('auto-ontology-repeat-sweep.json');
 const gaps = json('store014-gaps.json');
+const planCache = json('plan-cache.json');
 const owlShacl = json('auto-ontology-owl-shacl.json');
 const sweep = json('auto-ontology-model-sweep.json');
 const story = retail.story;
@@ -46,6 +47,7 @@ const POSTS: [string, string][] = [
   ['the-auto-ontology-experiment-in-full', 'Ontology · Putting it together: 3 of 5'],
   ['ontology-tools-in-the-market', 'Ontology · Putting it together: 4 of 5'],
   ['start-a-domain-ontology', 'Ontology · Putting it together: 5 of 5'],
+  ['same-question-same-answer', 'Ontology · Making it say no record'],
 ];
 // Posts 6 to 14 take Season 1's problems; post 15 says how to start.
 const PROBLEMS = ['demand-is-not-sales', 'a-correction-needs-a-reason', 'waste-and-the-empty-shelf', 'an-item-is-the-pack',
@@ -93,14 +95,14 @@ test('home points to Season 2 ahead of Season 3, and the season pages say which 
   await expect(page.locator('.season')).toHaveText(/season three/i);
 });
 
-test('the season page lists all nineteen posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
+test('the season page lists all twenty posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
   await page.goto('ontology/');
   await expect(page.locator('.opener a[href$="/what-is-an-ontology/"]')).toHaveCount(1);
-  await expect(page.locator('.on-posts li')).toHaveCount(19);
+  await expect(page.locator('.on-posts li')).toHaveCount(20);
   await expect(page.locator('.on-posts li.is-out')).toHaveCount(POSTS.length);
-  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(19 - POSTS.length);
+  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(20 - POSTS.length);
   for (const [slug] of POSTS) await expect(page.locator(`.on-posts a[href$="/${slug}/"]`)).toHaveCount(1);
-  await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together']);
+  await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together', 'Making it say no record']);
   // Every one of Season 1's eighteen KPIs is solved by some post of the plan.
   const solves = (await page.locator('.on-posts .note').allInnerTexts()).join(' ').toLowerCase();
   const kpis = await kpiList(request);
@@ -242,8 +244,12 @@ test('previous and next stay within Season 2', async ({ page }) => {
   await page.goto('stock-has-a-place/');
   await expect(page.locator('.pager a[href$="/ontology-in-open-standards/"]')).toHaveCount(1);
   await page.goto('start-a-domain-ontology/');
-  await expect(page.locator('.pager a')).toHaveCount(1);
+  await expect(page.locator('.pager a')).toHaveCount(2);
   await expect(page.locator('.pager a[href$="/ontology-tools-in-the-market/"]')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/same-question-same-answer/"]')).toHaveCount(1);
+  await page.goto('same-question-same-answer/');
+  await expect(page.locator('.pager a')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/start-a-domain-ontology/"]')).toHaveCount(1);
   await page.goto('does-written-down-knowledge-help/');
   await expect(page.locator('.pager a[href$="/what-would-a-machine-draft/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/the-auto-ontology-experiment-in-full/"]')).toHaveCount(1);
@@ -373,6 +379,7 @@ const DRAWS_ON: Record<string, string[]> = {
   'the-auto-ontology-experiment-in-full': ['what-would-a-machine-draft'],
   'ontology-tools-in-the-market': ['what-would-a-machine-draft'],
   'start-a-domain-ontology': ['who-saw-what', 'store-014-ontology'],
+  'same-question-same-answer': ['store-014-ontology'],
 };
 // Not data: rule numbers and pack sizes, the year, the store's name and the date under the title. Post 15
 // also gives the similarity range, issue and acceptance date of the study it cites.
@@ -395,7 +402,7 @@ test('posts 6 to 19 quote their rules from the ontology and their numbers from S
       expect(text, `${p.slug} rule ${n}`).toContain(`Rule ${n} – ${rule.text.replace(/[“”]/g, '"')}`);
     }
     const runs = ['does-written-down-knowledge-help', 'the-auto-ontology-experiment-in-full', 'ontology-tools-in-the-market'];
-    let sources = known + (p.slug === 'what-would-a-machine-draft' ? JSON.stringify(machineRun) : '') + (runs.includes(p.slug) ? JSON.stringify(claudeAgents) + JSON.stringify(machineRun) + JSON.stringify(owlShacl) + JSON.stringify(sweep) + JSON.stringify(repeat) : '') + (p.slug === 'start-a-domain-ontology' ? JSON.stringify(gaps) : '');
+    let sources = known + (p.slug === 'what-would-a-machine-draft' ? JSON.stringify(machineRun) : '') + (runs.includes(p.slug) ? JSON.stringify(claudeAgents) + JSON.stringify(machineRun) + JSON.stringify(owlShacl) + JSON.stringify(sweep) + JSON.stringify(repeat) : '') + (p.slug === 'same-question-same-answer' ? JSON.stringify(planCache) : '') + (p.slug === 'start-a-domain-ontology' ? JSON.stringify(gaps) : '');
     for (const s of DRAWS_ON[p.slug]) sources += ` ${await articleText(page, `${s}/`)}`;
     const found = numbers(sources);
     for (const n of numbers(text)) {

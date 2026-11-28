@@ -79,10 +79,10 @@ function board(slug, name) {
       return y + h2;
     },
     // Close the board below y: set its height and sign it.
-    end: (y) => {
+    end: (y, foot = 'Season 2, putting it together') => {
       api.h = y + 130;
       commands[0].h = api.h;
-      api.text(X, api.h - 94, CW, 46, 'Why Domain Matters · Season 2, putting it together', { size: 32, color: 'grey', align: 'right' });
+      api.text(X, api.h - 94, CW, 46, `Why Domain Matters · ${foot}`, { size: 32, color: 'grey', align: 'right' });
       return api;
     },
   };
@@ -725,4 +725,45 @@ function gapsBoard() {
   return b.end(y);
 }
 
-export const BOARDS = [recordsAndReality(), knowledgeLayer(), experiment(), theExam(), fiveSteps(), techMachine(), techRun(), techSweep(), techAgents(), techRoutes(), techResults(), techReplicate(), techMarket(), techRepeat(), gapsBoard()];
+
+// Post 20: how the four layers and the plan cache make the same answer come back every time.
+const PC = json('plan-cache.json');
+function sameAnswerBoard() {
+  const b = board('same-question-same-answer', 'flow');
+  let y = b.title('Same question, [hl]same answer[/hl], every time', 2, 'How four layers and a plan cache work together');
+  const L = PC.layers;
+  const layers = [
+    ['table', 'Data model', `${L.tables} tables, their keys and links`],
+    ['chart', 'Semantic layer', `${L.metrics} metrics, each with one fixed formula`],
+    ['notebook', 'Ontology', `${L.concepts} concepts, ${L.rules} rules, tied to tables and metrics`],
+    ['eye', 'Knowledge layer', `${L.kpis_with_blind_spots} KPI blind spots, ${L.questions_records_cannot_answer} questions no record answers`],
+  ];
+  b.text(X, y, CW, 60, '[b]What the code can look up[/b]', { size: 46 });
+  y += 76;
+  layers.forEach(([icon, t, body]) => {
+    panel(b, { y, h: 200, color: 'green', icon, title: t, body, tsize: 46, bsize: 40 });
+    y += 200 + 18;
+  });
+  y += 24;
+  const steps = [
+    ['people', 'shopper', 'A person asks', 'In their own words, any day.'],
+    ['machine', 'robot', 'The model proposes a plan', 'A plan only: [b]no SQL, no answer text[/b].'],
+    ['machine', 'gauge', 'Code checks the plan', 'Schema first, then ontology, then knowledge. Else a polite “no record”.'],
+    ['machine', 'table', 'Code runs it', 'Fixed SQL, from the records only.'],
+    ['machine', 'notebook', 'Code writes the answer', 'From a template. The model never writes it.'],
+  ];
+  steps.forEach(([kind, icon, title, body], i) => {
+    card(b, { y, h: 236, n: i + 1, kind, icon, title, body });
+    y = i < steps.length - 1 ? b.down(y + 236, null, 'ink') : y + 236;
+  });
+  y += 44;
+  b.rect(X, y, CW, 470, { stroke: 'orange', fill: 'noteO', sw: 7 });
+  b.text(X + 30, y + 18, CW - 60, 70, '[b]The plan cache[/b]', { size: 52 });
+  b.text(X + 30, y + 100, CW - 60, 350, `The first plan code accepts is [b]frozen[/b] against the question.\nAsk again, in any case or punctuation: code runs the frozen plan. [o]The model is not called.[/o]\nIf a frozen plan stops giving its accepted answer, or the data changes: [b]blocked, not guessed[/b].`, { size: 42, lh: 1.25 });
+  y += 470 + 44;
+  b.text(X, y, CW, 190, `[hl]${PC.plan_cache.stored_plans} stored plans, replayed twice:[/hl]\n[hl]word-for-word the same answers[/hl]`, { size: 54, weight: 700, align: 'center', valign: 'middle', lh: 1.25 });
+  y = b.legend(y + 190 + 70, [['green', 'people'], ['grey', 'the machine'], ['orange', 'the plan cache']]);
+  return b.end(y, 'Season 2, making it say no record');
+}
+
+export const BOARDS = [recordsAndReality(), knowledgeLayer(), experiment(), theExam(), fiveSteps(), techMachine(), techRun(), techSweep(), techAgents(), techRoutes(), techResults(), techReplicate(), techMarket(), techRepeat(), gapsBoard(), sameAnswerBoard()];
