@@ -1,0 +1,5424 @@
+{
+ "Q196": {
+  "from": "upi-refunds-june",
+  "layer": "schema",
+  "covers": "Count of UPI refunds with a completed_ts (June 2026, table covers 2026-06-05 to 2026-06-26).",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "not_null",
+    "arg": {
+     "col": "upi-refunds-june.completed_ts"
+    }
+   }
+  ]
+ },
+ "Q197": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "Count of UPI payment attempts (tender UPI) in June 2026; attempts, not bills.",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   }
+  ]
+ },
+ "Q198": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "UPI attempts with till_status 'failed: no response' and no rrn.",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "failed: no response"
+     }
+    ]
+   },
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "pos-payments-june.rrn"
+    }
+   }
+  ]
+ },
+ "Q199": {
+  "from": "psp-upi-report-june",
+  "layer": "ontology",
+  "covers": "Extra debit definition: provider success whose rrn has no approved till payment (psp-upi-report-june left joined to pos-payments-june on rrn). Lists the rrns.",
+  "select": [
+   {
+    "as": "rrn",
+    "expr": {
+     "col": "psp-upi-report-june.rrn"
+    }
+   },
+   {
+    "as": "amount_inr",
+    "expr": {
+     "col": "psp-upi-report-june.amount_inr"
+    }
+   },
+   {
+    "as": "status_ts",
+    "expr": {
+     "col": "psp-upi-report-june.status_ts"
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "pos-payments-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "psp-upi-report-june.rrn"
+      },
+      {
+       "col": "pos-payments-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "psp-upi-report-june.status"
+     },
+     {
+      "lit": "success"
+     }
+    ]
+   },
+   {
+    "op": "or",
+    "args": [
+     {
+      "op": "is_null",
+      "arg": {
+       "col": "pos-payments-june.rrn"
+      }
+     },
+     {
+      "op": "!=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "approved"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "limit": 200
+ },
+ "Q200": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "UPI timeouts per day and hour with 3 or more; the >10x monthly-rate test needs a rate (division) and is not computed here.",
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "hour",
+    "expr": {
+     "fn": "hour",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "timeouts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "failed: no response"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   },
+   {
+    "fn": "hour",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "having": [
+   {
+    "op": ">=",
+    "args": [
+     {
+      "ref": "timeouts"
+     },
+     {
+      "lit": 3
+     }
+    ]
+   }
+  ],
+  "order_by": [
+   {
+    "by": "timeouts",
+    "dir": "desc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q201": {
+  "from": "pos-payments-june",
+  "layer": "ontology",
+  "covers": "UPI bills (approved UPI payments, one per bill) above 2000 rupees: count, 0.4% fee sum and max bill (to show whether the 300 cap ever applies); MDR rule is the user's hypothetical, not a recorded fee.",
+  "select": [
+   {
+    "as": "bills",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "fee_at_0_4pct",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "op": "*",
+      "args": [
+       {
+        "col": "pos-payments-june.amount_inr"
+       },
+       {
+        "lit": 0.004
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "max_bill",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "col": "pos-payments-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": ">",
+    "args": [
+     {
+      "col": "pos-payments-june.amount_inr"
+     },
+     {
+      "lit": 2000
+     }
+    ]
+   }
+  ]
+ },
+ "Q202": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "knowledge",
+    "covers": "Bills with 3 or more payment attempts as evidence; customers are not identified (a bill stands in for a shopper) and attempts are not necessarily debits.",
+    "select": [
+     {
+      "as": "bill_id",
+      "expr": {
+       "col": "pos-payments-june.bill_id"
+      }
+     },
+     {
+      "as": "attempts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "pos-payments-june.bill_id"
+     }
+    ],
+    "having": [
+     {
+      "op": ">=",
+      "args": [
+       {
+        "ref": "attempts"
+       },
+       {
+        "lit": 3
+       }
+      ]
+     }
+    ],
+    "limit": 200
+   },
+   {
+    "from": "customer-complaints-june",
+    "layer": "knowledge",
+    "covers": "Complaints of kind charged twice per bill_id; customers are not identified, a bill stands in for a shopper.",
+    "select": [
+     {
+      "as": "bill_id",
+      "expr": {
+       "col": "customer-complaints-june.bill_id"
+      }
+     },
+     {
+      "as": "complaints",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "customer-complaints-june.bill_id"
+     }
+    ],
+    "limit": 200
+   }
+  ]
+ },
+ "Q203": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "layer": "ontology",
+    "covers": "Extra debit definition: provider success whose rrn has no approved till payment (psp-upi-report-june left joined to pos-payments-june on rrn). Count of extra debits (each a customer charged twice until proven otherwise); no customer identity, a bill stands in for a shopper.",
+    "select": [
+     {
+      "as": "extra_debits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "pos-payments-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "psp-upi-report-june.rrn"
+        },
+        {
+         "col": "pos-payments-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "or",
+      "args": [
+       {
+        "op": "is_null",
+        "arg": {
+         "col": "pos-payments-june.rrn"
+        }
+       },
+       {
+        "op": "!=",
+        "args": [
+         {
+          "col": "pos-payments-june.till_status"
+         },
+         {
+          "lit": "approved"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "customer-complaints-june",
+    "layer": "ontology",
+    "covers": "Complaints of kind charged twice, as a second witness.",
+    "select": [
+     {
+      "as": "charged_twice_complaints",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q204": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "knowledge",
+    "covers": "UPI timeouts at the tills 2026-06-20 18:20 to 19:50: count and amount. Timeouts carry no rrn so they cannot be joined to the provider; bank side is not recorded.",
+    "select": [
+     {
+      "as": "timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "pos-payments-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      },
+      "low": "2026-06-20T18:20",
+      "high": "2026-06-20T19:50"
+     }
+    ]
+   },
+   {
+    "from": "psp-upi-report-june",
+    "layer": "knowledge",
+    "covers": "Provider statuses for UPI transactions initiated 2026-06-20 18:20 to 19:50 (success, failed, returned) as the nearest evidence.",
+    "select": [
+     {
+      "as": "status",
+      "expr": {
+       "col": "psp-upi-report-june.status"
+      }
+     },
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "psp-upi-report-june.initiated_ts"
+      },
+      "low": "2026-06-20T18:20",
+      "high": "2026-06-20T19:50"
+     }
+    ],
+    "group_by": [
+     {
+      "col": "psp-upi-report-june.status"
+     }
+    ]
+   }
+  ]
+ },
+ "Q205": {
+  "from": "upi-settlements-june",
+  "layer": "knowledge",
+  "covers": "UPI credits per settlement date on 20 and 21 June; the reason credits sit in suspense is not recorded.",
+  "select": [
+   {
+    "as": "settlement_date",
+    "expr": {
+     "col": "upi-settlements-june.settlement_date"
+    }
+   },
+   {
+    "as": "upi_credits",
+    "expr": {
+     "col": "upi-settlements-june.upi_credits"
+    }
+   },
+   {
+    "as": "gross_inr",
+    "expr": {
+     "col": "upi-settlements-june.gross_inr"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "low": "2026-06-20",
+    "high": "2026-06-21"
+   }
+  ],
+  "limit": 10
+ },
+ "Q206": {
+  "plans": [
+   {
+    "from": "customer-complaints-june",
+    "layer": "knowledge",
+    "covers": "Wait for charged-twice complainants whose rrn has a refund: from the extra debit (provider status_ts) and from the complaint (complaint_ts) to refund completed_ts, in hours; no customer identity; median not available so avg and max.",
+    "select": [
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "avg_h_from_debit",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "fn": "hours_between",
+        "args": [
+         {
+          "col": "psp-upi-report-june.status_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "max_h_from_debit",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "fn": "hours_between",
+        "args": [
+         {
+          "col": "psp-upi-report-june.status_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "avg_h_from_complaint",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "fn": "hours_between",
+        "args": [
+         {
+          "col": "customer-complaints-june.complaint_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "max_h_from_complaint",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "fn": "hours_between",
+        "args": [
+         {
+          "col": "customer-complaints-june.complaint_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "upi-refunds-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "customer-complaints-june.rrn"
+        },
+        {
+         "col": "upi-refunds-june.rrn"
+        }
+       ]
+      ]
+     },
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "customer-complaints-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "customer-complaints-june",
+    "layer": "knowledge",
+    "covers": "Charged-twice complaints with no refund for the same rrn (unrefunded as recorded).",
+    "select": [
+     {
+      "as": "unrefunded",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "upi-refunds-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "customer-complaints-june.rrn"
+        },
+        {
+         "col": "upi-refunds-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     },
+     {
+      "op": "is_null",
+      "arg": {
+       "col": "upi-refunds-june.rrn"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Q207": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "UPI attempts by till_status in June 2026 (declined, failed, failed: no response, approved); the technical rate needs a division and the acceptability threshold is a judgement, not recorded.",
+  "select": [
+   {
+    "as": "till_status",
+    "expr": {
+     "col": "pos-payments-june.till_status"
+    }
+   },
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-payments-june.till_status"
+   }
+  ]
+ },
+ "Q208": {
+  "from": "psp-upi-report-june",
+  "layer": "knowledge",
+  "covers": "rrns of provider successes with no approved till payment and no refund yet, as candidates; customers are not identified and whether to refund is a decision, not a record.",
+  "select": [
+   {
+    "as": "rrn",
+    "expr": {
+     "col": "psp-upi-report-june.rrn"
+    }
+   },
+   {
+    "as": "amount_inr",
+    "expr": {
+     "col": "psp-upi-report-june.amount_inr"
+    }
+   },
+   {
+    "as": "status_ts",
+    "expr": {
+     "col": "psp-upi-report-june.status_ts"
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "pos-payments-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "psp-upi-report-june.rrn"
+      },
+      {
+       "col": "pos-payments-june.rrn"
+      }
+     ]
+    ]
+   },
+   {
+    "table": "upi-refunds-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "psp-upi-report-june.rrn"
+      },
+      {
+       "col": "upi-refunds-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "psp-upi-report-june.status"
+     },
+     {
+      "lit": "success"
+     }
+    ]
+   },
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "pos-payments-june.rrn"
+    }
+   },
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "upi-refunds-june.rrn"
+    }
+   }
+  ],
+  "limit": 200
+ },
+ "Q209": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "layer": "ontology",
+    "covers": "Extra debit definition: provider success whose rrn has no approved till payment (psp-upi-report-june left joined to pos-payments-june on rrn). Checks the premise: one approved payment per bill does not rule out an extra debit; counts provider successes without an approved till payment.",
+    "select": [
+     {
+      "as": "extra_debits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "pos-payments-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "psp-upi-report-june.rrn"
+        },
+        {
+         "col": "pos-payments-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "or",
+      "args": [
+       {
+        "op": "is_null",
+        "arg": {
+         "col": "pos-payments-june.rrn"
+        }
+       },
+       {
+        "op": "!=",
+        "args": [
+         {
+          "col": "pos-payments-june.till_status"
+         },
+         {
+          "lit": "approved"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "customer-complaints-june",
+    "layer": "ontology",
+    "covers": "Complaints of kind charged twice.",
+    "select": [
+     {
+      "as": "charged_twice_complaints",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q210": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "ontology",
+    "covers": "Premise check of 48 timeouts. Count of UPI timeouts and how many carry an rrn.",
+    "select": [
+     {
+      "as": "timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "with_rrn",
+      "expr": {
+       "agg": "count",
+       "arg": {
+        "col": "pos-payments-june.rrn"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-payments-june",
+    "layer": "ontology",
+    "covers": "Join on rrn of timeouts to provider report: timeouts have no rrn so no match is possible; final status per timeout row.",
+    "select": [
+     {
+      "as": "psp_status",
+      "expr": {
+       "col": "psp-upi-report-june.status"
+      }
+     },
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "pos-payments-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "psp-upi-report-june.status"
+     }
+    ]
+   }
+  ]
+ },
+ "Q211": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "schema",
+    "covers": "UPI attempts by till_status in June (counts for the technical failure rate; rate needs a division).",
+    "select": [
+     {
+      "as": "till_status",
+      "expr": {
+       "col": "pos-payments-june.till_status"
+      }
+     },
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "pos-payments-june.till_status"
+     }
+    ]
+   },
+   {
+    "from": "pos-payments-june",
+    "layer": "schema",
+    "covers": "Technical failures (failed or failed: no response) per day, to look for incidents behind an average.",
+    "select": [
+     {
+      "as": "day",
+      "expr": {
+       "fn": "day",
+       "arg": {
+        "col": "pos-payments-june.ts"
+       }
+      }
+     },
+     {
+      "as": "failures",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "in",
+      "arg": {
+       "col": "pos-payments-june.till_status"
+      },
+      "values": [
+       "failed",
+       "failed: no response"
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "failures",
+      "dir": "desc"
+     }
+    ],
+    "limit": 200
+   }
+  ]
+ },
+ "Q212": {
+  "from": "upi-settlements-june",
+  "layer": "knowledge",
+  "covers": "UPI credits per settlement date on 20 and 21 June; the reason for suspense and when finance may recognise unclaimed revenue are not recorded.",
+  "select": [
+   {
+    "as": "settlement_date",
+    "expr": {
+     "col": "upi-settlements-june.settlement_date"
+    }
+   },
+   {
+    "as": "upi_credits",
+    "expr": {
+     "col": "upi-settlements-june.upi_credits"
+    }
+   },
+   {
+    "as": "gross_inr",
+    "expr": {
+     "col": "upi-settlements-june.gross_inr"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "low": "2026-06-20",
+    "high": "2026-06-21"
+   }
+  ],
+  "limit": 10
+ },
+ "Q213": {
+  "plans": [
+   {
+    "from": "upi-refunds-june",
+    "layer": "ontology",
+    "covers": "Refund turnaround from the extra debit (provider status_ts) to completed_ts, in days: count, average, max (median not available). The RBI 5-day rule is external and not recorded; this checks the 3-day median premise.",
+    "select": [
+     {
+      "as": "refunds",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "avg_days",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "fn": "days_between",
+        "args": [
+         {
+          "col": "psp-upi-report-june.status_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "max_days",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "fn": "days_between",
+        "args": [
+         {
+          "col": "psp-upi-report-june.status_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "upi-refunds-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "from": "upi-refunds-june",
+    "layer": "ontology",
+    "covers": "Refunds taking more than 5 days from the extra debit.",
+    "select": [
+     {
+      "as": "over_5_days",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "upi-refunds-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": ">",
+      "args": [
+       {
+        "fn": "days_between",
+        "args": [
+         {
+          "col": "psp-upi-report-june.status_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       },
+       {
+        "lit": 5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q214": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "Approved attempts with attempt number above 1, by tender, most common first; whether a prior UPI failure happened is not in this one table.",
+  "select": [
+   {
+    "as": "tender",
+    "expr": {
+     "col": "pos-payments-june.tender"
+    }
+   },
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": "!=",
+    "args": [
+     {
+      "col": "pos-payments-june.attempt"
+     },
+     {
+      "lit": "1"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-payments-june.tender"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "n",
+    "dir": "desc"
+   }
+  ],
+  "limit": 3
+ },
+ "Q215": {
+  "from": "psp-upi-report-june",
+  "layer": "schema",
+  "covers": "Rows of the provider report with a non-null bill_ref (column is empty in every row).",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "not_null",
+    "arg": {
+     "col": "psp-upi-report-june.bill_ref"
+    }
+   }
+  ]
+ },
+ "Q216": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "layer": "ontology",
+    "covers": "Success rows on 20 June: confirmation delay (status_ts minus initiated_ts) in seconds, average and max (median not available).",
+    "select": [
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "avg_s",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "fn": "hours_between",
+          "args": [
+           {
+            "col": "psp-upi-report-june.initiated_ts"
+           },
+           {
+            "col": "psp-upi-report-june.status_ts"
+           }
+          ]
+         },
+         {
+          "lit": 3600
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "max_s",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "fn": "hours_between",
+          "args": [
+           {
+            "col": "psp-upi-report-june.initiated_ts"
+           },
+           {
+            "col": "psp-upi-report-june.status_ts"
+           }
+          ]
+         },
+         {
+          "lit": 3600
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "psp-upi-report-june.initiated_ts"
+        }
+       },
+       {
+        "lit": "2026-06-20"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "psp-upi-report-june",
+    "layer": "ontology",
+    "covers": "Success rows on all other June days: same delay measures.",
+    "select": [
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "avg_s",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "fn": "hours_between",
+          "args": [
+           {
+            "col": "psp-upi-report-june.initiated_ts"
+           },
+           {
+            "col": "psp-upi-report-june.status_ts"
+           }
+          ]
+         },
+         {
+          "lit": 3600
+         }
+        ]
+       }
+      }
+     },
+     {
+      "as": "max_s",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "fn": "hours_between",
+          "args": [
+           {
+            "col": "psp-upi-report-june.initiated_ts"
+           },
+           {
+            "col": "psp-upi-report-june.status_ts"
+           }
+          ]
+         },
+         {
+          "lit": 3600
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "!=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "psp-upi-report-june.initiated_ts"
+        }
+       },
+       {
+        "lit": "2026-06-20"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q217": {
+  "from": "upi-settlements-june",
+  "layer": "schema",
+  "covers": "Sum of mdr_inr over settlements in June 2026 (table covers 2026-06-02 to 2026-06-30).",
+  "select": [
+   {
+    "as": "total_mdr_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.mdr_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q218": {
+  "from": "upi-refunds-june",
+  "layer": "ontology",
+  "covers": "Refund time from requested_ts to completed_ts in hours: count, average, min, max (median not available); the request clock.",
+  "select": [
+   {
+    "as": "refunds",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "avg_h",
+    "expr": {
+     "agg": "avg",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "upi-refunds-june.requested_ts"
+       },
+       {
+        "col": "upi-refunds-june.completed_ts"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "min_h",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "upi-refunds-june.requested_ts"
+       },
+       {
+        "col": "upi-refunds-june.completed_ts"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "max_h",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "upi-refunds-june.requested_ts"
+       },
+       {
+        "col": "upi-refunds-june.completed_ts"
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "Q219": {
+  "from": "customer-complaints-june",
+  "layer": "ontology",
+  "covers": "Complaints with resolved_ts: count and resolution time in hours (average, max; median not available).",
+  "select": [
+   {
+    "as": "resolved",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "avg_h",
+    "expr": {
+     "agg": "avg",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "customer-complaints-june.complaint_ts"
+       },
+       {
+        "col": "customer-complaints-june.resolved_ts"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "as": "max_h",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "customer-complaints-june.complaint_ts"
+       },
+       {
+        "col": "customer-complaints-june.resolved_ts"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "not_null",
+    "arg": {
+     "col": "customer-complaints-june.resolved_ts"
+    }
+   }
+  ]
+ },
+ "Q220": {
+  "from": "customer-complaints-june",
+  "layer": "ontology",
+  "covers": "Complaints whose rrn has no row in upi-refunds-june (left join on rrn, refund side null).",
+  "select": [
+   {
+    "as": "rrn",
+    "expr": {
+     "col": "customer-complaints-june.rrn"
+    }
+   },
+   {
+    "as": "bill_id",
+    "expr": {
+     "col": "customer-complaints-june.bill_id"
+    }
+   },
+   {
+    "as": "kind",
+    "expr": {
+     "col": "customer-complaints-june.kind"
+    }
+   },
+   {
+    "as": "amount_inr",
+    "expr": {
+     "col": "customer-complaints-june.amount_inr"
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "upi-refunds-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "customer-complaints-june.rrn"
+      },
+      {
+       "col": "upi-refunds-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "upi-refunds-june.rrn"
+    }
+   }
+  ],
+  "limit": 200
+ },
+ "Q221": {
+  "plans": [
+   {
+    "from": "upi-settlements-june",
+    "layer": "schema",
+    "covers": "Settlement dates in June with refunds_inr above zero.",
+    "select": [
+     {
+      "as": "settlement_date",
+      "expr": {
+       "col": "upi-settlements-june.settlement_date"
+      }
+     },
+     {
+      "as": "refunds_inr",
+      "expr": {
+       "col": "upi-settlements-june.refunds_inr"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": ">",
+      "args": [
+       {
+        "col": "upi-settlements-june.refunds_inr"
+       },
+       {
+        "lit": 0
+       }
+      ]
+     }
+    ],
+    "order_by": [
+     {
+      "by": "settlement_date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200
+   },
+   {
+    "from": "upi-settlements-june",
+    "layer": "schema",
+    "covers": "Sum of refunds_inr across settlements.",
+    "select": [
+     {
+      "as": "settled_refunds",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.refunds_inr"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "from": "upi-refunds-june",
+    "layer": "schema",
+    "covers": "Sum of amount_inr across UPI refunds, to compare with the settlement sum.",
+    "select": [
+     {
+      "as": "refund_amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-refunds-june.amount_inr"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Q222": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "Approved takings per day by tender from pos-payments only (joining to pos lines is not allowed at this layer); shares need a division and are not computed.",
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "tender",
+    "expr": {
+     "col": "pos-payments-june.tender"
+    }
+   },
+   {
+    "as": "takings",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-payments-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   },
+   {
+    "col": "pos-payments-june.tender"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "day",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q223": {
+  "cannot": "Comparing approved payment amounts to summed till lines per bill needs a join of pos-payments and pos-lines, which one table cannot do (and till lines cover only the eleven followed items)."
+ },
+ "Q225": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "Bills with 3 or more payment attempts, with first and last attempt time; the tender/status sequence per bill is not shown by a single grouped table.",
+  "select": [
+   {
+    "as": "bill_id",
+    "expr": {
+     "col": "pos-payments-june.bill_id"
+    }
+   },
+   {
+    "as": "attempts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "first_ts",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "last_ts",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-payments-june.bill_id"
+   }
+  ],
+  "having": [
+   {
+    "op": ">=",
+    "args": [
+     {
+      "ref": "attempts"
+     },
+     {
+      "lit": 3
+     }
+    ]
+   }
+  ],
+  "limit": 200
+ },
+ "Q226": {
+  "from": "psp-upi-report-june",
+  "layer": "ontology",
+  "covers": "bill_ref is empty so bill_id cannot be matched; reconcile on rrn instead: provider status against the till status of the matching payment (left join).",
+  "select": [
+   {
+    "as": "psp_status",
+    "expr": {
+     "col": "psp-upi-report-june.status"
+    }
+   },
+   {
+    "as": "till_status",
+    "expr": {
+     "col": "pos-payments-june.till_status"
+    }
+   },
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "pos-payments-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "psp-upi-report-june.rrn"
+      },
+      {
+       "col": "pos-payments-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "psp-upi-report-june.status"
+   },
+   {
+    "col": "pos-payments-june.till_status"
+   }
+  ]
+ },
+ "Q227": {
+  "from": "upi-settlements-june",
+  "layer": "ontology",
+  "covers": "Total mdr_inr in June settlements next to gross and the implied rate (sum mdr / sum gross); the reason for the amount is not recorded and the 8,082 figure is checked against the sum.",
+  "select": [
+   {
+    "as": "total_mdr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.mdr_inr"
+     }
+    }
+   },
+   {
+    "as": "total_gross",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.gross_inr"
+     }
+    }
+   },
+   {
+    "as": "mdr_share",
+    "expr": {
+     "op": "/",
+     "args": [
+      {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.mdr_inr"
+       }
+      },
+      {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.gross_inr"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q228": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "knowledge",
+    "covers": "UPI timeouts at the tills: count and amount. A 60-second window match on amount is not possible with equality joins, and timeouts have no rrn.",
+    "select": [
+     {
+      "as": "timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "pos-payments-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "psp-upi-report-june",
+    "layer": "knowledge",
+    "covers": "Provider rows by status as the other side of any match.",
+    "select": [
+     {
+      "as": "status",
+      "expr": {
+       "col": "psp-upi-report-june.status"
+      }
+     },
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "group_by": [
+     {
+      "col": "psp-upi-report-june.status"
+     }
+    ]
+   }
+  ]
+ },
+ "Q229": {
+  "from": "customer-complaints-june",
+  "layer": "ontology",
+  "covers": "Complaints (by kind) whose provider status is 'returned' (the customer's bank returned the money), joined on rrn.",
+  "select": [
+   {
+    "as": "kind",
+    "expr": {
+     "col": "customer-complaints-june.kind"
+    }
+   },
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "psp-upi-report-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "customer-complaints-june.rrn"
+      },
+      {
+       "col": "psp-upi-report-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "psp-upi-report-june.status"
+     },
+     {
+      "lit": "returned"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "customer-complaints-june.kind"
+   }
+  ]
+ },
+ "Q230": {
+  "from": "upi-settlements-june",
+  "layer": "schema",
+  "covers": "Totals of gross, refunds, mdr and net over June settlements and the number of days; whether the bank reconciles with the tills needs the till side (another table).",
+  "select": [
+   {
+    "as": "days",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "gross",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.gross_inr"
+     }
+    }
+   },
+   {
+    "as": "refunds",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.refunds_inr"
+     }
+    }
+   },
+   {
+    "as": "mdr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.mdr_inr"
+     }
+    }
+   },
+   {
+    "as": "net",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "upi-settlements-june.net_inr"
+     }
+    }
+   }
+  ]
+ },
+ "Q231": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "layer": "knowledge",
+    "covers": "Provider successes per day (count and amount); settlements carry no rrn so rrn-level settling is not recorded.",
+    "select": [
+     {
+      "as": "day",
+      "expr": {
+       "fn": "day",
+       "arg": {
+        "col": "psp-upi-report-june.status_ts"
+       }
+      }
+     },
+     {
+      "as": "successes",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "psp-upi-report-june.status_ts"
+      }
+     }
+    ],
+    "limit": 200
+   },
+   {
+    "from": "upi-settlements-june",
+    "layer": "knowledge",
+    "covers": "Settlement credits and gross per date for comparison.",
+    "select": [
+     {
+      "as": "settlement_date",
+      "expr": {
+       "col": "upi-settlements-june.settlement_date"
+      }
+     },
+     {
+      "as": "upi_credits",
+      "expr": {
+       "col": "upi-settlements-june.upi_credits"
+      }
+     },
+     {
+      "as": "gross_inr",
+      "expr": {
+       "col": "upi-settlements-june.gross_inr"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "settlement_date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200
+   }
+  ]
+ },
+ "Q232": {
+  "from": "pos-payments-june",
+  "layer": "knowledge",
+  "covers": "UPI timeouts per hour on 20 June as evidence; the payment app used is not recorded.",
+  "select": [
+   {
+    "as": "hour",
+    "expr": {
+     "fn": "hour",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "timeouts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "failed: no response"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      }
+     },
+     {
+      "lit": "2026-06-20"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "hour",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "limit": 24
+ },
+ "Q233": {
+  "from": "customer-complaints-june",
+  "layer": "knowledge",
+  "covers": "Complaints of kind charged twice (count, bill ids elsewhere); phone numbers and VPAs are not recorded and the 24 figure is checked against this count.",
+  "select": [
+   {
+    "as": "charged_twice_complaints",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "amount",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "customer-complaints-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "customer-complaints-june.kind"
+     },
+     {
+      "lit": "charged twice"
+     }
+    ]
+   }
+  ]
+ },
+ "Q234": {
+  "from": "daily-sales-june",
+  "layer": "knowledge",
+  "covers": "Daily units and revenue of 5 kg atta with the implied price per day as a stand-in; demand and elasticity are not recorded (sales are not demand).",
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   },
+   {
+    "as": "avg_price",
+    "expr": {
+     "op": "/",
+     "args": [
+      {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      },
+      {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.date"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q235": {
+  "from": "pos-lines-may-june",
+  "layer": "knowledge",
+  "covers": "Lowest and highest till unit price per product in June as the only sign of discounting; promotions are not recorded.",
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "pos-lines-may-june.sku_scanned"
+    }
+   },
+   {
+    "as": "min_price",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "col": "pos-lines-may-june.unit_price"
+     }
+    }
+   },
+   {
+    "as": "max_price",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "col": "pos-lines-may-june.unit_price"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "pos-lines-may-june.bill_ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-lines-may-june.sku_scanned"
+   }
+  ]
+ },
+ "Q236": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "knowledge",
+    "covers": "Approved takings in June (sales revenue stand-in); costs, rent and wages are not recorded so profit cannot be computed.",
+    "select": [
+     {
+      "as": "takings",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "pos-payments-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "approved"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ]
+   },
+   {
+    "from": "daily-sales-june",
+    "layer": "knowledge",
+    "covers": "List margin of the eleven followed items: revenue minus units times the single product cost; not a real margin.",
+    "select": [
+     {
+      "as": "revenue",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     },
+     {
+      "as": "cost_at_list",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "col": "daily-sales-june.units_sold"
+         },
+         {
+          "col": "products.cost_inr"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "products",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "daily-sales-june.sku"
+        },
+        {
+         "col": "products.sku"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ]
+   }
+  ]
+ },
+ "Q237": {
+  "plans": [
+   {
+    "from": "products",
+    "layer": "knowledge",
+    "covers": "List margin of 5 kg atta (price minus the single cost per product); real purchase costs, rebates and freight are not recorded.",
+    "select": [
+     {
+      "as": "price_inr",
+      "expr": {
+       "col": "products.price_inr"
+      }
+     },
+     {
+      "as": "cost_inr",
+      "expr": {
+       "col": "products.cost_inr"
+      }
+     },
+     {
+      "as": "list_margin",
+      "expr": {
+       "op": "-",
+       "args": [
+        {
+         "col": "products.price_inr"
+        },
+        {
+         "col": "products.cost_inr"
+        }
+       ]
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "products.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "daily-sales-june",
+    "layer": "knowledge",
+    "covers": "June 2026 revenue and units of 5 kg atta.",
+    "select": [
+     {
+      "as": "revenue",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ]
+   }
+  ]
+ },
+ "Q238": {
+  "from": "daily-sales-june",
+  "layer": "knowledge",
+  "covers": "June revenue per product as a stand-in; shelf area is not recorded.",
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "daily-sales-june.sku"
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.sku"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "revenue",
+    "dir": "desc"
+   }
+  ]
+ },
+ "Q239": {
+  "from": "shelf-audits-june",
+  "layer": "knowledge",
+  "covers": "Shelf audits by status (empty vs on shelf) as evidence of the problem a camera might address; costs, benefits and payback are not recorded.",
+  "select": [
+   {
+    "as": "status",
+    "expr": {
+     "col": "shelf-audits-june.status"
+    }
+   },
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "group_by": [
+   {
+    "col": "shelf-audits-june.status"
+   }
+  ]
+ },
+ "Q240": {
+  "from": "products",
+  "layer": "schema",
+  "covers": "Selling price of 5 kg atta.",
+  "select": [
+   {
+    "as": "price_inr",
+    "expr": {
+     "col": "products.price_inr"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   }
+  ]
+ },
+ "Q242": {
+  "plans": [
+   {
+    "from": "products",
+    "layer": "knowledge",
+    "covers": "Single recorded cost per product for rice (not a dated wholesale price).",
+    "select": [
+     {
+      "as": "cost_inr",
+      "expr": {
+       "col": "products.cost_inr"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "products.sku"
+       },
+       {
+        "lit": "RICE-SM-5KG"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "goods-receipts-june",
+    "layer": "knowledge",
+    "covers": "Rice received at the back door on 12 June 2026 (units); no price is recorded on receipts.",
+    "select": [
+     {
+      "as": "units_booked",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "goods-receipts-june.units_booked"
+       }
+      }
+     },
+     {
+      "as": "lines",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "goods-receipts-june.sku_booked"
+       },
+       {
+        "lit": "RICE-SM-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "goods-receipts-june.received_ts"
+        }
+       },
+       {
+        "lit": "2026-06-12"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q243": {
+  "from": "products",
+  "layer": "schema",
+  "covers": "Products with price_inr above 100.",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": ">",
+    "args": [
+     {
+      "col": "products.price_inr"
+     },
+     {
+      "lit": 100
+     }
+    ]
+   }
+  ]
+ },
+ "Q244": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "knowledge",
+    "covers": "June rice revenue and units sold; real profit costs are not recorded.",
+    "select": [
+     {
+      "as": "revenue",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "RICE-SM-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ]
+   },
+   {
+    "from": "products",
+    "layer": "knowledge",
+    "covers": "Single recorded cost and price per rice pack (list margin stand-in, not real profit).",
+    "select": [
+     {
+      "as": "cost_inr",
+      "expr": {
+       "col": "products.cost_inr"
+      }
+     },
+     {
+      "as": "price_inr",
+      "expr": {
+       "col": "products.price_inr"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "products.sku"
+       },
+       {
+        "lit": "RICE-SM-5KG"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q245": {
+  "from": "products",
+  "layer": "schema",
+  "covers": "Cost of 1 kg sugar.",
+  "select": [
+   {
+    "as": "cost_inr",
+    "expr": {
+     "col": "products.cost_inr"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.sku"
+     },
+     {
+      "lit": "SUGAR-1KG"
+     }
+    ]
+   }
+  ]
+ },
+ "Q246": {
+  "from": "products",
+  "layer": "knowledge",
+  "covers": "List margin percent (price minus the single cost, over price) per product, highest first; not a real margin.",
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "products.sku"
+    }
+   },
+   {
+    "as": "margin_pct",
+    "expr": {
+     "op": "/",
+     "args": [
+      {
+       "op": "-",
+       "args": [
+        {
+         "col": "products.price_inr"
+        },
+        {
+         "col": "products.cost_inr"
+        }
+       ]
+      },
+      {
+       "col": "products.price_inr"
+      }
+     ]
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "margin_pct",
+    "dir": "desc"
+   }
+  ],
+  "limit": 20
+ },
+ "Q247": {
+  "plans": [
+   {
+    "from": "pos-lines-may-june",
+    "layer": "ontology",
+    "covers": "Till lines in June where line_amount differs from qty times unit_price (checks the premise).",
+    "select": [
+     {
+      "as": "mismatched_lines",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     },
+     {
+      "op": ">",
+      "args": [
+       {
+        "fn": "abs",
+        "arg": {
+         "op": "-",
+         "args": [
+          {
+           "col": "pos-lines-may-june.line_amount"
+          },
+          {
+           "op": "*",
+           "args": [
+            {
+             "col": "pos-lines-may-june.qty"
+            },
+            {
+             "col": "pos-lines-may-june.unit_price"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "lit": 0.01
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-lines-may-june",
+    "layer": "ontology",
+    "covers": "June till lines where the unit_price charged differs from the product list price (a discount would show here).",
+    "select": [
+     {
+      "as": "lines_off_list",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "products",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "pos-lines-may-june.sku_scanned"
+        },
+        {
+         "col": "products.sku"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     },
+     {
+      "op": "!=",
+      "args": [
+       {
+        "col": "pos-lines-may-june.unit_price"
+       },
+       {
+        "col": "products.price_inr"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q248": {
+  "from": "products",
+  "layer": "knowledge",
+  "covers": "Name and pack of 5 kg atta; brand and manufacturer are not recorded.",
+  "select": [
+   {
+    "as": "name",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "pack",
+    "expr": {
+     "col": "products.pack"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   }
+  ]
+ },
+ "Q249": {
+  "from": "write-offs-june",
+  "layer": "knowledge",
+  "covers": "Bread units written off in June by reason; markdowns are not recorded.",
+  "select": [
+   {
+    "as": "reason",
+    "expr": {
+     "col": "write-offs-june.reason"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "write-offs-june.units"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "write-offs-june.sku"
+     },
+     {
+      "lit": "BREAD-WHITE-400G"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "write-offs-june.reason"
+   }
+  ]
+ },
+ "Q251": {
+  "from": "pos-payments-june",
+  "layer": "knowledge",
+  "covers": "Approved bills per hour of day in June as demand-for-labour stand-in; staffing and rosters are not recorded.",
+  "select": [
+   {
+    "as": "hour",
+    "expr": {
+     "fn": "hour",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "bills",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "hour",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "hour",
+    "dir": "asc"
+   }
+  ],
+  "limit": 24
+ },
+ "Q252": {
+  "from": "fresh-deliveries-june",
+  "layer": "knowledge",
+  "covers": "Deliveries on route R-07 on 10 June 2026 (products, units); the driver is not recorded.",
+  "select": [
+   {
+    "as": "delivery_ts",
+    "expr": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "fresh-deliveries-june.sku"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "fresh-deliveries-june.units"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.route"
+     },
+     {
+      "lit": "R-07"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "fresh-deliveries-june.delivery_ts"
+      }
+     },
+     {
+      "lit": "2026-06-10"
+     }
+    ]
+   }
+  ],
+  "limit": 50
+ },
+ "Q253": {
+  "from": "pos-payments-june",
+  "layer": "knowledge",
+  "covers": "Number of approved bills in June (to check the 5,000th exists); cashiers are not recorded.",
+  "select": [
+   {
+    "as": "bills",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ]
+ },
+ "Q255": {
+  "from": "fresh-deliveries-june",
+  "layer": "knowledge",
+  "covers": "Curd deliveries on route R-12 in June (count, units); the supplier is not recorded.",
+  "select": [
+   {
+    "as": "deliveries",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "fresh-deliveries-june.units"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.route"
+     },
+     {
+      "lit": "R-12"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "fresh-deliveries-june.sku"
+     },
+     {
+      "lit": "CURD-500G"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ]
+ },
+ "Q256": {
+  "from": "stock-counts-june",
+  "layer": "knowledge",
+  "covers": "Stock counts triggered by 'manager request after complaints' (count, first and last time); the manager is not recorded.",
+  "select": [
+   {
+    "as": "counts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "first",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "col": "stock-counts-june.count_ts"
+     }
+    }
+   },
+   {
+    "as": "last",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "col": "stock-counts-june.count_ts"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "stock-counts-june.trigger"
+     },
+     {
+      "lit": "manager request after complaints"
+     }
+    ]
+   }
+  ]
+ },
+ "Q257": {
+  "from": "dc-pick-confirmations-june",
+  "layer": "knowledge",
+  "covers": "Pick lines at slot A-07-03 on 22 June 2026 (order, product, cases ordered and confirmed, how confirmed); the picker is not recorded.",
+  "select": [
+   {
+    "as": "order_id",
+    "expr": {
+     "col": "dc-pick-confirmations-june.order_id"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "dc-pick-confirmations-june.sku"
+    }
+   },
+   {
+    "as": "cases_ordered",
+    "expr": {
+     "col": "dc-pick-confirmations-june.cases_ordered"
+    }
+   },
+   {
+    "as": "cases_confirmed",
+    "expr": {
+     "col": "dc-pick-confirmations-june.cases_confirmed"
+    }
+   },
+   {
+    "as": "pick_ts",
+    "expr": {
+     "col": "dc-pick-confirmations-june.pick_ts"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "dc-pick-confirmations-june.slot"
+     },
+     {
+      "lit": "A-07-03"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "dc-pick-confirmations-june.pick_ts"
+      }
+     },
+     {
+      "lit": "2026-06-22"
+     }
+    ]
+   }
+  ],
+  "limit": 50
+ },
+ "Q258": {
+  "from": "shelf-audits-june",
+  "layer": "knowledge",
+  "covers": "Empty-shelf audits per product (11:00 snapshots) as the nearest sign; shoppers who left are not recorded.",
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "shelf-audits-june.sku"
+    }
+   },
+   {
+    "as": "empty_audits",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.status"
+     },
+     {
+      "lit": "empty"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "shelf-audits-june.audit_ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "shelf-audits-june.sku"
+   }
+  ]
+ },
+ "Q259": {
+  "cannot": "Market share needs other stores' and competitors' sales, which are not in the records."
+ },
+ "Q260": {
+  "from": "daily-sales-june",
+  "layer": "knowledge",
+  "covers": "Daily units and revenue of the eleven followed items in June; weather, festivals and events are not recorded, so no effect can be attributed.",
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.date"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q261": {
+  "cannot": "Other stores of the chain are not in the records, so no comparison is possible."
+ },
+ "Q262": {
+  "from": "write-offs-june",
+  "layer": "knowledge",
+  "covers": "Write-offs by reason (damaged, expired) in June as the only related record; food-safety and labelling compliance are not recorded.",
+  "select": [
+   {
+    "as": "reason",
+    "expr": {
+     "col": "write-offs-june.reason"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "write-offs-june.units"
+     }
+    }
+   }
+  ],
+  "group_by": [
+   {
+    "col": "write-offs-june.reason"
+   }
+  ]
+ },
+ "Q263": {
+  "plans": [
+   {
+    "from": "products",
+    "layer": "knowledge",
+    "covers": "Store's own selling price of 5 kg atta; competitor prices are not recorded.",
+    "select": [
+     {
+      "as": "price_inr",
+      "expr": {
+       "col": "products.price_inr"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "products.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-lines-may-june",
+    "layer": "knowledge",
+    "covers": "Lowest and highest till unit price of 5 kg atta in June 2026.",
+    "select": [
+     {
+      "as": "min_price",
+      "expr": {
+       "agg": "min",
+       "arg": {
+        "col": "pos-lines-may-june.unit_price"
+       }
+      }
+     },
+     {
+      "as": "max_price",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "col": "pos-lines-may-june.unit_price"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-lines-may-june.sku_scanned"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ]
+   }
+  ]
+ },
+ "Q264": {
+  "from": "daily-sales-june",
+  "layer": "knowledge",
+  "covers": "Daily units and revenue around 14 June 2026 (10 to 18 June); lost sales and the road closure are not recorded, so no loss is computed.",
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-10",
+    "high": "2026-06-18"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.date"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q265": {
+  "from": "daily-sales-june",
+  "layer": "knowledge",
+  "covers": "Daily units and revenue in June to see any spike; festivals and causes are not recorded.",
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.date"
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q266": {
+  "from": "pos-payments-june",
+  "layer": "knowledge",
+  "covers": "Approved bills per day in June as a sign of dips; outages are not recorded.",
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "bills",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "bills",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200
+ },
+ "Q267": {
+  "from": "products",
+  "layer": "schema",
+  "covers": "Number of products in products.",
+  "select": [
+   {
+    "as": "products",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ]
+ },
+ "Q268": {
+  "plans": [
+   {
+    "from": "customer-complaints-june",
+    "layer": "ontology",
+    "covers": "Sample of join agreement: complaints matched to refunds on rrn (count of matched rows); only a few of the 12 joins are checked.",
+    "select": [
+     {
+      "as": "matched",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "upi-refunds-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "customer-complaints-june.rrn"
+        },
+        {
+         "col": "upi-refunds-june.rrn"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-payments-june",
+    "layer": "ontology",
+    "covers": "Till payments matched to provider rows on rrn (count of matched rows).",
+    "select": [
+     {
+      "as": "matched",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "pos-payments-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "from": "upi-refunds-june",
+    "layer": "ontology",
+    "covers": "Refunds matched to provider rows on rrn.",
+    "select": [
+     {
+      "as": "matched",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "upi-refunds-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "from": "goods-receipts-june",
+    "layer": "ontology",
+    "covers": "Receipts matched to pallets on sscc.",
+    "select": [
+     {
+      "as": "matched",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "pallets-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "goods-receipts-june.sscc"
+        },
+        {
+         "col": "pallets-june.sscc"
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q269": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "knowledge",
+    "covers": "Distinct days with sales rows in June (table covers 2026-06-01 to 2026-06-28); opening days are not recorded.",
+    "select": [
+     {
+      "as": "days_with_sales",
+      "expr": {
+       "agg": "count_distinct",
+       "arg": {
+        "col": "daily-sales-june.date"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   },
+   {
+    "from": "upi-settlements-june",
+    "layer": "knowledge",
+    "covers": "Distinct settlement dates in June (table covers 2026-06-02 to 2026-06-30).",
+    "select": [
+     {
+      "as": "settlement_days",
+      "expr": {
+       "agg": "count_distinct",
+       "arg": {
+        "col": "upi-settlements-june.settlement_date"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "upi-settlements-june.settlement_date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ]
+ },
+ "Q271": {
+  "from": "daily-sales-june",
+  "layer": "schema",
+  "covers": "Units sold of all three atta products in June (units of different pack sizes added).",
+  "select": [
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "daily-sales-june.sku"
+    },
+    "values": [
+     "ATTA-WW-10KG",
+     "ATTA-WW-1KG",
+     "ATTA-WW-5KG"
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q272": {
+  "from": "write-offs-june",
+  "layer": "schema",
+  "covers": "Number of write-off rows and units written off.",
+  "select": [
+   {
+    "as": "write_offs",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "write-offs-june.units"
+     }
+    }
+   }
+  ]
+ },
+ "Q274": {
+  "from": "daily-sales-june",
+  "layer": "schema",
+  "covers": "Toned milk is recorded only as 500 ml pouches (MILK-TONED-500ML), not 1 litre; units sold of that product in June.",
+  "select": [
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "MILK-TONED-500ML"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q275": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "ontology",
+    "covers": "Kilograms of atta sold in June for ATTA-WW-10KG (units sold times pack kg from products.pack).",
+    "select": [
+     {
+      "as": "kg",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "col": "daily-sales-june.units_sold"
+         },
+         {
+          "lit": 10
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-10KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   },
+   {
+    "from": "daily-sales-june",
+    "layer": "ontology",
+    "covers": "Kilograms of atta sold in June for ATTA-WW-5KG (units sold times pack kg from products.pack).",
+    "select": [
+     {
+      "as": "kg",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "col": "daily-sales-june.units_sold"
+         },
+         {
+          "lit": 5
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   },
+   {
+    "from": "daily-sales-june",
+    "layer": "ontology",
+    "covers": "Kilograms of atta sold in June for ATTA-WW-1KG (units sold times pack kg from products.pack).",
+    "select": [
+     {
+      "as": "kg",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "op": "*",
+        "args": [
+         {
+          "col": "daily-sales-june.units_sold"
+         },
+         {
+          "lit": 1
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-1KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ]
+ },
+ "Q276": {
+  "from": "upi-settlements-june",
+  "layer": "schema",
+  "covers": "Settlement days in June with net_inr above 400000 (4 lakh).",
+  "select": [
+   {
+    "as": "days",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": ">",
+    "args": [
+     {
+      "col": "upi-settlements-june.net_inr"
+     },
+     {
+      "lit": 400000
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q277": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "schema",
+    "covers": "Units of 5 kg atta sold on 2026-06-05 (reading 06/05 as 5 June).",
+    "select": [
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.date"
+       },
+       {
+        "lit": "2026-06-05"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-lines-may-june",
+    "layer": "schema",
+    "covers": "Units of 5 kg atta on till lines on 2026-05-06 (reading 06/05 as 6 May, the other reading; daily sales start 1 June).",
+    "select": [
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "pos-lines-may-june.qty"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-lines-may-june.sku_scanned"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "pos-lines-may-june.bill_ts"
+        }
+       },
+       {
+        "lit": "2026-05-06"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q278": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "schema",
+    "covers": "Units of 5 kg atta sold on 2026-06-11 (a Thursday, not a Friday, so the stated weekday is checked against the date).",
+    "select": [
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.date"
+       },
+       {
+        "lit": "2026-06-11"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "daily-sales-june",
+    "layer": "schema",
+    "covers": "Units of 5 kg atta sold on Friday 2026-06-12 for comparison.",
+    "select": [
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.date"
+       },
+       {
+        "lit": "2026-06-12"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q279": {
+  "from": "shipments-june",
+  "layer": "schema",
+  "covers": "Pallets on shipment SHP-260612.",
+  "select": [
+   {
+    "as": "pallets",
+    "expr": {
+     "col": "shipments-june.pallets"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shipments-june.shipment_id"
+     },
+     {
+      "lit": "SHP-260612"
+     }
+    ]
+   }
+  ]
+ },
+ "Q280": {
+  "from": "shelf-audits-june",
+  "layer": "knowledge",
+  "covers": "Audits of 5 kg atta by status (empty vs on shelf) as a stand-in; shoppers who walked out and lost sales are not recorded, so no honest ballpark of shoppers exists.",
+  "select": [
+   {
+    "as": "status",
+    "expr": {
+     "col": "shelf-audits-june.status"
+    }
+   },
+   {
+    "as": "audits",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "shelf-audits-june.audit_ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "shelf-audits-june.status"
+   }
+  ]
+ },
+ "Q281": {
+  "from": "psp-upi-report-june",
+  "layer": "knowledge",
+  "covers": "Extra debit definition: provider success whose rrn has no approved till payment (psp-upi-report-june left joined to pos-payments-june on rrn). Count and amount to check the 26; refunding is an action, not a record, and customers are not identified.",
+  "select": [
+   {
+    "as": "extra_debits",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "amount",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "psp-upi-report-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "joins": [
+   {
+    "table": "pos-payments-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "psp-upi-report-june.rrn"
+      },
+      {
+       "col": "pos-payments-june.rrn"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "psp-upi-report-june.status"
+     },
+     {
+      "lit": "success"
+     }
+    ]
+   },
+   {
+    "op": "or",
+    "args": [
+     {
+      "op": "is_null",
+      "arg": {
+       "col": "pos-payments-june.rrn"
+      }
+     },
+     {
+      "op": "!=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "approved"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q282": {
+  "from": "daily-sales-june",
+  "layer": "schema",
+  "covers": "Units of 5 kg atta sold in June.",
+  "select": [
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q283": {
+  "from": "upi-refunds-june",
+  "layer": "schema",
+  "covers": "Count of UPI refunds in June 2026.",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ]
+ },
+ "Q284": {
+  "from": "daily-sales-june",
+  "layer": "schema",
+  "covers": "Units of sugar 1 kg sold in June.",
+  "select": [
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "SUGAR-1KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ },
+ "Q285": {
+  "from": "pos-payments-june",
+  "layer": "schema",
+  "covers": "UPI attempts with till_status 'failed: no response' and no rrn.",
+  "select": [
+   {
+    "as": "n",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "failed: no response"
+     }
+    ]
+   },
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "pos-payments-june.rrn"
+    }
+   }
+  ]
+ },
+ "Q286": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "layer": "schema",
+    "covers": "Daily units of 5 kg atta in June to check the 59% drop in week 2; shelf-space decisions are not recorded.",
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "daily-sales-june.date"
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "daily-sales-june.date"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200
+   },
+   {
+    "from": "inventory-book-june",
+    "layer": "schema",
+    "covers": "Book stock at close per day for 5 kg atta (not summed).",
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "inventory-book-june.date"
+      }
+     },
+     {
+      "as": "book",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "col": "inventory-book-june.book_on_hand_close"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "inventory-book-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "inventory-book-june.date"
+     }
+    ],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200
+   }
+  ]
+ },
+ "Q287": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "layer": "ontology",
+    "covers": "Premise check of 48 timeouts. Count of UPI timeouts and how many carry an rrn.",
+    "select": [
+     {
+      "as": "timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "with_rrn",
+      "expr": {
+       "agg": "count",
+       "arg": {
+        "col": "pos-payments-june.rrn"
+       }
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "pos-payments-june",
+    "layer": "ontology",
+    "covers": "Join on rrn of timeouts to provider report: timeouts have no rrn so no match is possible; final status per timeout row.",
+    "select": [
+     {
+      "as": "psp_status",
+      "expr": {
+       "col": "psp-upi-report-june.status"
+      }
+     },
+     {
+      "as": "n",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "psp-upi-report-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "pos-payments-june.rrn"
+        },
+        {
+         "col": "psp-upi-report-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "psp-upi-report-june.status"
+     }
+    ]
+   }
+  ]
+ },
+ "Q288": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "layer": "ontology",
+    "covers": "Extra debit definition: provider success whose rrn has no approved till payment (psp-upi-report-june left joined to pos-payments-june on rrn). Checks the premise: one approved payment per bill does not rule out an extra debit; counts provider successes without an approved till payment.",
+    "select": [
+     {
+      "as": "extra_debits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "amount",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "psp-upi-report-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "joins": [
+     {
+      "table": "pos-payments-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "psp-upi-report-june.rrn"
+        },
+        {
+         "col": "pos-payments-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "or",
+      "args": [
+       {
+        "op": "is_null",
+        "arg": {
+         "col": "pos-payments-june.rrn"
+        }
+       },
+       {
+        "op": "!=",
+        "args": [
+         {
+          "col": "pos-payments-june.till_status"
+         },
+         {
+          "lit": "approved"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "from": "customer-complaints-june",
+    "layer": "ontology",
+    "covers": "Complaints of kind charged twice.",
+    "select": [
+     {
+      "as": "charged_twice_complaints",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "customer-complaints-june.kind"
+       },
+       {
+        "lit": "charged twice"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "Q290": {
+  "from": "pos-payments-june",
+  "layer": "knowledge",
+  "covers": "Approved takings in June as sales stand-in; rent, salaries and other costs are not recorded so net profit cannot be computed.",
+  "select": [
+   {
+    "as": "takings",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-payments-june.amount_inr"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-28"
+   }
+  ]
+ },
+ "Q291": {
+  "from": "daily-sales-june",
+  "layer": "schema",
+  "covers": "Units of 5 kg atta sold in June.",
+  "select": [
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ]
+ }
+}

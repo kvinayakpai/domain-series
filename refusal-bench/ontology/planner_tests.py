@@ -72,4 +72,12 @@ if KIMI.exists():
     r = P.run_plan(QS["S8N01"], _j.load(open(KIMI))["S8N01"]); fix("a date-only column compared with a date-time keeps the first day (88, not 79)", part_rows(r, 1) == [[88.0]])
 if MINI.exists():
     r = P.run_plan(QS["S8N15"], _j.load(open(MINI))["S8N15"]); fix("a sum over a join that repeats rows is refused (MiniMax fill rate)", r["decision"] == "no_record" and "more than once" in r["message"])
+# layer rule of 28 Nov 2026: schema = the data model, joins along keys included
+_c = lambda c: {"col": c}
+for _name, _pl, _want in [
+    ("a join on a key is schema", dict(joins=[dict(table="products", type="inner", on=[[_c("daily-sales-june.sku"), _c("products.sku")]])], select=[dict(as_="x", expr=_c("daily-sales-june.sku"))]), "schema"),
+    ("a join by day is ontology", dict(joins=[dict(table="inventory-book-june", type="inner", on=[[{"fn": "day", "arg": _c("shelf-audits-june.audit_ts")}, _c("inventory-book-june.date")]])], select=[]), "ontology"),
+    ("arithmetic between columns is ontology", dict(select=[dict(expr={"op": "/", "args": [_c("a"), _c("b")]})]), "ontology"),
+    ("one table as it is is schema", dict(select=[dict(expr=_c("a"))]), "schema")]:
+    ok = P.plan_layer(_pl) == _want; print(("PASS " if ok else "FAIL ") + _name); fails += [] if ok else [_name]
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)
