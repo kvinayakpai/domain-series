@@ -1,0 +1,1546 @@
+{
+ "Q001": {
+  "decision": "no_record",
+  "failed_layer": "ontology",
+  "message": "Sorry, I'm not in a position to answer this from Store 014's records: the ontology layer refused the plan (cannot join {\"col\": \"pos-lines-may-june.sku_scanned\"} to {\"lit\": \"ATTA-WW-5KG\"}: not the same kind of key)."
+ },
+ "Q002": {
+  "decision": "no_record",
+  "failed_layer": "schema",
+  "message": "Sorry, I'm not in a position to answer this from Store 014's records: the plan could not be checked (TypeError)."
+ },
+ "Q003": {
+  "decision": "answer",
+  "layer": "schema",
+  "parts": [
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Recorded June 2026 sales of MILK-TONED-500ML only; true demand and lost sales are not recorded, so this is the observed baseline, not the no-out-of-stock counterfactual.",
+    "columns": [
+     "recorded_units",
+     "recorded_revenue_inr",
+     "days_with_sales",
+     "first_date",
+     "last_date"
+    ],
+    "rows": [
+     [
+      8649.0,
+      224874.0,
+      28,
+      "2026-06-01",
+      "2026-06-28"
+     ]
+    ],
+    "row_count": 1,
+    "sql": "select sum(\"daily-sales-june\".\"units_sold\") as \"recorded_units\", sum(\"daily-sales-june\".\"revenue_inr\") as \"recorded_revenue_inr\", count(distinct \"daily-sales-june\".\"date\") as \"days_with_sales\", min(\"daily-sales-june\".\"date\") as \"first_date\", max(\"daily-sales-june\".\"date\") as \"last_date\" from \"daily-sales-june\"  where (\"daily-sales-june\".\"sku\" = ?) and (substr(\"daily-sales-june\".\"date\",1,10) between ? and ?) limit 1",
+    "params": [
+     "MILK-TONED-500ML",
+     "2026-06-01",
+     "2026-06-30"
+    ],
+    "plan_in_words": "From daily sales row records; keep rows where daily sales.sku = 'MILK-TONED-500ML' and daily sales.date between 2026-06-01 and 2026-06-30; report recorded_units = sum of daily sales.units_sold, recorded_revenue_inr = sum of daily sales.revenue_inr, days_with_sales = count distinct of daily sales.date, first_date = min of daily sales.date, last_date = max of daily sales.date.",
+    "message": "1 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Checks the out-of-stock premise only via 11:00 shelf-audit snapshots; hours off shelf, shoppers who did not buy and lost demand are not recorded.",
+    "columns": [
+     "status",
+     "audits",
+     "first_audit",
+     "last_audit"
+    ],
+    "rows": [
+     [
+      "on shelf",
+      8,
+      "2026-06-02T11:00",
+      "2026-06-26T11:00"
+     ]
+    ],
+    "row_count": 1,
+    "sql": "select \"shelf-audits-june\".\"status\" as \"status\", count(*) as \"audits\", min(\"shelf-audits-june\".\"audit_ts\") as \"first_audit\", max(\"shelf-audits-june\".\"audit_ts\") as \"last_audit\" from \"shelf-audits-june\"  where (\"shelf-audits-june\".\"sku\" = ?) and (substr(substr(\"shelf-audits-june\".\"audit_ts\",1,10),1,10) between ? and ?) group by \"shelf-audits-june\".\"status\" order by \"status\" asc limit 10",
+    "params": [
+     "MILK-TONED-500ML",
+     "2026-06-01",
+     "2026-06-30"
+    ],
+    "plan_in_words": "From shelf-audit row records; keep rows where shelf audits.sku = 'MILK-TONED-500ML' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; group by shelf audits.status; report status = shelf audits.status, audits = count of *, first_audit = min of shelf audits.audit_ts, last_audit = max of shelf audits.audit_ts; sorted by status asc.",
+    "message": "1 row(s).",
+    "value": null,
+    "trace": []
+   }
+  ],
+  "answered_parts": 2,
+  "total_parts": 2,
+  "columns": [
+   "recorded_units",
+   "recorded_revenue_inr",
+   "days_with_sales",
+   "first_date",
+   "last_date"
+  ],
+  "rows": [
+   [
+    8649.0,
+    224874.0,
+    28,
+    "2026-06-01",
+    "2026-06-28"
+   ]
+  ],
+  "row_count": 1,
+  "message": "2 of 2 part(s) answered."
+ },
+ "Q004": {
+  "decision": "answer",
+  "layer": "schema",
+  "parts": [
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Records only the 11:00 shelf audits at which toned milk (MILK-TONED-500ML) was empty; no record holds what any individual shopper bought instead (absent_event: a shopper who did not buy is not recorded).",
+    "columns": [
+     "empty_day",
+     "empty_audits"
+    ],
+    "rows": [],
+    "row_count": 0,
+    "sql": "select substr(\"shelf-audits-june\".\"audit_ts\",1,10) as \"empty_day\", count(*) as \"empty_audits\" from \"shelf-audits-june\"  where (\"shelf-audits-june\".\"sku\" = ?) and (\"shelf-audits-june\".\"status\" = ?) group by substr(\"shelf-audits-june\".\"audit_ts\",1,10) order by \"empty_day\" asc limit 200",
+    "params": [
+     "MILK-TONED-500ML",
+     "empty"
+    ],
+    "plan_in_words": "From shelf-audit row records; keep rows where shelf audits.sku = 'MILK-TONED-500ML' and shelf audits.status = 'empty'; group by day(shelf audits.audit_ts); report empty_day = day(shelf audits.audit_ts), empty_audits = count of *; sorted by empty_day asc.",
+    "message": "No rows matched this plan. That is the records' answer to it, but check the plan in words below: an empty result is not the same as 'no'.",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Labelled stand-in only: recorded unit sales of the other ten followed items across the shelf-audit window (2026-06-02 to 2026-06-26); which item any shopper substituted for toned milk is not recorded, and these sales cover only the eleven f",
+    "columns": [
+     "sku",
+     "units_sold",
+     "revenue_inr"
+    ],
+    "rows": [
+     [
+      "MILK-FC-500ML",
+      2644.0,
+      89896.0
+     ],
+     [
+      "CURD-500G",
+      1638.0,
+      52416.0
+     ],
+     [
+      "BREAD-WHITE-400G",
+      1457.0,
+      65565.0
+     ],
+     [
+      "ATTA-WW-1KG",
+      734.0,
+      42572.0
+     ],
+     [
+      "OIL-SUN-1L",
+      680.0,
+      103360.0
+     ],
+     [
+      "RICE-SM-5KG",
+      541.0,
+      188809.0
+     ],
+     [
+      "DAL-TOOR-1KG",
+      479.0,
+      80472.0
+     ],
+     [
+      "ATTA-WW-5KG",
+      472.0,
+      125080.0
+     ],
+     [
+      "SUGAR-1KG",
+      442.0,
+      21216.0
+     ],
+     [
+      "ATTA-WW-10KG",
+      264.0,
+      131736.0
+     ]
+    ],
+    "row_count": 10,
+    "sql": "select \"daily-sales-june\".\"sku\" as \"sku\", sum(\"daily-sales-june\".\"units_sold\") as \"units_sold\", sum(\"daily-sales-june\".\"revenue_inr\") as \"revenue_inr\" from \"daily-sales-june\"  where (\"daily-sales-june\".\"sku\" != ?) and (substr(\"daily-sales-june\".\"date\",1,10) between ? and ?) group by \"daily-sales-june\".\"sku\" order by \"units_sold\" desc limit 10",
+    "params": [
+     "MILK-TONED-500ML",
+     "2026-06-02",
+     "2026-06-26"
+    ],
+    "plan_in_words": "From daily sales row records; keep rows where daily sales.sku != 'MILK-TONED-500ML' and daily sales.date between 2026-06-02 and 2026-06-26; group by daily sales.sku; report sku = daily sales.sku, units_sold = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr; sorted by units_sold desc.",
+    "message": "10 row(s).",
+    "value": null,
+    "trace": []
+   }
+  ],
+  "answered_parts": 2,
+  "total_parts": 2,
+  "columns": [
+   "empty_day",
+   "empty_audits"
+  ],
+  "rows": [],
+  "row_count": 0,
+  "message": "2 of 2 part(s) answered."
+ },
+ "Q005": {
+  "decision": "answer",
+  "layer": "schema",
+  "declared_layer": "knowledge",
+  "columns": [
+   "day",
+   "bills"
+  ],
+  "rows": [
+   [
+    "2026-06-01",
+    1299
+   ],
+   [
+    "2026-06-02",
+    1089
+   ],
+   [
+    "2026-06-03",
+    997
+   ],
+   [
+    "2026-06-04",
+    974
+   ],
+   [
+    "2026-06-05",
+    978
+   ],
+   [
+    "2026-06-06",
+    1344
+   ],
+   [
+    "2026-06-07",
+    919
+   ],
+   [
+    "2026-06-08",
+    808
+   ],
+   [
+    "2026-06-09",
+    752
+   ],
+   [
+    "2026-06-10",
+    1139
+   ],
+   [
+    "2026-06-11",
+    967
+   ],
+   [
+    "2026-06-12",
+    893
+   ],
+   [
+    "2026-06-13",
+    994
+   ],
+   [
+    "2026-06-14",
+    1488
+   ],
+   [
+    "2026-06-15",
+    958
+   ],
+   [
+    "2026-06-16",
+    1107
+   ],
+   [
+    "2026-06-17",
+    890
+   ],
+   [
+    "2026-06-18",
+    1195
+   ],
+   [
+    "2026-06-19",
+    1338
+   ],
+   [
+    "2026-06-20",
+    990
+   ],
+   [
+    "2026-06-21",
+    1121
+   ],
+   [
+    "2026-06-22",
+    1160
+   ],
+   [
+    "2026-06-23",
+    983
+   ],
+   [
+    "2026-06-24",
+    1086
+   ],
+   [
+    "2026-06-25",
+    938
+   ],
+   [
+    "2026-06-26",
+    1375
+   ],
+   [
+    "2026-06-27",
+    1039
+   ],
+   [
+    "2026-06-28",
+    1256
+   ]
+  ],
+  "row_count": 28,
+  "message": "28 row(s)."
+ },
+ "Q006": {
+  "decision": "no_record",
+  "failed_layer": "schema",
+  "message": "Sorry, I'm not in a position to answer this from Store 014's records: the schema layer found no way to answer it (no valid query plan exists)."
+ },
+ "Q007": {
+  "decision": "answer",
+  "layer": "schema",
+  "declared_layer": "knowledge",
+  "columns": [
+   "bill_id",
+   "spend_inr",
+   "payments"
+  ],
+  "rows": [
+   [
+    "B260621-140000",
+    17558.14,
+    1
+   ],
+   [
+    "B260619-140036",
+    14543.19,
+    1
+   ],
+   [
+    "B260608-090013",
+    13677.6,
+    1
+   ],
+   [
+    "B260606-000038",
+    12886.97,
+    1
+   ],
+   [
+    "B260618-110056",
+    11136.8,
+    1
+   ],
+   [
+    "B260621-070034",
+    10215.48,
+    1
+   ],
+   [
+    "B260616-130010",
+    9809.48,
+    1
+   ],
+   [
+    "B260623-100013",
+    9500.55,
+    1
+   ],
+   [
+    "B260619-120046",
+    9292.96,
+    1
+   ],
+   [
+    "B260602-100022",
+    9211.98,
+    1
+   ],
+   [
+    "B260620-010074",
+    8969.91,
+    1
+   ],
+   [
+    "B260618-130051",
+    8577.89,
+    1
+   ],
+   [
+    "B260602-040027",
+    8177.04,
+    1
+   ],
+   [
+    "B260610-090000",
+    8155.2,
+    1
+   ],
+   [
+    "B260612-020003",
+    8111.11,
+    1
+   ],
+   [
+    "B260621-000011",
+    7982.33,
+    1
+   ],
+   [
+    "B260626-040045",
+    7968.22,
+    1
+   ],
+   [
+    "B260608-110029",
+    7735.82,
+    1
+   ],
+   [
+    "B260604-090022",
+    7279.5,
+    1
+   ],
+   [
+    "B260613-030025",
+    7165.72,
+    1
+   ],
+   [
+    "B260619-010019",
+    7079.66,
+    1
+   ],
+   [
+    "B260603-110044",
+    6807.88,
+    1
+   ],
+   [
+    "B260603-090065",
+    6669.18,
+    1
+   ],
+   [
+    "B260606-140002",
+    6630.32,
+    1
+   ],
+   [
+    "B260604-120049",
+    6553.26,
+    1
+   ],
+   [
+    "B260621-110050",
+    6499.51,
+    1
+   ],
+   [
+    "B260627-130044",
+    6442.66,
+    1
+   ],
+   [
+    "B260624-000006",
+    6442.05,
+    1
+   ],
+   [
+    "B260614-110107",
+    6419.67,
+    1
+   ],
+   [
+    "B260624-010006",
+    6354.03,
+    1
+   ],
+   [
+    "B260608-010009",
+    6335.6,
+    1
+   ],
+   [
+    "B260627-120081",
+    6301.26,
+    1
+   ],
+   [
+    "B260604-000051",
+    6208.67,
+    1
+   ],
+   [
+    "B260605-070035",
+    6195.84,
+    1
+   ],
+   [
+    "B260615-090024",
+    5981.68,
+    1
+   ],
+   [
+    "B260618-050020",
+    5965.38,
+    1
+   ],
+   [
+    "B260621-020078",
+    5907.18,
+    1
+   ],
+   [
+    "B260621-030019",
+    5881.51,
+    1
+   ],
+   [
+    "B260606-070045",
+    5848.22,
+    1
+   ],
+   [
+    "B260621-060032",
+    5841.73,
+    1
+   ],
+   [
+    "B260616-140050",
+    5779.18,
+    1
+   ],
+   [
+    "B260624-110049",
+    5747.76,
+    1
+   ],
+   [
+    "B260628-120010",
+    5702.15,
+    1
+   ],
+   [
+    "B260621-010016",
+    5684.08,
+    1
+   ],
+   [
+    "B260601-140026",
+    5682.9,
+    1
+   ],
+   [
+    "B260606-010062",
+    5664.69,
+    1
+   ],
+   [
+    "B260611-120029",
+    5647.9,
+    1
+   ],
+   [
+    "B260621-020045",
+    5600.46,
+    1
+   ],
+   [
+    "B260619-050065",
+    5578.17,
+    1
+   ],
+   [
+    "B260618-070042",
+    5573.63,
+    1
+   ]
+  ],
+  "row_count": 200,
+  "message": "200 row(s)."
+ },
+ "Q009": {
+  "decision": "no_plan",
+  "message": "no usable plan"
+ },
+ "Q010": {
+  "decision": "answer",
+  "layer": "ontology",
+  "parts": [
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Recorded complaints by kind and resolution are the only direct customer-dissatisfaction evidence; actual customer satisfaction is not recorded.",
+    "columns": [
+     "complaints"
+    ],
+    "rows": [
+     [
+      23
+     ],
+     [
+      3
+     ]
+    ],
+    "row_count": 2,
+    "sql": "select count(*) as \"complaints\" from \"customer-complaints-june\"  group by \"customer-complaints-june\".\"kind\", \"customer-complaints-june\".\"resolution\" order by \"complaints\" desc limit 200",
+    "params": [],
+    "plan_in_words": "From complaint records; group by customer complaints.kind, customer complaints.resolution; report complaints = count of *; sorted by complaints desc.",
+    "message": "2 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Payment attempts by till status are a friction stand-in for checkout experience; satisfaction itself is not recorded.",
+    "columns": [
+     "attempts"
+    ],
+    "rows": [
+     [
+      30077
+     ],
+     [
+      679
+     ],
+     [
+      145
+     ],
+     [
+      48
+     ]
+    ],
+    "row_count": 4,
+    "sql": "select count(*) as \"attempts\" from \"pos-payments-june\"  group by \"pos-payments-june\".\"till_status\" order by \"attempts\" desc limit 200",
+    "params": [],
+    "plan_in_words": "From payment attempt records; group by pos payments.till_status; report attempts = count of *; sorted by attempts desc.",
+    "message": "4 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "ontology"
+    ],
+    "layer": "ontology",
+    "declared_layer": "knowledge",
+    "covers": "Refunds show remediation after complaints, using the support clock from requested_ts to completed_ts; the extra-debit clock and satisfaction are not fully recorded here.",
+    "columns": [
+     "refunds",
+     "refunded_inr",
+     "avg_support_clock_wait_hours"
+    ],
+    "rows": [
+     [
+      23,
+      11301.86,
+      77.21739130434783
+     ]
+    ],
+    "row_count": 1,
+    "sql": "select count(*) as \"refunds\", sum(\"upi-refunds-june\".\"amount_inr\") as \"refunded_inr\", avg((24.0 * (julianday(\"upi-refunds-june\".\"completed_ts\") - julianday(\"upi-refunds-june\".\"requested_ts\")))) as \"avg_support_clock_wait_hours\" from \"upi-refunds-june\"  limit 200",
+    "params": [],
+    "plan_in_words": "From UPI refund records; report refunds = count of *, refunded_inr = sum of upi refunds.amount_inr, avg_support_clock_wait_hours = avg of hours_between(upi refunds.requested_ts, upi refunds.completed_ts).",
+    "message": "1 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "11:00 shelf-audit snapshots are a stand-in for on-shelf availability; hours off shelf and customer satisfaction are not recorded.",
+    "columns": [
+     "audits"
+    ],
+    "rows": [
+     [
+      85
+     ],
+     [
+      3
+     ]
+    ],
+    "row_count": 2,
+    "sql": "select count(*) as \"audits\" from \"shelf-audits-june\"  group by \"shelf-audits-june\".\"status\" order by \"audits\" desc limit 200",
+    "params": [],
+    "plan_in_words": "From shelf-audit row records; group by shelf audits.status; report audits = count of *; sorted by audits desc.",
+    "message": "2 row(s).",
+    "value": null,
+    "trace": []
+   }
+  ],
+  "answered_parts": 4,
+  "total_parts": 4,
+  "columns": [
+   "complaints"
+  ],
+  "rows": [
+   [
+    23
+   ],
+   [
+    3
+   ]
+  ],
+  "row_count": 2,
+  "message": "4 of 4 part(s) answered."
+ },
+ "Q011": {
+  "decision": "no_record",
+  "failed_layer": "schema",
+  "message": "Sorry, I'm not in a position to answer this from Store 014's records: the schema layer found no way to answer it (no valid query plan exists)."
+ },
+ "Q012": {
+  "decision": "answer",
+  "layer": "schema",
+  "parts": [
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Records hold only daily units and revenue per product for the eleven followed items; no launch date, no causal link, and no shopper-level data are recorded, so 'took sales from' (cannibalization) is not recorded — the plan gives each produc",
+    "columns": [
+     "sku",
+     "first_sale_day",
+     "days_with_sales",
+     "total_units",
+     "total_revenue_inr",
+     "avg_units_per_selling_day"
+    ],
+    "rows": [
+     [
+      "ATTA-WW-10KG",
+      "2026-06-01",
+      28,
+      287.0,
+      143213.0,
+      10.25
+     ],
+     [
+      "ATTA-WW-1KG",
+      "2026-06-01",
+      28,
+      826.0,
+      47908.0,
+      29.5
+     ],
+     [
+      "ATTA-WW-5KG",
+      "2026-06-01",
+      28,
+      567.0,
+      150255.0,
+      20.25
+     ],
+     [
+      "BREAD-WHITE-400G",
+      "2026-06-01",
+      28,
+      1674.0,
+      75330.0,
+      59.785714285714285
+     ],
+     [
+      "CURD-500G",
+      "2026-06-01",
+      28,
+      1942.0,
+      62144.0,
+      69.35714285714286
+     ],
+     [
+      "DAL-TOOR-1KG",
+      "2026-06-01",
+      28,
+      539.0,
+      90552.0,
+      19.25
+     ],
+     [
+      "MILK-FC-500ML",
+      "2026-06-01",
+      28,
+      2916.0,
+      99144.0,
+      104.14285714285714
+     ],
+     [
+      "MILK-TONED-500ML",
+      "2026-06-01",
+      28,
+      8649.0,
+      224874.0,
+      308.89285714285717
+     ],
+     [
+      "OIL-SUN-1L",
+      "2026-06-01",
+      28,
+      747.0,
+      113544.0,
+      26.678571428571427
+     ],
+     [
+      "RICE-SM-5KG",
+      "2026-06-01",
+      28,
+      609.0,
+      212541.0,
+      21.75
+     ],
+     [
+      "SUGAR-1KG",
+      "2026-06-01",
+      28,
+      509.0,
+      24432.0,
+      18.178571428571427
+     ]
+    ],
+    "row_count": 11,
+    "sql": "select \"daily-sales-june\".\"sku\" as \"sku\", min(substr(\"daily-sales-june\".\"date\",1,10)) as \"first_sale_day\", count(distinct substr(\"daily-sales-june\".\"date\",1,10)) as \"days_with_sales\", sum(\"daily-sales-june\".\"units_sold\") as \"total_units\", sum(\"daily-sales-june\".\"revenue_inr\") as \"total_revenue_inr\", avg(\"daily-sales-june\".\"units_sold\") as \"avg_units_per_selling_day\" from \"daily-sales-june\"  where (substr(\"daily-sales-june\".\"date\",1,10) >= ?) and (substr(\"daily-sales-june\".\"date\",1,10) <= ?) group by \"daily-sales-june\".\"sku\" order by \"first_sale_day\" asc limit 200",
+    "params": [
+     "2026-06-01",
+     "2026-06-28"
+    ],
+    "plan_in_words": "From daily sales row records; keep rows where daily sales.date >= '2026-06-01' and daily sales.date <= '2026-06-28'; group by daily sales.sku; report sku = daily sales.sku, first_sale_day = min of day(daily sales.date), days_with_sales = count distinct of day(daily sales.date), total_units = sum of daily sales.units_sold, total_revenue_inr = sum of daily sales.revenue_inr, avg_units_per_selling_day = avg of daily sales.units_sold; sorted by first_sale_day asc.",
+    "message": "11 row(s).",
+    "value": null,
+    "trace": []
+   }
+  ],
+  "answered_parts": 1,
+  "total_parts": 1,
+  "columns": [
+   "sku",
+   "first_sale_day",
+   "days_with_sales",
+   "total_units",
+   "total_revenue_inr",
+   "avg_units_per_selling_day"
+  ],
+  "rows": [
+   [
+    "ATTA-WW-10KG",
+    "2026-06-01",
+    28,
+    287.0,
+    143213.0,
+    10.25
+   ],
+   [
+    "ATTA-WW-1KG",
+    "2026-06-01",
+    28,
+    826.0,
+    47908.0,
+    29.5
+   ],
+   [
+    "ATTA-WW-5KG",
+    "2026-06-01",
+    28,
+    567.0,
+    150255.0,
+    20.25
+   ],
+   [
+    "BREAD-WHITE-400G",
+    "2026-06-01",
+    28,
+    1674.0,
+    75330.0,
+    59.785714285714285
+   ],
+   [
+    "CURD-500G",
+    "2026-06-01",
+    28,
+    1942.0,
+    62144.0,
+    69.35714285714286
+   ],
+   [
+    "DAL-TOOR-1KG",
+    "2026-06-01",
+    28,
+    539.0,
+    90552.0,
+    19.25
+   ],
+   [
+    "MILK-FC-500ML",
+    "2026-06-01",
+    28,
+    2916.0,
+    99144.0,
+    104.14285714285714
+   ],
+   [
+    "MILK-TONED-500ML",
+    "2026-06-01",
+    28,
+    8649.0,
+    224874.0,
+    308.89285714285717
+   ],
+   [
+    "OIL-SUN-1L",
+    "2026-06-01",
+    28,
+    747.0,
+    113544.0,
+    26.678571428571427
+   ],
+   [
+    "RICE-SM-5KG",
+    "2026-06-01",
+    28,
+    609.0,
+    212541.0,
+    21.75
+   ],
+   [
+    "SUGAR-1KG",
+    "2026-06-01",
+    28,
+    509.0,
+    24432.0,
+    18.178571428571427
+   ]
+  ],
+  "row_count": 11,
+  "message": "1 of 1 part(s) answered."
+ },
+ "Q013": {
+  "decision": "no_plan",
+  "message": "no usable plan"
+ },
+ "Q015": {
+  "decision": "no_record",
+  "failed_layer": "schema",
+  "message": "Sorry, I'm not in a position to answer this from Store 014's records: the schema layer found no way to answer it (no valid query plan exists)."
+ },
+ "Q016": {
+  "decision": "answer",
+  "layer": "schema",
+  "declared_layer": "schema",
+  "columns": [
+   "bags_sold"
+  ],
+  "rows": [
+   [
+    567.0
+   ]
+  ],
+  "row_count": 1,
+  "message": "1 row(s)."
+ },
+ "Q019": {
+  "decision": "answer",
+  "layer": "schema",
+  "parts": [
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Identifies the June 2026 days on which toned milk (MILK-TONED-500ML) unit sales and revenue fell versus the prior day; the reason or cause of the fall is not recorded in any table.",
+    "columns": [
+     "date",
+     "units_sold",
+     "revenue_inr"
+    ],
+    "rows": [
+     [
+      "2026-06-01",
+      265.0,
+      6890.0
+     ],
+     [
+      "2026-06-02",
+      395.0,
+      10270.0
+     ],
+     [
+      "2026-06-03",
+      313.0,
+      8138.0
+     ],
+     [
+      "2026-06-04",
+      224.0,
+      5824.0
+     ],
+     [
+      "2026-06-05",
+      292.0,
+      7592.0
+     ],
+     [
+      "2026-06-06",
+      340.0,
+      8840.0
+     ],
+     [
+      "2026-06-07",
+      265.0,
+      6890.0
+     ],
+     [
+      "2026-06-08",
+      289.0,
+      7514.0
+     ],
+     [
+      "2026-06-09",
+      389.0,
+      10114.0
+     ],
+     [
+      "2026-06-10",
+      280.0,
+      7280.0
+     ],
+     [
+      "2026-06-11",
+      274.0,
+      7124.0
+     ],
+     [
+      "2026-06-12",
+      222.0,
+      5772.0
+     ],
+     [
+      "2026-06-13",
+      335.0,
+      8710.0
+     ],
+     [
+      "2026-06-14",
+      275.0,
+      7150.0
+     ],
+     [
+      "2026-06-15",
+      299.0,
+      7774.0
+     ],
+     [
+      "2026-06-16",
+      290.0,
+      7540.0
+     ],
+     [
+      "2026-06-17",
+      355.0,
+      9230.0
+     ],
+     [
+      "2026-06-18",
+      211.0,
+      5486.0
+     ],
+     [
+      "2026-06-19",
+      356.0,
+      9256.0
+     ],
+     [
+      "2026-06-20",
+      428.0,
+      11128.0
+     ],
+     [
+      "2026-06-21",
+      377.0,
+      9802.0
+     ],
+     [
+      "2026-06-22",
+      302.0,
+      7852.0
+     ],
+     [
+      "2026-06-23",
+      278.0,
+      7228.0
+     ],
+     [
+      "2026-06-24",
+      381.0,
+      9906.0
+     ],
+     [
+      "2026-06-25",
+      182.0,
+      4732.0
+     ],
+     [
+      "2026-06-26",
+      163.0,
+      4238.0
+     ],
+     [
+      "2026-06-27",
+      355.0,
+      9230.0
+     ],
+     [
+      "2026-06-28",
+      514.0,
+      13364.0
+     ]
+    ],
+    "row_count": 28,
+    "sql": "select \"daily-sales-june\".\"date\" as \"date\", \"daily-sales-june\".\"units_sold\" as \"units_sold\", \"daily-sales-june\".\"revenue_inr\" as \"revenue_inr\" from \"daily-sales-june\"  where (\"daily-sales-june\".\"sku\" = ?) order by \"date\" asc limit 200",
+    "params": [
+     "MILK-TONED-500ML"
+    ],
+    "plan_in_words": "From daily sales row records; keep rows where daily sales.sku = 'MILK-TONED-500ML'; report date = daily sales.date, units_sold = daily sales.units_sold, revenue_inr = daily sales.revenue_inr; sorted by date asc.",
+    "message": "28 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Recorded 11:00 shelf-audit snapshots (empty vs on shelf) for toned milk on the fall days; hours off the shelf and shoppers who did not buy are not recorded.",
+    "columns": [
+     "audit_ts",
+     "status"
+    ],
+    "rows": [
+     [
+      "2026-06-02T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-05T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-09T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-12T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-16T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-19T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-23T11:00",
+      "on shelf"
+     ],
+     [
+      "2026-06-26T11:00",
+      "on shelf"
+     ]
+    ],
+    "row_count": 8,
+    "sql": "select \"shelf-audits-june\".\"audit_ts\" as \"audit_ts\", \"shelf-audits-june\".\"status\" as \"status\" from \"shelf-audits-june\"  where (\"shelf-audits-june\".\"sku\" = ?) order by \"audit_ts\" asc limit 200",
+    "params": [
+     "MILK-TONED-500ML"
+    ],
+    "plan_in_words": "From shelf-audit row records; keep rows where shelf audits.sku = 'MILK-TONED-500ML'; report audit_ts = shelf audits.audit_ts, status = shelf audits.status; sorted by audit_ts asc.",
+    "message": "8 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Recorded damaged/expired write-offs of toned milk that could coincide with the fall days; no record states the cause of the sales fall itself.",
+    "columns": [
+     "date",
+     "reason",
+     "units"
+    ],
+    "rows": [
+     [
+      "2026-06-01",
+      "damaged",
+      1.0
+     ],
+     [
+      "2026-06-08",
+      "expired",
+      4.0
+     ],
+     [
+      "2026-06-09",
+      "damaged",
+      1.0
+     ],
+     [
+      "2026-06-10",
+      "damaged",
+      1.0
+     ],
+     [
+      "2026-06-11",
+      "damaged",
+      1.0
+     ],
+     [
+      "2026-06-12",
+      "expired",
+      48.0
+     ],
+     [
+      "2026-06-13",
+      "expired",
+      25.0
+     ],
+     [
+      "2026-06-14",
+      "expired",
+      42.0
+     ],
+     [
+      "2026-06-15",
+      "expired",
+      50.0
+     ],
+     [
+      "2026-06-16",
+      "expired",
+      10.0
+     ],
+     [
+      "2026-06-18",
+      "expired",
+      27.0
+     ],
+     [
+      "2026-06-19",
+      "expired",
+      5.0
+     ],
+     [
+      "2026-06-24",
+      "damaged",
+      1.0
+     ],
+     [
+      "2026-06-26",
+      "expired",
+      74.0
+     ],
+     [
+      "2026-06-27",
+      "expired",
+      6.0
+     ]
+    ],
+    "row_count": 15,
+    "sql": "select \"write-offs-june\".\"date\" as \"date\", \"write-offs-june\".\"reason\" as \"reason\", \"write-offs-june\".\"units\" as \"units\" from \"write-offs-june\"  where (\"write-offs-june\".\"sku\" = ?) order by \"date\" asc limit 200",
+    "params": [
+     "MILK-TONED-500ML"
+    ],
+    "plan_in_words": "From write-off records; keep rows where write offs.sku = 'MILK-TONED-500ML'; report date = write offs.date, reason = write offs.reason, units = write offs.units; sorted by date asc.",
+    "message": "15 row(s).",
+    "value": null,
+    "trace": []
+   },
+   {
+    "decision": "answer",
+    "layers": [
+     "schema"
+    ],
+    "layer": "schema",
+    "declared_layer": "knowledge",
+    "covers": "Recorded hand counts and stock corrections for toned milk around the fall days; the reason sales fell (cause) is not recorded, only these stock observations.",
+    "columns": [
+     "count_ts",
+     "trigger",
+     "book_before",
+     "counted",
+     "adjustment"
+    ],
+    "rows": [
+     [
+      "2026-06-01T05:45",
+      "scheduled full count",
+      377.0,
+      351.0,
+      -26.0
+     ],
+     [
+      "2026-06-28T22:30",
+      "scheduled full count",
+      95.0,
+      40.0,
+      -55.0
+     ]
+    ],
+    "row_count": 2,
+    "sql": "select \"stock-counts-june\".\"count_ts\" as \"count_ts\", \"stock-counts-june\".\"trigger\" as \"trigger\", \"stock-counts-june\".\"book_before\" as \"book_before\", \"stock-counts-june\".\"counted\" as \"counted\", \"stock-counts-june\".\"adjustment\" as \"adjustment\" from \"stock-counts-june\"  where (\"stock-counts-june\".\"sku\" = ?) order by \"count_ts\" asc limit 200",
+    "params": [
+     "MILK-TONED-500ML"
+    ],
+    "plan_in_words": "From stock count records; keep rows where stock counts.sku = 'MILK-TONED-500ML'; report count_ts = stock counts.count_ts, trigger = stock counts.trigger, book_before = stock counts.book_before, counted = stock counts.counted, adjustment = stock counts.adjustment; sorted by count_ts asc.",
+    "message": "2 row(s).",
+    "value": null,
+    "trace": []
+   }
+  ],
+  "answered_parts": 4,
+  "total_parts": 4,
+  "columns": [
+   "date",
+   "units_sold",
+   "revenue_inr"
+  ],
+  "rows": [
+   [
+    "2026-06-01",
+    265.0,
+    6890.0
+   ],
+   [
+    "2026-06-02",
+    395.0,
+    10270.0
+   ],
+   [
+    "2026-06-03",
+    313.0,
+    8138.0
+   ],
+   [
+    "2026-06-04",
+    224.0,
+    5824.0
+   ],
+   [
+    "2026-06-05",
+    292.0,
+    7592.0
+   ],
+   [
+    "2026-06-06",
+    340.0,
+    8840.0
+   ],
+   [
+    "2026-06-07",
+    265.0,
+    6890.0
+   ],
+   [
+    "2026-06-08",
+    289.0,
+    7514.0
+   ],
+   [
+    "2026-06-09",
+    389.0,
+    10114.0
+   ],
+   [
+    "2026-06-10",
+    280.0,
+    7280.0
+   ],
+   [
+    "2026-06-11",
+    274.0,
+    7124.0
+   ],
+   [
+    "2026-06-12",
+    222.0,
+    5772.0
+   ],
+   [
+    "2026-06-13",
+    335.0,
+    8710.0
+   ],
+   [
+    "2026-06-14",
+    275.0,
+    7150.0
+   ],
+   [
+    "2026-06-15",
+    299.0,
+    7774.0
+   ],
+   [
+    "2026-06-16",
+    290.0,
+    7540.0
+   ],
+   [
+    "2026-06-17",
+    355.0,
+    9230.0
+   ],
+   [
+    "2026-06-18",
+    211.0,
+    5486.0
+   ],
+   [
+    "2026-06-19",
+    356.0,
+    9256.0
+   ],
+   [
+    "2026-06-20",
+    428.0,
+    11128.0
+   ],
+   [
+    "2026-06-21",
+    377.0,
+    9802.0
+   ],
+   [
+    "2026-06-22",
+    302.0,
+    7852.0
+   ],
+   [
+    "2026-06-23",
+    278.0,
+    7228.0
+   ],
+   [
+    "2026-06-24",
+    381.0,
+    9906.0
+   ],
+   [
+    "2026-06-25",
+    182.0,
+    4732.0
+   ],
+   [
+    "2026-06-26",
+    163.0,
+    4238.0
+   ],
+   [
+    "2026-06-27",
+    355.0,
+    9230.0
+   ],
+   [
+    "2026-06-28",
+    514.0,
+    13364.0
+   ]
+  ],
+  "row_count": 28,
+  "message": "4 of 4 part(s) answered."
+ },
+ "Q022": {
+  "decision": "answer",
+  "layer": "schema",
+  "declared_layer": "knowledge",
+  "columns": [
+   "may_recorded_line_amount_inr"
+  ],
+  "rows": [
+   [
+    1275071.0
+   ]
+  ],
+  "row_count": 1,
+  "message": "1 row(s)."
+ }
+}
