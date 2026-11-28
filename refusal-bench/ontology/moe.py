@@ -11,8 +11,8 @@ How the panel decides, for each question:
     the panel answers at the first layer that at least half of the valid plans reach (a plan at a lower layer counts
     for the higher layers too). Among the plans at that layer, the one whose result most other planners also reached
     wins; then the one with more answered parts; then the expert order.
- 4. The layer of the answer: schema when one table answers with its columns as they are; ontology when it needs a join,
-    arithmetic or a day count; knowledge when the knowledge layer has to say what is not recorded or which stand-in is used.
+ 4. The layer of the answer: schema when the data model answers with its columns as they are, joins along keys included; ontology when it needs
+    a business definition: arithmetic, a day count or a join by day; knowledge when the knowledge layer has to say what is not recorded or which stand-in is used.
 
 python3 moe.py PLANS_DIR QUESTIONS.json OUT_DIR   (PLANS_DIR holds plans-<expert>.json for each expert)"""
 import json

@@ -1,0 +1,478 @@
+{
+ "Q151": {
+  "from": "fresh-deliveries-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "fresh-deliveries-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "products.sku"
+    },
+    "values": [
+     "MILK-FC-500ML",
+     "MILK-TONED-500ML",
+     "CURD-500G",
+     "BREAD-WHITE-400G"
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "products.sku"
+    }
+   },
+   {
+    "as": "name",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "delivery_ts",
+    "expr": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    }
+   },
+   {
+    "as": "use_by",
+    "expr": {
+     "col": "fresh-deliveries-june.use_by"
+    }
+   },
+   {
+    "as": "shelf_life_days",
+    "expr": {
+     "fn": "days_between",
+     "args": [
+      {
+       "fn": "day",
+       "arg": {
+        "col": "fresh-deliveries-june.delivery_ts"
+       }
+      },
+      {
+       "col": "fresh-deliveries-june.use_by"
+      }
+     ]
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "sku",
+    "dir": "asc"
+   },
+   {
+    "by": "delivery_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "ontology",
+  "covers": "Joins fresh-deliveries-june to products on sku to pick the milk (both SKUs), curd and bread items, and computes shelf life in days as use_by minus the delivery date for each arrival."
+ },
+ "Q152": {
+  "from": "shipping-notice-lines-june",
+  "joins": [],
+  "where": [],
+  "group_by": [
+   {
+    "col": "shipping-notice-lines-june.sscc"
+   }
+  ],
+  "select": [
+   {
+    "as": "sscc",
+    "expr": {
+     "col": "shipping-notice-lines-june.sscc"
+    }
+   }
+  ],
+  "having": [
+   {
+    "op": ">",
+    "args": [
+     {
+      "agg": "count_distinct",
+      "arg": {
+       "col": "shipping-notice-lines-june.sku"
+      }
+     },
+     {
+      "lit": 1
+     }
+    ]
+   }
+  ],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Returns each distinct sscc pallet label in shipping-notice-lines-june that is linked to more than one distinct sku; the number of returned rows is the count of such pallets."
+ },
+ "Q153": {
+  "from": "store-orders-june",
+  "joins": [
+   {
+    "table": "shipping-notice-lines-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "store-orders-june.order_id"
+      },
+      {
+       "col": "shipping-notice-lines-june.order_id"
+      }
+     ],
+     [
+      {
+       "col": "store-orders-june.sku"
+      },
+      {
+       "col": "shipping-notice-lines-june.sku"
+      }
+     ]
+    ]
+   },
+   {
+    "table": "goods-receipts-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "shipping-notice-lines-june.shipment_id"
+      },
+      {
+       "col": "goods-receipts-june.shipment_id"
+      }
+     ],
+     [
+      {
+       "col": "shipping-notice-lines-june.sscc"
+      },
+      {
+       "col": "goods-receipts-june.sscc"
+      }
+     ],
+     [
+      {
+       "col": "shipping-notice-lines-june.sku"
+      },
+      {
+       "col": "goods-receipts-june.asn_sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "store-orders-june.created_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "avg_lead_time_hours",
+    "expr": {
+     "agg": "avg",
+     "arg": {
+      "fn": "hours_between",
+      "args": [
+       {
+        "col": "store-orders-june.created_ts"
+       },
+       {
+        "col": "goods-receipts-june.received_ts"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "ontology",
+  "covers": "Covers June 2026 by filtering fn day(store-orders-june.created_ts) between 2026-06-01 and 2026-06-30, then joins order lines to shipping-notice lines on order_id+sku and to goods-receipt lines on shipment_id+sscc+asn_sku to average hours_between(created_ts, received_ts)."
+ },
+ "Q154": {
+  "from": "goods-receipts-june",
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "goods-receipts-june.received_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "line",
+    "expr": {
+     "col": "goods-receipts-june.line"
+    }
+   },
+   {
+    "as": "asn_sku",
+    "expr": {
+     "col": "goods-receipts-june.asn_sku"
+    }
+   },
+   {
+    "as": "sku_booked",
+    "expr": {
+     "col": "goods-receipts-june.sku_booked"
+    }
+   },
+   {
+    "as": "asn_units",
+    "expr": {
+     "col": "goods-receipts-june.asn_units"
+    }
+   },
+   {
+    "as": "units_booked",
+    "expr": {
+     "col": "goods-receipts-june.units_booked"
+    }
+   }
+  ],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Returns every June goods-receipt line with its ASN and booked sku/units so the code can verify the premise that all 70 lines have asn_sku = sku_booked and asn_units = units_booked, and thus whether the warehouse shipped 100% of the right items as recorded."
+ },
+ "Q155": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q156": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q157": {
+  "from": "dc-pick-confirmations-june",
+  "joins": [
+   {
+    "table": "shipments-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "dc-pick-confirmations-june.shipment_id"
+      },
+      {
+       "col": "shipments-june.shipment_id"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "shipments-june.dispatched_ts"
+        }
+       },
+       {
+        "lit": "2026-06-22"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "dc-pick-confirmations-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-1KG"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "cases_loaded",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "dc-pick-confirmations-june.cases_confirmed"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "knowledge",
+  "covers": "Actual loading onto the truck is not recorded; this plan sums pick confirmations (cases_confirmed) for ATTA-WW-1KG on the shipment dispatched 2026-06-22 as the recorded stand-in for cases loaded."
+ },
+ "Q158": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q159": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q160": {
+  "from": "fresh-deliveries-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "fresh-deliveries-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "fn": "day",
+        "arg": {
+         "col": "fresh-deliveries-june.delivery_ts"
+        }
+       },
+       {
+        "lit": "2026-06-22"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "use_by",
+    "expr": {
+     "col": "fresh-deliveries-june.use_by"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "use_by",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Covers the use_by (expiry date) of ATTA-WW-5KG bags delivered on 2026-06-22 from fresh-deliveries-june."
+ },
+ "Q161": {
+  "from": "pos-payments-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.tender"
+     },
+     {
+      "lit": "UPI"
+     }
+    ]
+   },
+   {
+    "op": "in",
+    "arg": {
+     "col": "pos-payments-june.till_status"
+    },
+    "values": [
+     "declined",
+     "failed",
+     "failed: no response"
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "failed_or_declined_upi_attempts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "bills_with_failed_or_declined_upi",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Records only the June 2026 UPI attempts whose till_status was declined, failed or failed: no response, using bill_id as the labelled stand-in for a shopper; whether any of those shoppers gave up and left without paying is not recorded (absent_event: no record of a shopper who did not buy or a payment not retried), so the number who left unpaid cannot be counted from these records."
+ },
+ "Q162": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ }
+}
