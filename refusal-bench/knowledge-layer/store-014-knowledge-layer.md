@@ -1,0 +1,498 @@
+# Store 014 knowledge layer
+
+What the first three layers do not hold. The data model says what is recorded, the semantic layer defines the KPIs and metrics, and the ontology gives the concepts, links and rules. This layer holds the domain knowledge around them: where each KPI goes blind, what check exposes it, what an agent must do before acting, what each record can and cannot see, what the records cannot answer, and the stand-ins that may be given instead.
+
+- **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
+- **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
+- **Questions the 21 tables cannot answer:** 63 (55 with no answer at all, 8 with only a rough proxy), in 8 groups
+- **Not-recorded registry:** 11 terms with their stand-ins
+
+## How an agent uses this layer
+
+1. Answer from the data model and semantic layer first, then the ontology. Come here when the question asks for something none of them hold, or when a KPI is about to be acted on.
+2. Before acting on a KPI, read its blind spot and run its check (Part 1). Say the stand-in when one is used.
+3. If the question is one of the 63 in Part 3 and nothing here gives a stand-in, refuse politely and say what would answer it.
+
+## Part 1: the 18 KPI blind spots
+
+Each KPI was read from the record the store computes it from, and compared with an independent observation at Store 014 in June 2026 (a synthetic world, seed 42).
+
+| # | KPI | Reported | Observed | What the record cannot see |
+|---|---|---|---|---|
+| 1 | Sales | −59% (recorded sales, week of 8 June) | −34% (shoppers who came for it) | An empty shelf looks like falling demand, and the recovery afterwards looks like growth. |
+| 2 | On-shelf availability | 97% (from book stock) | 77% (bags on the shelf) | Stock that is on the books but not on the shelf: in the wrong bay, in the backroom, stolen, or scanned as something else. |
+| 3 | Lost sales | 0 (no system records them) | 157 bags (₹41,605) | The whole number: a shopper who leaves without buying leaves no row anywhere. |
+| 4 | Inventory record accuracy | 100% (assumed between counts) | 27% (3 of 11 records right) | The days between counts, and the reason behind each difference. |
+| 5 | Shrink | −55 and +48 (toned and full-cream milk) | one scan error (mostly one pouch scanned as the other) | An adjustment says the book was wrong, not why. Theft, damage and scan errors look alike. |
+| 6 | Forecast accuracy and bias | +13% (bias against recorded sales) | −8% (bias against shoppers) | The target is censored too. A forecast that learns the gaps scores well against sales and badly against demand. |
+| 7 | Days of supply | 2.3 days (56 bags on the books) | 0 days (on the shelf) | Phantom stock counts as supply, and a censored forecast stretches it further. |
+| 8 | Fresh waste | ₹10,810 (margin after waste, up from ₹4,121) | 269 (pouches not found, up from 119) | Demand above the sell-out is never recorded, so cutting the order always looks free. |
+| 9 | Pick accuracy | 100% (every pick confirmed by slot scan) | 1 mis-pick (160 packs of 1 kg as 64 of 5 kg) | A slot scan confirms the place, not the product. |
+| 10 | Fill rate | 99.6% (by the shipping notice) | 97.2% (counting only the right item) | The right quantity of the wrong item. |
+| 11 | On-time arrival | 23 of 25 (deliveries in the slot) | 06:12 (the wrong pallet, on time) | A punctual truck can bring the wrong goods. Arrival time says nothing about the shelf. |
+| 12 | On time, in full (OTIF) | 92% (the warehouse’s report) | 84% (on time, every case right) | “In full” means the label said so. A wrong pack under the right label counts as perfect. |
+| 13 | Net inventory adjustments | ₹80 (four corrections, netted) | 1 mistake (behind all four) | Offsetting errors cancel. A large mistake can net to almost nothing. |
+| 14 | Payment success rate | 61% (approved at the till) | 82% (credited at the bank) | “Failed” at the till can mean “not answered in time”. The money may already have moved. |
+| 15 | Technical decline rate | 0.76% (technical failures, June) | 34% (no answer in 30 s, Saturday evening) | Averages hide bursts. A good month can contain a bad hour, and timeouts are often not counted as declines at all. |
+| 16 | Double debits | 0 (in any system) | 24 customers (26 extra charges, ₹13,366) | No record says a customer paid twice. A payment that timed out has no reference to join on. |
+| 17 | Reconciliation match rate | 17 items (parked in suspense, 20–21 June) | 17 extra charges (on customers who had paid again) | A missing key makes a match impossible, not just unlikely. The unmatched pile is where the customers are. |
+| 18 | Refund turnaround | 3 days (median, from the complaint) | 4.9 days (median, from the extra debit; 4 not refunded in June) | The clock starts at the complaint, not at the extra debit. Customers who never complain never appear. |
+
+### KPI 1: Sales  (retail)
+
+- **Drives:** Trading reviews, range and space decisions, conversations with suppliers.
+- **Usually computed as:** Recorded sales, week on week or year on year.
+- **Blind spot:** An empty shelf looks like falling demand, and the recovery afterwards looks like growth.
+- **Check that exposes it:** Compare periods outside censored hours, or compare demand estimates instead of sales.
+- **Rule for an agent:** Before you compare sales across periods, take out the hours the shelf was empty.
+- **At Store 014:** 5 kg atta: sales fell from 217 bags to 88; shoppers who came for it fell from 224 to 148, after the month-start shop.
+- **Semantic-layer metrics:** `units_sold`, `revenue`
+- **Ontology concepts:** sale
+- **Post:** `02-sales.mdx`
+- **Outside sources:**
+  - Wikipedia, [Same-store sales](https://en.wikipedia.org/wiki/Same-store_sales)
+  - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
+  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+  - Yangyang Wang and others (2025, revised June 2026), [FreshRetailNet-50K: A Stockout-Annotated Censored Demand Dataset for Latent Demand Recovery and Forecasting in Fresh Retail](https://arxiv.org/abs/2505.16319), arXiv 2505.16319
+
+### KPI 2: On-shelf availability  (retail)
+
+- **Drives:** Replenishment priorities, store and category reviews, supplier scorecards.
+- **Usually computed as:** Book stock: the share of open hours, or days, with stock on hand above zero.
+- **Blind spot:** Stock that is on the books but not on the shelf: in the wrong bay, in the backroom, stolen, or scanned as something else.
+- **Check that exposes it:** Shelf audits, an independent observation. Runs of no sales that the item’s usual rate cannot explain while the books show stock.
+- **Rule for an agent:** In stock means on the shelf, not on the books. When an item stops selling while the books show stock, ask someone to check the shelf.
+- **At Store 014:** 5 kg atta in June: the books showed stock 97% of open hours; the shelf had a bag 77% of them.
+- **Cost and time to find:** 157 bags shoppers could not find: ₹41,605 of sales, on one item in one store. After 39 open hours, by staff restacking the rice. A gap detector on the till lines flags it in 3.
+- **Semantic-layer metrics:** `osa`, `osa_by_sku`
+- **Ontology concepts:** stock
+- **Post:** `03-on-shelf-availability.mdx`
+- **Outside sources:**
+  - ECR Community, [On Shelf Availability](https://www.ecr-community.org/osa/)
+  - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
+  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+
+### KPI 3: Lost sales  (retail)
+
+- **Drives:** Estimates of what empty shelves cost, and so the business case for every availability fix.
+- **Usually computed as:** Nothing records it. It is taken as zero, or estimated as out-of-stock days times average sales.
+- **Blind spot:** The whole number: a shopper who leaves without buying leaves no row anywhere.
+- **Check that exposes it:** Estimate it from censored hours: the sales the item’s pattern expected while the shelf was empty, checked against audits.
+- **Rule for an agent:** Lost sales are estimated, never recorded. Report them with the method and the hours they cover.
+- **At Store 014:** 5 kg atta in June: no record shows a lost sale; shoppers asked for 157 bags they could not find.
+- **Semantic-layer metrics:** none: the thing is not recorded (knowledge only)
+- **Ontology concepts:** demand, lost sale
+- **Post:** `04-lost-sales.mdx`
+- **Outside sources:**
+  - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
+
+### KPI 4: Inventory record accuracy  (retail)
+
+- **Drives:** Trust in every number computed from book stock: availability, turns, reorders.
+- **Usually computed as:** Counts against the book, at count time only. Between counts it is assumed to be perfect.
+- **Blind spot:** The days between counts, and the reason behind each difference.
+- **Check that exposes it:** Tests that the book agrees with audits and with how the item sells; counts triggered by anomalies, not only the calendar.
+- **Rule for an agent:** Book stock is a belief: the last count plus transactions. Treat it as an estimate with an error.
+- **At Store 014:** At the month-end count, 8 of Store 014’s 11 item records were wrong. Published studies find most store records wrong.
+- **Semantic-layer metrics:** `count_accuracy`, `count_variance_pct`
+- **Ontology concepts:** stock
+- **Post:** `05-inventory-accuracy.mdx`
+- **Outside sources:**
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Figures as in the authors' preprint (arXiv 2506.05357)
+
+### KPI 5: Shrink  (retail)
+
+- **Drives:** Loss prevention, audit, margin.
+- **Usually computed as:** Count adjustments and write-offs, at cost, per item and period.
+- **Blind spot:** An adjustment says the book was wrong, not why. Theft, damage and scan errors look alike.
+- **Check that exposes it:** Pair adjustments: a loss on one item and a gain on its sibling is a scan error, not theft. Pair them across buildings too.
+- **Rule for an agent:** Explain an adjustment before you act on it. Look for its mirror image.
+- **At Store 014:** The month-end count took 55 pouches off toned milk and added 48 to full-cream: mostly one pouch scanned as the other, not theft.
+- **Semantic-layer metrics:** `count_adjust_units`, `write_off_units`
+- **Ontology concepts:** stock change, stock
+- **Post:** `06-shrink.mdx`
+- **Outside sources:**
+  - NRF (30 July 2026), [Retailers see fraud schemes evolve as shoplifting declines, NRF study finds](https://nrf.com/media-center/press-releases/retailers-see-fraud-schemes-evolve-as-shoplifting-declines-nrf-study-finds), on The Impact of Theft & Violence 2026
+
+### KPI 6: Forecast accuracy and bias  (retail)
+
+- **Drives:** Orders, safety stock, staffing, and the trust anyone places in a forecast.
+- **Usually computed as:** Forecasts scored against recorded sales: WAPE, MAPE and bias.
+- **Blind spot:** The target is censored too. A forecast that learns the gaps scores well against sales and badly against demand.
+- **Check that exposes it:** Score against unconstrained demand, and look at bias in the weeks with censored hours.
+- **Rule for an agent:** Score forecasts against estimated demand, not raw sales, wherever the shelf was empty.
+- **At Store 014:** The store’s 5 kg forecast looks 13% too high against sales and is 8% too low against demand. Scored on sales, the better forecast looks worse.
+- **Semantic-layer metrics:** `forecast_wmape`, `forecast_bias`
+- **Ontology concepts:** forecast, demand
+- **Post:** `07-forecast-accuracy.mdx`
+- **Outside sources:**
+  - Rob J Hyndman, [accuracy(): accuracy measures for a forecast model](https://pkg.robjhyndman.com/forecast/reference/accuracy.default.html), forecast package for R
+  - Yangyang Wang and others (2025, revised June 2026), [FreshRetailNet-50K: A Stockout-Annotated Censored Demand Dataset for Latent Demand Recovery and Forecasting in Fresh Retail](https://arxiv.org/abs/2505.16319), arXiv 2505.16319
+
+### KPI 7: Days of supply  (retail)
+
+- **Drives:** Working capital, order quantities, markdowns.
+- **Usually computed as:** Book stock divided by the forecast (days of supply); cost of sales over average book inventory (turns).
+- **Blind spot:** Phantom stock counts as supply, and a censored forecast stretches it further.
+- **Check that exposes it:** Recompute on observed stock and demand estimates for items with censored hours.
+- **Rule for an agent:** Days of supply on book stock can be days of nothing on the shelf. Before you hold back an order, check that shoppers can find the stock.
+- **At Store 014:** During the gap the books showed 56 bags of 5 kg atta, 2.3 days of supply at 24.6 a day. The shelf had none.
+- **Semantic-layer metrics:** `days_cover`
+- **Ontology concepts:** stock, forecast
+- **Post:** `08-days-of-supply.mdx`
+- **Outside sources:**
+  - Corporate Finance Institute, [Days inventory outstanding](https://corporatefinanceinstitute.com/resources/accounting/days-inventory-outstanding/)
+  - MPR News (29 January 2016), [The downfall of Target Canada](https://mprnews.org/story/2016/01/29/target-canada-failure)
+
+### KPI 8: Fresh waste  (retail)
+
+- **Drives:** Standing orders for milk, bread and produce.
+- **Usually computed as:** Write-offs (waste) and sales. Availability is rarely measured for fresh at all.
+- **Blind spot:** Demand above the sell-out is never recorded, so cutting the order always looks free.
+- **Check that exposes it:** The time of each day’s last sale, and an estimate of demand above the sell-out.
+- **Rule for an agent:** Waste and empty shelves trade off. Never optimize one without estimating the other.
+- **At Store 014:** A 5% leaner toned-milk order lifts the margin after waste from ₹4,121 to ₹10,810, and the milk sells out on 6 days in June instead of 2. Only the answer key sees the shoppers who left without it.
+- **Semantic-layer metrics:** `write_off_rate`, `write_off_by_reason`, `fresh_units`
+- **Ontology concepts:** stock change
+- **Post:** `09-fresh-waste.mdx`
+- **Outside sources:**
+  - Tesco PLC (2026), [Sustainability Report 2025/26](https://www.tescoplc.com/media/yjmlhji0/tesco-sustainability-report-2026.pdf): 73,390 tonnes of residual food waste, 0.5% of food handled, and a 24% reduction against the 2016/17 baseline
+  - J Sainsbury plc (2026), [Annual Report and Financial Statements 2025/26](https://corporate.sainsburys.co.uk/media/1i3j15jo/j-sainsbury-plc-annual-report-and-financial-statements-2026-accessible.pdf), p. 31: 0.503% of food handled sent to anaerobic digestion, down 18.4% on the year. Its balance sheet shows inventories of £1,987m at 28 February 2026 and a policy to provide for "obsolete, slow-moving or damaged items", with no separate waste line
+  - Wikipedia, [Newsvendor model](https://en.wikipedia.org/wiki/Newsvendor_model)
+  - Dudhsagar Dairy (the cooperative that packs Amul Taaza), [Amul Taaza product page](https://dudhsagardairy.coop/dairy/products/amul-taaza/), listing a 160 mL pack: 48 hours from packing under refrigeration below 8 °C
+
+### KPI 9: Pick accuracy  (logistics)
+
+- **Drives:** Warehouse process design, labor, the cost of errors downstream.
+- **Usually computed as:** Pick confirmations, usually a scan of the slot’s label, and later claims.
+- **Blind spot:** A slot scan confirms the place, not the product.
+- **Check that exposes it:** Mirror-image count variances in adjacent slots; store counts on the same days.
+- **Rule for an agent:** A slot scan is not a product scan. Mirror-image variances in neighboring slots are one mis-pick.
+- **At Store 014:** On 22 June a line was picked from the neighbouring 1 kg slot: 160 packs of 1 kg shipped as 64 bags of 5 kg. The next day the warehouse wrote off 16 cases of 1 kg as a “short pick”.
+- **Semantic-layer metrics:** `pick_accuracy`
+- **Ontology concepts:** pick, case
+- **Post:** `10-pick-accuracy.mdx`
+- **Outside sources:**
+  - WERC DC Measures 2026, best-in-class values as given in [Yale's 2026 white paper on DC metrics](https://www.yale.com/4a4034/globalassets/coms/yale/north-america/documents/white-papers/yal-1558_werc2026updates_improvingdcmetricswhitepaper.pdf)
+  - Chemist+Druggist (28 October 2025), [MHRA issues alert after pharmacy robot spots drug barcode error](https://www.chemistanddruggist.co.uk/news/regulation/mhra-issues-alert-after-pharmacy-robot-spots-drug-barcode-error-EJRTVPXCWRF6XKEFGGQUW2GINU/), on the MHRA alert of 23 October 2025 about duplicate GTINs on Relonchem products
+  - Law Notify (19 June 2026), [Darjeeling Consumer Commission orders Amazon and seller to pay compensation in wrong camera delivery and refund dispute](https://lawnotify.in/darjeeling-consumer-commission-orders-amazon-and-seller-to-pay-compensation-in-wrong-camera-delivery-and-refund-dispute/): Fujifilm X-T5 ordered, X-T50 delivered, order dated 18 June 2026, decided without the opposite parties appearing
+  - Outlook Money (24 July 2026), [iPhone order turns into beard oil delivery, consumer court orders relief for customer](https://www.outlookmoney.com/amp/story/news/iphone-order-turns-into-beard-oil-delivery-consumer-court-orders-relief-for-customer): Mumbai suburban consumer commission, refund of ₹1,11,793 with interest plus compensation
+
+### KPI 10: Fill rate  (logistics)
+
+- **Drives:** Availability upstream, supplier performance, order planning.
+- **Usually computed as:** Cases shipped over cases ordered, from the shipping notice.
+- **Blind spot:** The right quantity of the wrong item.
+- **Check that exposes it:** Item-level verification: scan the case’s barcode, not the slot’s label, or weigh the pallet.
+- **Rule for an agent:** A filled line is right only if the item is right.
+- **At Store 014:** Of the 689 cases on June’s store orders, the notices show 686 shipped, 99.6%; 16 of those held the wrong item, so 97.2% were the item ordered.
+- **Semantic-layer metrics:** `fill_rate`
+- **Ontology concepts:** store order, case
+- **Post:** `11-fill-rate.mdx`
+- **Outside sources:**
+  - Lokad, [Fill rate (definition)](https://www.lokad.com/fill-rate-definition/)
+  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
+  - DeshGujarat (5 May 2026), [Stock available but no distribution: server issue hits ration supply in Gujarat](https://deshgujarat.com/2026/05/05/stock-available-but-no-distribution-server-issue-hits-ration-supply-in-gujarat/)
+  - Gujarat Samachar (18 May 2026), [50% of Gujarat fair price shops yet to receive supplies for May, association protests](https://english.gujaratsamachar.com/news/gujarat/50-of-gujarat-fair-price-shops-yet-to-receive-supplies-for-may-association-protests-88012511266.html), a claim by the Gujarat Fair Price Association
+  - Business Today (8 June 2026), [Give us margin support or risk rural stockouts: distributors warn India's FMCG giants](https://businesstoday.in/india/story/give-us-margin-support-or-risk-rural-stockouts-distributors-warn-indias-fmcg-giants-535639-2026-06-08), on an open letter from the All India Consumer Products Distributors Federation
+  - PRS Legislative Research (2026), [Demand for Grants 2026-27 Analysis: Food and Public Distribution](https://prsindia.org/budgets/parliament/demand-for-grants-2026-27-analysis-food-and-public-distribution): entitlement of 5 kg per person per month, 5.43 lakh fair price shops as of March 2025, ICRIER leakage estimate and the department's objection, stocks against norms on 1 January 2026
+  - Press Information Bureau (13 August 2026), [Expanding the Development Horizon](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc2026813953401.pdf): free foodgrains to over 81.35 crore beneficiaries under PM Garib Kalyan Anna Yojana
+
+### KPI 11: On-time arrival  (logistics)
+
+- **Drives:** Receiving labor, shelf-refill timing, carrier scorecards.
+- **Usually computed as:** Trip logs and receipt timestamps against the delivery slot.
+- **Blind spot:** A punctual truck can bring the wrong goods. Arrival time says nothing about the shelf.
+- **Check that exposes it:** Measure shelf-ready time, and pair on-time with in-full checked at case level.
+- **Rule for an agent:** On time is half a delivery. Judge it with what was on the pallet.
+- **At Store 014:** The truck with the wrong pallet arrived at 06:12, inside its 06:00–06:30 slot. 23 of June’s 25 deliveries made the slot.
+- **Semantic-layer metrics:** `on_time`
+- **Ontology concepts:** shipment, receiving
+- **Post:** `12-on-time-arrival.mdx`
+- **Outside sources:**
+  - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
+  - Business Wire India via UNI (9 November 2026), [Non-metros overtake metros on on-time delivery this Diwali: ClickPost analysis of 80 million orders](https://www.uniindia.com/business-wire-india/non-metros-overtake-metros-on-on-time-delivery-this-diwali-clickpost-analysis-of-80-million-orders-r/239719), a company press release. On-time is defined as delivered on or before the promised date
+  - ClickPost (updated 12 November 2026), [NDR and failed delivery statistics for India](https://www.clickpost.ai/blog/ndr-failed-delivery-statistics-india), a vendor blog. The ₹350 figure is the company's own model and the Meesho figures are quoted from its IPO filing
+  - Hindustan Times (25 September 2025), [Delivery meltdown: festive orders pile up as riders quit](https://www.magzter.com/es/stories/newspaper/Hindustan-Times/DELIVERY-MELTDOWN-FESTIVE-ORDERS-PILE-UP-AS-RIDERS-QUIT), read via Magzter, which may ask for a subscription
+  - The Tribune, [Unfair trade practices: Pay Rs 10K relief to consumer, Flipkart told](https://www.tribuneindia.com/news/ludhiana/unfair-trade-practices-pay-rs-10k-relief-to-consumer-flipkart-told/), on an order of the Ludhiana District Consumer Commission
+  - Outlook Business (13 August 2026), [Blinkit, Zepto, Instamart may face new rules over speed algorithms](https://www.outlookbusiness.com/corporate/blinkit-zepto-instamart-may-face-new-rules-over-speed-algorithms), on the Commerce Standing Committee's 201st report
+
+### KPI 12: On time, in full (OTIF)  (logistics)
+
+- **Drives:** Supplier and carrier scorecards, fines, warehouse staffing.
+- **Usually computed as:** The warehouse’s pick confirmations, or the store’s goods receipts against shipping notices.
+- **Blind spot:** “In full” means the label said so. A wrong pack under the right label counts as perfect.
+- **Check that exposes it:** Case-level scans at receipt; warehouse slot counts reconciled with store counts.
+- **Rule for an agent:** OTIF from documents measures paperwork. Ask how “in full” was verified before you act on it.
+- **At Store 014:** June’s 25 deliveries: 92% on time and in full by the warehouse’s report, 88% on the store’s scorecard, 84% with every case what the store ordered.
+- **Cost and time to find:** One pallet line of 1 kg packs booked as 5 kg: the 5 kg shelf empty for 51.5 open hours, 72 bags (₹19,080) not sold. 4 days after delivery, when complaints led the manager to count the bay. Pairing the warehouse’s two corrections names the pallet line a day sooner.
+- **Semantic-layer metrics:** `otif_delivery`, `otif_line`
+- **Ontology concepts:** shipment, receiving, pick
+- **Post:** `13-otif.mdx`
+- **Outside sources:**
+  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
+  - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
+  - The Tribune (11 November 2025), [Swiggy told to pay Rs 2,000 over short delivery of oranges to Panchkula resident](https://www.tribuneindia.com/news/chandigarh/swiggy-told-to-pay-rs-2000-over-short-delivery-of-oranges-to-panchkula-resident)
+  - GS1 UK, [How-to guide: Logistics labels and SSCCs (PDF)](https://www.gs1uk.org/sites/default/files/94702_HowToGuideslogistics%20labels%20and%20SSCCs_0315_FV.pdf)
+
+### KPI 13: Net inventory adjustments  (logistics)
+
+- **Drives:** Inventory accuracy reporting, finance sign-off, loss investigations.
+- **Usually computed as:** Count corrections at cost, netted per period and building.
+- **Blind spot:** Offsetting errors cancel. A large mistake can net to almost nothing.
+- **Check that exposes it:** Look at gross corrections, and pair them across items and buildings.
+- **Rule for an agent:** Pair corrections before you call inventory accurate. Small nets can hide large errors.
+- **At Store 014:** Four corrections in two buildings, two in the warehouse and two in the store, net to about ₹80 at cost. One mis-pick caused all four.
+- **Semantic-layer metrics:** `dc_adjust`, `count_adjust_units`
+- **Ontology concepts:** stock change
+- **Post:** `14-net-adjustments.mdx`
+- **Outside sources:**
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Shares of accurate, overstated and understated records as in the authors' preprint (arXiv 2506.05357). The "small net" is my inference, since the paper does not report a net
+
+### KPI 14: Payment success rate  (payments)
+
+- **Drives:** Provider choice, incident response, checkout design.
+- **Usually computed as:** The till’s or gateway’s approvals over attempts.
+- **Blind spot:** “Failed” at the till can mean “not answered in time”. The money may already have moved.
+- **Check that exposes it:** Match each attempt to the provider’s final status by reference, and count late credits.
+- **Rule for an agent:** A UPI timeout is a question, not a failure. Check the final status before asking for another payment.
+- **At Store 014:** Between 18:20 and 19:50 on 20 June the till approved 61% of UPI attempts; 82% ended as a credit at the bank. Over all of June the two sit within a point.
+- **Cost and time to find:** 15 customers charged twice: 17 extra charges, ₹7,826. By no system. Each surfaced when a customer complained, and June’s refunds took a median 4.9 days. Matching each timeout to the provider’s report finds all 26 the next morning.
+- **Semantic-layer metrics:** `upi_success_till`, `upi_success_provider`
+- **Ontology concepts:** payment, debit
+- **Post:** `15-payment-success.mdx`
+- **Outside sources:**
+  - Wikipedia, [Unified Payments Interface](https://en.wikipedia.org/wiki/Unified_Payments_Interface)
+  - Outlook Money (2 October 2026), [UPI processes 24.07 billion transactions worth ₹29.37 lakh crore in September](https://www.outlookmoney.com/banking/upi-processes-2407-billion-transactions-worth-rs-2937-lakh-crore-in-september)
+  - NPCI (9 March 2017), [UPI circular 17: debit reversals and deemed approval](https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular-17-Debit-Reversals-and-Deemed-Approval_0.pdf), NPCI/UPI/OC No.17/2016-17. NPCI's site can be slow to open PDFs
+  - RBI (20 September 2019), [Harmonisation of turn around time (TAT) and customer compensation for failed transactions using authorised payment systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
+  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
+
+### KPI 15: Technical decline rate  (payments)
+
+- **Drives:** Provider service levels, routing, incident alerts.
+- **Usually computed as:** Declines with technical reason codes over attempts, usually per month.
+- **Blind spot:** Averages hide bursts. A good month can contain a bad hour, and timeouts are often not counted as declines at all.
+- **Check that exposes it:** Watch it by the hour, with timeouts counted, against the switch’s response time.
+- **Rule for an agent:** Read failure rates by the hour, with timeouts counted, before you trust a monthly rate.
+- **At Store 014:** Over June, 0.76% of UPI attempts failed for technical reasons. Between 18:20 and 19:50 on 20 June, 28 of 82 got no answer within the till’s 30 seconds, and none of them counts as a technical decline.
+- **Semantic-layer metrics:** `upi_tech_fail`, `upi_decline`, `upi_timeout`
+- **Ontology concepts:** payment
+- **Post:** `16-technical-declines.mdx`
+- **Outside sources:**
+  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
+  - Cyber Security News (April 2025), [UPI down](https://cybersecuritynews.com/upi-down/), on the UPI disruption of 12 April 2025, quoting NPCI and a Mumbai vegetable vendor
+
+### KPI 16: Double debits  (payments)
+
+- **Drives:** Refunds, complaints, trust in the store.
+- **Usually computed as:** Complaints, after the fact.
+- **Blind spot:** No record says a customer paid twice. A payment that timed out has no reference to join on.
+- **Check that exposes it:** Credits with no approved payment, matched to bills by amount and time.
+- **Rule for an agent:** A credit with no approved payment is a customer charged twice until proven otherwise.
+- **At Store 014:** 24 customers paid twice in June, 15 of them in the 90-minute slowdown. No table in the store’s records has a column for it.
+- **Semantic-layer metrics:** `extra_debits`, `complaints`
+- **Ontology concepts:** payment, debit, complaint
+- **Post:** `17-charged-twice.mdx`
+- **Outside sources:**
+  - Reserve Bank of India (20 September 2019), [Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
+  - Madhyamam (20 October 2026), [Refund took 17 days, store ordered to pay ₹8,000 compensation](https://madhyamamonline.com/amp/business/refund-took-17-days-store-ordered-to-pay-rs-8000-compensation-1564869), on an order of the Hyderabad District Consumer Commission
+
+### KPI 17: Reconciliation match rate  (payments)
+
+- **Drives:** Finance close, suspense balances, refund queues.
+- **Usually computed as:** Settlement lines matched automatically over all lines.
+- **Blind spot:** A missing key makes a match impossible, not just unlikely. The unmatched pile is where the customers are.
+- **Check that exposes it:** Carry the bill ID on every UPI request, and age every item in suspense.
+- **Rule for an agent:** Unmatched credits are customers’ money. Match them by bill, amount and time, then refund.
+- **At Store 014:** 17 UPI credits on 20 and 21 June had no approved payment behind them. Each was an extra charge on a customer who had already paid again.
+- **Semantic-layer metrics:** `extra_debits`, `settle_check`
+- **Ontology concepts:** payment, debit, settlement
+- **Post:** `18-match-rate.mdx`
+- **Outside sources:**
+  - Madhyamam (20 October 2026), [Refund took 17 days, store ordered to pay ₹8,000 compensation](https://madhyamamonline.com/amp/business/refund-took-17-days-store-ordered-to-pay-rs-8000-compensation-1564869), on an order of the Hyderabad District Consumer Commission
+  - MediaNama (April 2025), [NPCI's new guidelines after UPI outages](https://www.medianama.com/2025/04/223-npci-new-guidelines-upi-outage/), on UPI operating circular 215
+
+### KPI 18: Refund turnaround  (payments)
+
+- **Drives:** Complaints, customer trust, compliance with the RBI’s turnaround rules.
+- **Usually computed as:** Refund date minus complaint date.
+- **Blind spot:** The clock starts at the complaint, not at the extra debit. Customers who never complain never appear.
+- **Check that exposes it:** Measure from the debit, and count refunds made without a complaint.
+- **Rule for an agent:** Start the clock at the debit, not the complaint.
+- **At Store 014:** From the complaint, refunds took a median 3 days. From the extra debit, when the customer lost the money, they took 4.9, and 10 of the 22 refunds came later than the five days RBI gives banks. When June closed, 4 extra charges, ₹2,846, were still unrefunded; 3 of those customers never complained.
+- **Semantic-layer metrics:** `refund_wait_debit`, `refund_wait_complaint`, `refund_cover`
+- **Ontology concepts:** debit, refund, complaint
+- **Post:** `19-refund-turnaround.mdx`
+- **Outside sources:**
+  - Reserve Bank of India (20 September 2019), [Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
+  - Madhyamam (20 October 2026), [Refund took 17 days, store ordered to pay ₹8,000 compensation](https://madhyamamonline.com/amp/business/refund-took-17-days-store-ordered-to-pay-rs-8000-compensation-1564869), on an order of the Hyderabad District Consumer Commission
+
+## Part 2: what each record can and cannot see
+
+A record either looks at the world or copies another record. This is what each one writes from and sees.
+
+| Record | Written by | Looks at | What it sees |
+|---|---|---|---|
+| Pick confirmations (`dc-pick-confirmations-june.csv`) | a scan of the slot's label as the picker takes the cases | slot (part) | where the picker stood, not what they took |
+| Shipping notice (`shipping-notice-lines-june.csv`) | the warehouse system, from the pick confirmations | nothing | - |
+| Pallet labels (`pallets-june.csv`) | the warehouse system, from the notice; no pallet was weighed | nothing | - |
+| Goods receipts (`goods-receipts-june.csv`) | a scan of the pallet label at the store, matched to the notice | nothing | - |
+| Warehouse corrections (`dc-stock-adjustments-june.csv`) | a count of a warehouse slot | slot (all) | what is left in a slot |
+| Book stock (`inventory-book-june.csv`) | the store's system, from receipts, sales, write-offs and counts | nothing | - |
+| Till lines (`pos-lines-may-june.csv`) | a scan of each item at the till | shelf (part) | a sale proves the item was there; no sale proves nothing |
+| Stock counts (`stock-counts-june.csv`) | staff counting the shelf and the backroom | shelf (all), backroom (all) | what is on the shelf and in the backroom |
+| Shelf audits (`shelf-audits-june.csv`) | a person looking at the shelf | shelf (all) | whether the shelf has the item |
+| Till payments (`pos-payments-june.csv`) | the till: the provider's answer, or its own timeout | nothing | - |
+| Provider's UPI report (`psp-upi-report-june.csv`) | UPI's final status for every payment | customer_account (all), store_account (all) | whether the customer was debited and the store credited |
+| Settlements (`upi-settlements-june.csv`) | the store's bank, from the provider's successes | nothing | - |
+| Refunds (`upi-refunds-june.csv`) | the store, after a complaint | nothing | - |
+| Complaints (`customer-complaints-june.csv`) | a customer calling the store | customer_account (part) | a customer's account, if they call |
+
+Things no record looks at: What is on a pallet. Nothing looked at what was on a pallet in June.
+
+### Joins between records, and how often they agree
+
+A join that has never disagreed is a copy: a test on it can only pass. Observations can disagree.
+
+| Join | Compares | Agree | Kind |
+|---|---|---|---|
+| picks with notice | shipment and line: item and cases | 70 of 70 | copy |
+| notice with labels | pallet (SSCC): cases | 30 of 30 | copy |
+| notice with receipts | shipment and line: item and units | 70 of 70 | copy |
+| receipts with counts | item: the last receipt before each count survives it | 9 of 10 | observation |
+| book with lines | item and day: yesterday's book, plus receipts and deliveries, minus sales and write-offs, plus counts | 297 of 297 | copy |
+| book with counts | item: the books against a count of shelf and backroom | 4 of 25 | observation |
+| book with audits | item and hour: stock on the books against a look at the shelf | 86 of 88 | observation |
+| lines with payments | bill: every bill on the till lines has one approved payment | 13851 of 13851 | copy |
+| payments with provider | RRN: approved UPI payments against the provider's status and amount | 18384 of 18384 | copy |
+| payments with provider | amount and time: timeouts against the provider's final status | 16 of 48 | observation |
+| provider with settlements | day: each settlement against the previous day's successes | 29 of 29 | copy |
+| provider with refunds | RRN: each refund names a success for the same amount | 23 of 23 | copy |
+
+## Part 3: what the 21 tables cannot answer
+
+63 business questions, grouped. **N** = no answer at all, **P** = only a rough proxy. Five kinds of gap: who, what did not happen, why, what else, how long.
+
+### Shoppers and demand
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 1 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy. The only stockout signal is 3 “empty” audit snapshots. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
+| 2 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
+| 3 | What would sales have been without any stockout (true demand)? | N | Same reason: the sales history already contains the gaps. | As above |
+| 4 | How many hours in June was each product off the shelf? | P | Audits are twice a week at 11:00, so stockouts between them are invisible. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
+| 5 | When a product was empty, what did the shopper buy instead? | N | Bills carry no customer and no “wanted” item. | A customer id on bills, or a “first choice” prompt |
+| 6 | How many people visited the store each day? | N | No door counter. Bills are only the people who bought. | A footfall counter |
+| 7 | What share of visitors bought something? | N | Needs footfall. | Footfall plus bills |
+| 8 | How many shoppers abandoned a basket at the till? | N | No record of a basket that was not paid for. | Basket-level till events |
+| 9 | Of shoppers whose UPI payment declined or failed, how many gave up? | P | Payment attempts are listed per bill, but a shopper who left cannot be told apart from one who paid another way. | A till “abandon” event |
+| 10 | Who are our best customers? | N | No customer id, loyalty number, phone or payer id on bills or UPI records. | A loyalty id or payer-id capture |
+| 11 | How often do customers come back? | N | Same: no customer id. | A customer id |
+| 12 | What is a customer worth over time? | N | Same, and too short a history. | A customer id and a longer history |
+| 13 | Which kinds of customer buy what? | N | No demographics or segment. | A loyalty profile or survey |
+| 14 | Do the same shoppers buy atta, oil and dal together? | P | Bills show which items go together, but only for these 11 products, and not who bought them. | A customer id and the full range |
+| 15 | How satisfied are customers? | N | Only 26 complaints, all about payments. Nothing about satisfaction. | A survey, NPS or a review feed |
+| 16 | Why did a shopper choose another store? | N | No competitor or reason data. | An exit survey |
+| 17 | What is the store's market share in its area? | N | One store, no market data. | Third-party market data |
+
+### Price and promotion
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 18 | How much does a price change move demand? | N | Every product has one price for the whole period, so there is no change to learn from. | A recorded price history with changes |
+| 19 | Did a promotion work? | N | No promotions, discounts or coupons are recorded. | A promotion calendar and discount lines |
+| 20 | What price would earn the most profit for each product? | N | Needs to know how demand moves with price. | Price experiments |
+| 21 | How do our prices compare with other stores? | N | No competitor prices. | A competitor price feed |
+| 22 | Should expiring milk be marked down, and by how much? | N | Write-offs show expired stock but there are no markdowns and no sales by use-by date. | Markdown records and stock by use-by date |
+| 23 | Do customers see us as cheap or expensive? | N | No perception data. | A survey |
+
+### Profit and cost
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 24 | Is Store 014 profitable? | N | Only product cost: no rent, wages, power or other overheads. | A store profit and loss account |
+| 25 | What is the gross margin on each product? | P | Margin can be worked out from one price and one cost per product, but real purchase cost, rebates and freight are not recorded. | Supplier invoices |
+| 26 | What does each stockout cost us? | N | Needs the lost sales (question 2). | The data for question 2 |
+| 27 | What does holding stock cost? | N | No stock value by period, no cost of capital, no space cost. | Finance data |
+| 28 | How much is stolen, and how much is just counted wrong? | N | Write-offs are only “damaged” and “expired”, and stock-count corrections have no cause. | Loss reasons that include theft |
+| 29 | What does a cash, UPI or card payment each cost us? | P | Only the UPI fee appears. There is no card fee and no cost of handling cash. | Fee statements and cash costs |
+| 30 | What are our payment terms with suppliers, and our working capital? | N | No invoices, payables or credit terms. | Accounts payable |
+| 31 | Which product deserves more shelf space for its profit? | N | No shelf space, facings or planogram. | Planogram data |
+
+### Range and category
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 32 | How is a whole category doing, such as snacks or drinks? | N | Only 11 products. | Full range data |
+| 33 | Does a new product take sales from an old one? | N | No launches, and only 11 items. | A launch history |
+| 34 | Which products should we add or drop? | N | Needs demand and margin data beyond 11 items. | The full range |
+| 35 | Do shoppers prefer brands or private label? | N | No brand or label on the product list. | A product list with brand |
+| 36 | Does the 5 kg pack sell at the expense of the 1 kg pack? | P | Sales exist for both, but there is no true demand and no shopper. | A customer id plus demand data |
+
+### Store operations and people
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 37 | How many staff do we need each hour? | N | No roster, headcount or tasks. | A roster and task logs |
+| 38 | How long do customers queue at the till? | N | Bills have a time, but not when the queue began. | A queue sensor or till wait time |
+| 39 | How productive is each cashier? | N | No cashier or till id on bills. | A cashier id on bills |
+| 40 | When is the shelf restocked, and how long does it take? | N | No restocking records. Only the audit snapshots. | A task log |
+| 41 | Why was the shelf empty: a late truck, a short pick, a missed restock, theft? | P | The stock files show trucks, picks and counts, but nothing ties an empty shelf to a cause. | A cause code at each stockout |
+| 42 | How good are the audits themselves? | N | One status per product per audit: no auditor, method or photo. | An auditor id and a photo |
+| 43 | Is the store layout working? | N | No layout, heat-map or path data. | Layout and in-store tracking |
+| 44 | Is the till or staff behaviour causing the double charges? | P | The 26 complaints show the symptom but not the cause inside the till. | Till logs |
+
+### Supply chain beyond the store
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 45 | Which supplier is best on price, quality and reliability? | N | No supplier name or price. Only the dairy and bakery routes and the warehouse trucks. | A supplier list and invoices |
+| 46 | How accurate is the forecast against real demand? | N | The forecast can only be checked against sales, which stockouts have cut short. | True demand (question 3) |
+| 47 | Were the fresh products safe and cold in transit? | N | Fresh deliveries show crates and a use-by date, not temperature. | Temperature logs |
+| 48 | Which batch of a product had a quality problem? | N | No batch or lot number anywhere. | A batch number on pallet and bill |
+| 49 | How much does a delivery cost per case or per pallet? | N | No transport cost. | Freight cost |
+| 50 | What is the carbon footprint of our deliveries? | N | No distance, fuel or vehicle detail. | Vehicle tracking data |
+| 51 | How reliable is the warehouse beyond June? | N | June only. | A longer history |
+
+### Payments and customers
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 52 | Which customers were double-charged, and will they come back? | N | Complaints have a bill and a payment reference but no customer, and no later behaviour. | A customer id |
+| 53 | How much fraud is there? | N | No fraud flag or dispute data beyond refunds. | Fraud reports and chargebacks |
+| 54 | Why do shoppers pick cash, card or UPI? | N | The payment type is recorded, the reason is not. | A survey |
+| 55 | Does the cash in the till match the cash banked? | N | No cash deposit or till count records. | Cash reconciliation |
+| 56 | What did the customer's bank show for a failed payment? | N | The records are the store's and the provider's, not the customer's account. | Bank statements, from outside the store |
+
+### Outside the store, and over time
+
+| # | Question | N or P | Why not | What would answer it |
+|---|---|---|---|---|
+| 57 | How do weather, festivals or local events change sales? | N | No external data, and only 8 weeks. | External calendars and weather |
+| 58 | What will sales be at Diwali? | N | No earlier years, no seasons. | Several years of history |
+| 59 | What is the year-on-year trend? | N | Under two months of till lines. | A longer history |
+| 60 | How does Store 014 compare with other stores? | N | One store. | Data from the other stores |
+| 61 | Where should the next store go? | N | No catchment, population, rent or competitor data. | Location data |
+| 62 | Will a shelf camera or a new system pay for itself? | N | Needs the lost sales, the costs and a baseline. | The data for question 2, plus costs |
+| 63 | Do we comply with food-safety and labelling rules? | N | No inspection, label or use-by data beyond fresh deliveries. | Compliance records |
+
+## Part 4: the not-recorded registry and its stand-ins
+
+`term [status; kind of gap]: what is not recorded and what stands in`. Status *not_recorded* = nothing stands in; *proxy* = a labelled stand-in may be given.
+
+- absent_event [not_recorded; not_happen]: nothing records a shopper who did not buy, a product not on the shelf, a payment not retried
+- bank_side [not_recorded; who]: the customer's bank side of a payment is not in the records
+- basket_value [proxy; who]: a bill's total is what one checkout cost: a stand-in for what a shopper spent, since no table links bills to a shopper
+- cause [not_recorded; why]: no table records the reason or cause of an event
+- external [not_recorded; else]: nothing about competitors, weather, other stores, costs beyond one per product, or anything outside these 11 products
+- forecast_vs_demand [not_recorded; not_happen]: a forecast can only be scored against recorded sales, not demand
+- list_margin [proxy; else]: selling price minus the single cost per product is a list margin, not a real margin
+- person_identity [not_recorded; who]: no table identifies a customer, cashier, supplier, driver or household
+- restock_times [not_recorded; not_happen]: restock time on the shelf is not recorded (only receipts at the back door)
+- shelf_hours [proxy; not_happen]: shelf audits are 11:00 snapshots twice a week, not hours off the shelf
+- shopper_count [proxy; who]: a bill is not a shopper: bills are the nearest stand-in
+
+## Part 5: how to refuse
+
+When nothing in the four layers answers the question, say so politely and name the gap: **who** (no identity), **what did not happen** (absent events), **why** (no cause recorded), **what else** (outside the 11 products and these tables), **how long** (no duration recorded). Then say what would answer it (Part 3). Prefix used by the system: "Sorry, I'm not in a position to answer this from Store 014's records: ".
