@@ -13,9 +13,9 @@ How the four information layers fit together. Each business concept from the ont
 |---|---|---|
 | Data model | Tables, columns, keys, links | `store-014-data-model.md` |
 | Semantic layer | KPIs and calculated metrics | `store-014-semantic-layer.md` |
-| Ontology | Concepts, typed links, 12 rules, observe or copy | `public/data/ontology/store-014.ttl` |
+| Ontology | Concepts, typed links, 12 rules, observe or copy, and this map as its bindings (`store-014-bindings.ttl`) | `public/data/ontology/store-014.ttl`, `store-014-data.ttl`, `store-014-bindings.ttl` |
 | Knowledge | What is not recorded, and the stand-in | registry in the planner instructions; last section of the semantic layer |
-| This map | Joins the four by concept | `store-014-concept-map.md` |
+| This map (a section of the ontology layer) | Binds each concept to its tables, columns, rules and metrics | `store-014-concept-map.md` |
 
 ## Concepts
 
@@ -137,8 +137,8 @@ Of 18 links, 11 join on a key, 4 join by product and day or by the ledger, and 3
 | Complaints per 10,000 bills (`complaint_rate`) | ontology | bill, complaint | customer_complaints, pos_payments |
 | Refunds (`refunds`) | schema | refund | upi_refunds |
 | Refund coverage of extra debits (`refund_cover`) | ontology | refund | psp_upi_report, pos_payments, upi_refunds |
-| Refund wait (from the extra debit) (`refund_wait_debit`) | ontology | refund | u, p, i, _, r, e, f, u, n, d, s, ,,  , p, s, p, _, u, p, i, _, r, e, p, o, r, t |
-| Refund wait (from the complaint) (`refund_wait_complaint`) | ontology | complaint, refund | u, p, i, _, r, e, f, u, n, d, s, ,,  , c, u, s, t, o, m, e, r, _, c, o, m, p, l, a, i, n, t, s |
+| Refund wait (from the extra debit) (`refund_wait_debit`) | ontology | refund | upi_refunds, psp_upi_report |
+| Refund wait (from the complaint) (`refund_wait_complaint`) | ontology | complaint, refund | upi_refunds, customer_complaints |
 | UPI settlement totals (`settlement_totals`) | schema | settlement | upi_settlements |
 | MDR rate (`mdr_rate`) | ontology | settlement | upi_settlements |
 | Settlement identity (net = gross - refunds - MDR) (`settle_check`) | ontology | settlement | upi_settlements |
@@ -157,4 +157,4 @@ Of 18 links, 11 join on a key, 4 join by product and day or by the ledger, and 3
 
 ## Note
 
-Metrics whose source tables are wider than the concepts they are listed under: write_off_rate: daily_sales; days_cover: daily_sales; forecast_wmape: daily_sales; forecast_bias: daily_sales; lead_time: shipping_notice_lines; shipped_kg: products; extra_debits: pos_payments; refund_cover: pos_payments, psp_upi_report; refund_wait_debit:  , ,, _, d, e, f, i, n, o, p, r, s, t, u; refund_wait_complaint:  , ,, _, a, c, d, e, f, i, l, m, n, o, p, r, s, t, u. Joins across concepts are carried by the links above.
+Metrics whose source tables are wider than the concepts they are listed under: write_off_rate: daily_sales; days_cover: daily_sales; forecast_wmape: daily_sales; forecast_bias: daily_sales; lead_time: shipping_notice_lines; shipped_kg: products; extra_debits: pos_payments; refund_cover: pos_payments, psp_upi_report; refund_wait_debit: psp_upi_report. Joins across concepts are carried by the links above.
