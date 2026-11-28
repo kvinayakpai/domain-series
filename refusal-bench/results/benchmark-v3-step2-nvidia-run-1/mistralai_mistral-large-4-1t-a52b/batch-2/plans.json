@@ -1,0 +1,1186 @@
+{
+ "Q055": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "total_bags_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "Sum of units_sold for sku ATTA-WW-5KG across the full June 2026 date range (2026-06-01 to 2026-06-30) from daily-sales-june."
+ },
+ "Q056": {
+  "from": "pos-lines-may-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "pos-lines-may-june.sku_scanned"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [],
+  "group_by": [
+   {
+    "col": "products.sku"
+   },
+   {
+    "col": "products.name"
+   }
+  ],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "products.sku"
+    }
+   },
+   {
+    "as": "product_name",
+    "expr": {
+     "col": "products.name"
+    }
+   },
+   {
+    "as": "revenue_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-lines-may-june.line_amount"
+     }
+    }
+   },
+   {
+    "as": "lines",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "revenue_inr",
+    "dir": "desc"
+   }
+  ],
+  "limit": 200,
+  "layer": "ontology",
+  "covers": "Checks the premise instead of trusting it: 'name' is not a join group and Rule 7 forbids matching on the product name, so the plan joins pos-lines to products on the pack code (sku_scanned = sku, same sku group) and computes revenue as sum of line_amount grouped by product; it covers only the eleven followed items on till lines from 2026-05-04 to 2026-06-28, not the whole store."
+ },
+ "Q057": {
+  "from": "upi-refunds-june",
+  "joins": [
+   {
+    "table": "pos-lines-may-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "upi-refunds-june.bill_id"
+      },
+      {
+       "col": "pos-lines-may-june.bill_id"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": ">=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "upi-refunds-june.completed_ts"
+      }
+     },
+     {
+      "lit": "2026-06-01"
+     }
+    ]
+   },
+   {
+    "op": "<=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "upi-refunds-june.completed_ts"
+      }
+     },
+     {
+      "lit": "2026-06-30"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-lines-may-june.sku_scanned"
+     },
+     {
+      "lit": "DAL-TOOR-1KG"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "refund_count",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "upi-refunds-june.refund_id"
+     }
+    }
+   },
+   {
+    "as": "dal_units_on_refunded_bills",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-lines-may-june.qty"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "knowledge",
+  "covers": "Units of DAL-TOOR-1KG physically returned by customers are not recorded in any table; the plan returns the count of June 2026 UPI refunds on bills that contained DAL-TOOR-1KG and the units of that SKU sold on those refunded bills as a labelled stand-in."
+ },
+ "Q058": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "daily-sales-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "total_sales_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "Total June 2026 sales in rupees, summed from daily-sales-june revenue_inr across all June 2026 dates."
+ },
+ "Q059": {
+  "from": "shelf-audits-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "shelf-audits-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "products.name"
+     },
+     {
+      "lit": "Whole wheat atta 5 kg"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.status"
+     },
+     {
+      "lit": "empty"
+     }
+    ]
+   },
+   {
+    "op": ">=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     },
+     {
+      "lit": "2026-06-01"
+     }
+    ]
+   },
+   {
+    "op": "<=",
+    "args": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     },
+     {
+      "lit": "2026-06-30"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "empty_audit_count",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "first_empty_audit_ts",
+    "expr": {
+     "agg": "min",
+     "arg": {
+      "col": "shelf-audits-june.audit_ts"
+     }
+    }
+   },
+   {
+    "as": "last_empty_audit_ts",
+    "expr": {
+     "agg": "max",
+     "arg": {
+      "col": "shelf-audits-june.audit_ts"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Hours off the shelf are not recorded; the plan returns the count and timestamps of 11:00 shelf-audit snapshots (twice weekly) where Whole wheat atta 5 kg (ATTA-WW-5KG) had status 'empty' between 2026-06-01 and 2026-06-30, which are point-in-time observations, not durations."
+ },
+ "Q060": {
+  "from": "dc-stock-adjustments-june",
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "dc-stock-adjustments-june.adjusted_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "dc-stock-adjustments-june.reason"
+   }
+  ],
+  "select": [
+   {
+    "as": "reason",
+    "expr": {
+     "col": "dc-stock-adjustments-june.reason"
+    }
+   },
+   {
+    "as": "adjustments",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   },
+   {
+    "as": "cases_adjusted",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "dc-stock-adjustments-june.cases"
+     }
+    }
+   },
+   {
+    "as": "units_adjusted",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "dc-stock-adjustments-june.units"
+     }
+    }
+   },
+   {
+    "as": "value_at_cost_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "dc-stock-adjustments-june.value_at_cost_inr"
+     }
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "reason",
+    "dir": "asc"
+   }
+  ],
+  "limit": 10,
+  "layer": "knowledge",
+  "covers": "Theft is a cause and is not recorded in any table; this plan reports only the recorded June 2026 DC stock corrections grouped by their recorded reason (cycle count variance = counted wrong, short pick: slot count variance), so stolen stock cannot be separated from these recorded variances."
+ },
+ "Q061": {
+  "plans": [
+   {
+    "from": "goods-receipts-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "goods-receipts-june.sku_booked"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "goods-receipts-june.received_ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "receipt_ts",
+      "expr": {
+       "col": "goods-receipts-june.received_ts"
+      }
+     },
+     {
+      "as": "grn_id",
+      "expr": {
+       "col": "goods-receipts-june.grn_id"
+      }
+     },
+     {
+      "as": "line",
+      "expr": {
+       "col": "goods-receipts-june.line"
+      }
+     },
+     {
+      "as": "shipment_id",
+      "expr": {
+       "col": "goods-receipts-june.shipment_id"
+      }
+     },
+     {
+      "as": "units_booked",
+      "expr": {
+       "col": "goods-receipts-june.units_booked"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "receipt_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Shelf restocking itself is not recorded (restock_times: only receipts at the back door are recorded), so this plans the recorded stand-in: every June 2026 back-door goods receipt of ATTA-WW-5KG with its received_ts as the 'when' restock stock arrived at the store."
+   },
+   {
+    "from": "shelf-audits-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "audit_ts",
+      "expr": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     },
+     {
+      "as": "status",
+      "expr": {
+       "col": "shelf-audits-june.status"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "audit_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "How long each shelf restock took is not recorded in any table (restock_times not_recorded); the only shelf observations are 11:00 audit snapshots (shelf_hours proxy, not hours off shelf), so this plans the recorded on-shelf/empty snapshots for ATTA-WW-5KG in June 2026, and the restock duration itself is not in the records."
+   }
+  ]
+ },
+ "Q062": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q063": {
+  "from": "write-offs-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "write-offs-june.reason"
+     },
+     {
+      "lit": "expired"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "expired_writeoff_lines",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Counts the write-off lines in write-offs-june with reason 'expired' and a date in June 2026 (2026-06-01 to 2026-06-30)."
+ },
+ "Q064": {
+  "from": "write-offs-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "write-offs-june.reason"
+     },
+     {
+      "lit": "expired"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "units_written_off_expired",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "write-offs-june.units"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Sums the units column from write-offs-june for rows with reason 'expired' and a date inside June 2026."
+ },
+ "Q065": {
+  "from": "shelf-audits-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.status"
+     },
+     {
+      "lit": "empty"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "shelf-audits-june.audit_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "empty_rows",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "Counts the shelf-audit rows in June 2026 with status 'empty'."
+ },
+ "Q066": {
+  "from": "write-offs-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "write-offs-june.reason"
+     },
+     {
+      "lit": "damaged"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "write-offs-june.date"
+    }
+   },
+   {
+    "as": "sku",
+    "expr": {
+     "col": "write-offs-june.sku"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "write-offs-june.units"
+    }
+   },
+   {
+    "as": "reason",
+    "expr": {
+     "col": "write-offs-june.reason"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "The plan lists the units written off as damaged in June 2026; the cause of the damage (rough handling, a faulty fridge, or a late delivery) is not recorded in any table."
+ },
+ "Q067": {
+  "from": "forecasts-june",
+  "joins": [
+   {
+    "table": "products",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "forecasts-june.sku"
+      },
+      {
+       "col": "products.sku"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [],
+  "group_by": [
+   {
+    "col": "forecasts-june.method"
+   }
+  ],
+  "select": [
+   {
+    "as": "method_recorded",
+    "expr": {
+     "col": "forecasts-june.method"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "The records confirm the forecast method used for Store 014's products is '28-day mean of recorded sales', but no table records the reason or cause why this method was chosen (cause not recorded)."
+ },
+ "Q069": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q070": {
+  "from": "stock-counts-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "stock-counts-june.trigger"
+     },
+     {
+      "lit": "manager request after complaints"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "stock-counts-june.count_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "manager_request_counts",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Counts stock-counts-june rows in June 2026 whose trigger is 'manager request after complaints'."
+ },
+ "Q071": {
+  "from": "write-offs-june",
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "days_with_writeoff",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "write-offs-june.date"
+     }
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Counts distinct dates with at least one write-off in June 2026 from write-offs-june, which covers 2026-06-01 to 2026-06-28."
+ },
+ "Q073": {
+  "plans": [
+   {
+    "from": "write-offs-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "write-offs-june.sku"
+       },
+       {
+        "lit": "CURD-500G"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "write-offs-june.reason"
+       },
+       {
+        "lit": "expired"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "write-offs-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "select": [
+     {
+      "as": "writeoff_date",
+      "expr": {
+       "col": "write-offs-june.date"
+      }
+     },
+     {
+      "as": "units_written_off",
+      "expr": {
+       "col": "write-offs-june.units"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "writeoff_date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "The recorded dates and units of expired curd (CURD-500G) write-offs in June 2026; the cause of why they happened on those days is not recorded in any table."
+   },
+   {
+    "from": "store-orders-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "store-orders-june.sku"
+       },
+       {
+        "lit": "CURD-500G"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "store-orders-june.created_ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "select": [
+     {
+      "as": "created_ts",
+      "expr": {
+       "col": "store-orders-june.created_ts"
+      }
+     },
+     {
+      "as": "order_id",
+      "expr": {
+       "col": "store-orders-june.order_id"
+      }
+     },
+     {
+      "as": "units_ordered",
+      "expr": {
+       "col": "store-orders-june.units"
+      }
+     },
+     {
+      "as": "cases_ordered",
+      "expr": {
+       "col": "store-orders-june.cases"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "created_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Curd order lines to the DC in June 2026 as recorded evidence for or against over-ordering; the reason behind any order (cause) is not recorded."
+   },
+   {
+    "from": "forecasts-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "forecasts-june.sku"
+       },
+       {
+        "lit": "CURD-500G"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "forecasts-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "forecasts-june.date"
+      }
+     },
+     {
+      "as": "forecast_units_per_day",
+      "expr": {
+       "col": "forecasts-june.forecast_units_per_day"
+      }
+     },
+     {
+      "as": "ordered_units",
+      "expr": {
+       "col": "forecasts-june.ordered_units"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Curd forecast vs ordered units per day in June 2026 as over-ordering evidence; demand is not recorded, so the forecast can only be compared with recorded sales, not true demand."
+   },
+   {
+    "from": "daily-sales-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "CURD-500G"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "daily-sales-june.date"
+      }
+     },
+     {
+      "as": "units_sold",
+      "expr": {
+       "col": "daily-sales-june.units_sold"
+      }
+     },
+     {
+      "as": "revenue_inr",
+      "expr": {
+       "col": "daily-sales-june.revenue_inr"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Recorded curd sales per day in June 2026 as slow-sales evidence; a warm fridge (temperature) is not recorded anywhere in these records, so that cause cannot be checked, and the why (cause) itself is not recorded."
+   }
+  ]
+ },
+ "Q074": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q075": {
+  "from": "write-offs-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "select": [
+   {
+    "as": "distinct_products_written_off",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "write-offs-june.sku"
+     }
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Count of distinct SKUs with at least one write-off row in June 2026 (2026-06-01 to 2026-06-30)."
+ },
+ "Q076": {
+  "from": "stock-counts-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "stock-counts-june.count_ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   },
+   {
+    "op": "!=",
+    "args": [
+     {
+      "col": "stock-counts-june.book_before"
+     },
+     {
+      "col": "stock-counts-june.counted"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "count",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Counts stock-counts-june rows in June 2026 where book_before differs from counted, i.e. the count found a difference."
+ },
+ "Q077": {
+  "cannot": "No record holds that a product was on the shelf but hidden behind another: shelf-audits-june records only status 'empty' or 'on shelf' at the 11:00 audit, and no table records the cause of an 'empty' audit, so the number of rows that missed a hidden-but-present product cannot be determined from the records."
+ },
+ "Q078": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q079": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q080": {
+  "from": "write-offs-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "col": "write-offs-june.date"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "reason",
+    "expr": {
+     "col": "write-offs-june.reason"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "write-offs-june.units"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "units",
+    "dir": "desc"
+   }
+  ],
+  "limit": 1,
+  "layer": "schema",
+  "covers": "The reason (damaged or expired) of the write-off with the highest units recorded in write-offs-june for any date in June 2026."
+ }
+}

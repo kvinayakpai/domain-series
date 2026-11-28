@@ -1,0 +1,345 @@
+{
+ "Q228": {
+  "layer": "ontology",
+  "sql": "SELECT n, COUNT(*) FROM (SELECT t.bill_id,t.attempt,COUNT(p.rrn) n FROM \"pos-payments-june\" t LEFT JOIN \"psp-upi-report-june\" p ON p.amount_inr=t.amount_inr AND ABS(strftime('%s',p.initiated_ts)-strftime('%s',t.ts))<=60 WHERE t.till_status='failed: no response' GROUP BY 1,2) GROUP BY n",
+  "tables": 2,
+  "answer": "48 timeouts (all UPI, rrn NULL). With amount + 60 s window only 25 match exactly one PSP row, 16 match two, 7 match three (not one-to-one); even excluding PSP rows already tied to a till rrn, 41 unique, 4 with two, 3 with three. Matching amount + exact timestamp (initiated_ts = till ts) is clean: 48/48 one-to-one with 48 distinct rrns.",
+  "missing": ""
+ },
+ "Q231": {
+  "layer": "ontology",
+  "sql": "WITH d AS (SELECT substr(status_ts,1,10) d,COUNT(*) n,ROUND(SUM(amount_inr),2) a FROM \"psp-upi-report-june\" WHERE status='success' GROUP BY 1) SELECT COUNT(*),SUM(s.upi_credits=d.n AND ABS(s.gross_inr-d.a)<0.01) FROM \"upi-settlements-june\" s JOIN d ON s.settlement_date=date(d.d,'+1 day')",
+  "tables": 2,
+  "answer": "Settlements hold no rrn, so per-rrn listing is impossible, but PSP success count and amount per day equal next-day settlement credits and gross on 28 of 28 days (06-01..06-28 -> 06-02..06-29): no PSP success is unsettled; the list is empty at day level.",
+  "missing": ""
+ },
+ "Q038": {
+  "layer": "schema",
+  "sql": "SELECT SUM(units_sold) FROM \"daily-sales-june\" WHERE sku='ATTA-WW-5KG' AND date BETWEEN '2026-06-01' AND '2026-06-30'",
+  "tables": 1,
+  "answer": "567 bags in June (records 1-28 June); week 8-14 June: 88 (same totals in pos-lines qty).",
+  "missing": ""
+ },
+ "Q234": {
+  "layer": "knowledge",
+  "sql": "SELECT unit_price,COUNT(*),SUM(qty),MIN(substr(bill_ts,1,10)),MAX(substr(bill_ts,1,10)) FROM \"pos-lines-may-june\" WHERE sku_scanned='ATTA-WW-5KG' GROUP BY unit_price",
+  "tables": 1,
+  "answer": "5 kg atta sold at a single price 265 from 4 May to 28 Jun (1198 bags); no price change, so no elasticity can be estimated.",
+  "missing": "Demand is not recorded and the price never varied; elasticity needs demand and price variation."
+ },
+ "Q158": {
+  "layer": "knowledge",
+  "sql": "SELECT s.arrived_ts,g.received_ts,g.units_booked,(SELECT MIN(bill_ts) FROM \"pos-lines-may-june\" WHERE sku_scanned='ATTA-WW-5KG' AND bill_ts LIKE '2026-06-22%') first_sale FROM \"shipments-june\" s JOIN \"goods-receipts-june\" g ON g.shipment_id=s.shipment_id WHERE s.shipment_id='SHP-260622' AND g.sku_booked='ATTA-WW-5KG'",
+  "tables": 3,
+  "answer": "SHP-260622 arrived 06:12 (slot 06:00-06:30, true), 64 units of 5 kg atta booked at back door 06:12; first 5 kg atta sale that day 08:18; shelf audits only Tue/Fri 11:00 (22 Jun is a Monday; 23 Jun audit: on shelf).",
+  "missing": "Shelf placement/restock time is not recorded; only back-door receipt and 11:00 snapshots twice a week. Availability at 07:00 cannot be known."
+ },
+ "Q165": {
+  "layer": "knowledge",
+  "sql": "SELECT ROUND(SUM(amount_inr),2),COUNT(*) FROM \"pos-payments-june\" WHERE till_status='approved'",
+  "tables": 1,
+  "answer": "Approved payment volume June 17,570,666.87 (30,077 bills); 23 'charged twice' complaints worth 11,301.86 and 3 'debited but failed' worth 667.30 are the only dispute records.",
+  "missing": "No fraud flag or chargeback/fraud record; complaints are duplicate debits, not fraud."
+ },
+ "Q077": {
+  "layer": "knowledge",
+  "sql": "SELECT status,COUNT(*) FROM \"shelf-audits-june\" GROUP BY status",
+  "tables": 1,
+  "answer": "88 audit rows: 85 on shelf, 3 empty; status has only these two values.",
+  "missing": "A 'hidden behind another product' state is not recorded; auditors' misses are not recorded."
+ },
+ "Q269": {
+  "layer": "knowledge",
+  "sql": "SELECT COUNT(DISTINCT substr(ts,1,10)),MIN(ts),MAX(ts) FROM \"pos-payments-june\"",
+  "tables": 1,
+  "answer": "Till payments exist on every day 1-28 June (28 days, 07:00-21:59); no records for 29-30 June (settlements 29-30 June are for earlier trading).",
+  "missing": "Records end 28 June; whether the store opened on 29 and 30 June is not recorded, so neither 30 nor 28 can be proved as total opening days."
+ },
+ "Q167": {
+  "layer": "knowledge",
+  "sql": "SELECT ROUND(SUM(amount_inr),2),COUNT(*) FROM \"pos-payments-june\" WHERE tender='cash' AND till_status='approved'",
+  "tables": 1,
+  "answer": "Cash approved at tills June: 4,531,615.76 over 7,829 payments.",
+  "missing": "Till cash counts, drawer reconciliation and bank deposits are not recorded."
+ },
+ "Q137": {
+  "layer": "ontology",
+  "sql": "SELECT COUNT(*),SUM(arrived_ts>=slot_start AND arrived_ts<=slot_end) FROM \"shipments-june\"",
+  "tables": 1,
+  "answer": "23 of 25 shipments arrived inside 06:00-06:30 (all 25 slots are 06:00-06:30); late: SHP-260611 (08:21) and SHP-260615 (08:08). On-time per definition (arrived_ts between slot_start and slot_end), compares two columns.",
+  "missing": ""
+ },
+ "Q126": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM \"shipments-june\" WHERE substr(dispatched_ts,12,5)<'05:00'",
+  "tables": 1,
+  "answer": "25 of 25 shipments were dispatched at 04:30 (before 05:00).",
+  "missing": ""
+ },
+ "Q054": {
+  "layer": "knowledge",
+  "sql": "SELECT substr(bill_ts,1,7),COUNT(DISTINCT substr(bill_ts,1,10)),ROUND(SUM(line_amount),2) FROM \"pos-lines-may-june\" GROUP BY 1",
+  "tables": 1,
+  "answer": "daily-sales-june has no May rows (1-28 June only: 1,243,937 for the eleven followed items). Stand-in from pos-lines: May 4-31 (28 days) 1,275,071 vs June 1-28 (28 days) 1,243,937 = -31,134 (-2.4%), eleven items only.",
+  "missing": "May daily_sales and all-store takings for May (no payments before June; May 1-3 absent) are not recorded."
+ },
+ "Q273": {
+  "layer": "none",
+  "sql": "",
+  "tables": 0,
+  "answer": "No Store 015 data in the records.",
+  "missing": "Only Store 014 is recorded; other stores are outside the records."
+ },
+ "Q219": {
+  "layer": "ontology",
+  "sql": "SELECT COUNT(*),SUM(resolved_ts IS NOT NULL) FROM \"customer-complaints-june\"",
+  "tables": 1,
+  "answer": "26 complaints, all 26 resolved; resolution times (resolved_ts - complaint_ts) have median 72 hours (13th and 14th of 26 both 72 h); range 1 h to 120 h.",
+  "missing": ""
+ },
+ "Q071": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(DISTINCT date) FROM \"write-offs-june\"",
+  "tables": 1,
+  "answer": "22 distinct days with at least one write-off (34 rows, 504 units).",
+  "missing": ""
+ },
+ "Q179": {
+  "layer": "knowledge",
+  "sql": "SELECT COUNT(*),MIN(requested_ts),MAX(requested_ts),ROUND(SUM(amount_inr),2) FROM \"upi-refunds-june\"",
+  "tables": 1,
+  "answer": "23 UPI refunds recorded (requested 5-26 June, total 11,301.86).",
+  "missing": "Refunds before June and all UPI data before 1 June are not recorded; 'so far in 2026' cannot be counted, only June."
+ },
+ "Q132": {
+  "layer": "schema",
+  "sql": "SELECT SUM(crates) FROM \"fresh-deliveries-june\" WHERE route='R-12'",
+  "tables": 1,
+  "answer": "152 crates on R-12 in June (28 deliveries, 1,708 units, bread only).",
+  "missing": ""
+ },
+ "Q160": {
+  "layer": "knowledge",
+  "sql": "SELECT g.sku_booked,g.units_booked,g.received_ts FROM \"goods-receipts-june\" g WHERE g.shipment_id='SHP-260622' AND g.sku_booked='ATTA-WW-5KG'",
+  "tables": 1,
+  "answer": "64 units of ATTA-WW-5KG received 22 Jun 06:12; use_by exists only in fresh-deliveries-june (milk, curd, bread) and atta is a DC item with no use_by anywhere.",
+  "missing": "Atta expiry/use_by (and any ATTA-WW-5KG code) is not recorded."
+ },
+ "Q248": {
+  "layer": "knowledge",
+  "sql": "SELECT sku,name,pack FROM products WHERE sku='ATTA-WW-5KG'",
+  "tables": 1,
+  "answer": "Product is 'Whole wheat atta 5 kg', 5 kg pack, price 265, cost 228.",
+  "missing": "Brand and manufacturer are not recorded."
+ },
+ "Q029": {
+  "layer": "none",
+  "sql": "",
+  "tables": 0,
+  "answer": "pos-lines starts 4 May and payments start 1 June; 0 rows on 1 May 2026.",
+  "missing": "No records exist for 1 May 2026."
+ },
+ "Q204": {
+  "layer": "ontology",
+  "sql": "SELECT p.status,COUNT(*) FROM \"pos-payments-june\" t JOIN \"psp-upi-report-june\" p ON p.amount_inr=t.amount_inr AND p.initiated_ts=t.ts WHERE t.till_status='failed: no response' AND t.ts BETWEEN '2026-06-20T18:20' AND '2026-06-20T19:50' GROUP BY 1",
+  "tables": 2,
+  "answer": "20 June is a Saturday. 28 till timeouts in the window match 28 PSP rows one-to-one on amount+timestamp: 17 success (debited, credit came late, status_ts up to the next day; each bill later paid again, several complained 'charged twice'), 1 returned (debited and returned, 193.11, returned 21 Jun 11:00), 10 failed (never debited).",
+  "missing": ""
+ },
+ "Q268": {
+  "layer": "ontology",
+  "sql": "SELECT COUNT(*),SUM(l.sku_scanned=p.sku),SUM(l.unit_price=p.price_inr) FROM \"pos-lines-may-june\" l JOIN products p ON p.gtin=l.gtin_scanned",
+  "tables": 2,
+  "answer": "Checked 12+ joins. 100% agree (copies): pos-lines gtin/sku/price vs products (35485/35485); till UPI rrn vs PSP amount, ts, status (19118/19118); complaints vs PSP amount (26/26); complaints vs refunds amount, bill, resolved_ts (23/23); notice vs pallets shipment and cases (70/70, 30/30); notice vs goods receipts sku/units (70/70); goods receipt received_ts vs shipment arrived_ts (70/70); pick cases_confirmed vs notice cases (70/70); pick cases_ordered vs store order cases (68/68); daily-sales vs pos-lines units and revenue (304/304); PSP success per day vs next-day settlement credits and gross (28/28); refunds vs settlement refunds_inr (29/29). Disagree (observations): till bill totals from pos-lines vs approved payment (0/13851 equal, lines cover only eleven items; payments have 30077 bills vs 13851 with lines); store-order cases vs notice cases (66/68); pick cases_ordered vs notice cases (68/70); till timeouts have no rrn so cannot join to PSP; shelf audits empty vs book stock positive (3/3 empty while book > 0).",
+  "missing": ""
+ },
+ "Q064": {
+  "layer": "schema",
+  "sql": "SELECT SUM(units) FROM \"write-offs-june\" WHERE reason='expired'",
+  "tables": 1,
+  "answer": "489 units expired (MILK-TONED 291, MILK-FC 198), all other write-offs are damaged.",
+  "missing": ""
+ },
+ "Q127": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM \"goods-receipts-june\" WHERE sku_booked='ATTA-WW-5KG'",
+  "tables": 1,
+  "answer": "11 goods-receipt lines booked for ATTA-WW-5KG.",
+  "missing": ""
+ },
+ "Q291": {
+  "layer": "schema",
+  "sql": "SELECT SUM(units_sold) FROM \"daily-sales-june\" WHERE sku='ATTA-WW-5KG'",
+  "tables": 1,
+  "answer": "567 bags of 5 kg atta sold in June (1-28 June).",
+  "missing": ""
+ },
+ "Q033": {
+  "layer": "schema",
+  "sql": "SELECT MIN(revenue_inr) FROM \"daily-sales-june\" WHERE sku='SUGAR-1KG'",
+  "tables": 1,
+  "answer": "336 rupees on 16 June (7 units).",
+  "missing": ""
+ },
+ "Q070": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM \"stock-counts-june\" WHERE trigger='manager request after complaints'",
+  "tables": 1,
+  "answer": "3 stock count rows (all on 26 Jun 09:00: ATTA-WW-5KG, 1KG, 10KG); one count event.",
+  "missing": ""
+ },
+ "Q021": {
+  "layer": "knowledge",
+  "sql": "SELECT date,ROUND(SUM(revenue_inr)) FROM \"daily-sales-june\" GROUP BY date",
+  "tables": 1,
+  "answer": "June 2026 daily sales for the eleven items: 1,243,937 over 28 days (about 44,426 a day; 31,958 to 60,629).",
+  "missing": "June 2025 (any 2025 data) is not recorded; no comparison possible."
+ },
+ "Q073": {
+  "layer": "knowledge",
+  "sql": "SELECT date,sku,units,reason FROM \"write-offs-june\" WHERE sku='CURD-500G'",
+  "tables": 1,
+  "answer": "Curd has 3 write-offs in June, all 'damaged' (11, 18, 24 June, 1 unit each); no curd expiry write-offs (expired are milk only).",
+  "missing": "Reasons (over-ordering, slow sales, warm fridge) and fridge temperature are not recorded; premise of curd expiry write-offs is false."
+ },
+ "Q118": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(DISTINCT order_id) FROM \"store-orders-june\"",
+  "tables": 1,
+  "answer": "24 distinct order ids (68 lines), created 1-27 June.",
+  "missing": ""
+ },
+ "Q078": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(DISTINCT substr(audit_ts,1,10)) FROM \"shelf-audits-june\" WHERE sku='ATTA-WW-5KG' AND status='empty'",
+  "tables": 1,
+  "answer": "2 audit days (12 June and 26 June); 8 audits for the item, 6 on shelf.",
+  "missing": ""
+ },
+ "Q188": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM (SELECT bill_id FROM \"pos-payments-june\" GROUP BY bill_id HAVING COUNT(*)>=2)",
+  "tables": 1,
+  "answer": "846 bills with two or more payment attempts.",
+  "missing": ""
+ },
+ "Q191": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM \"pos-payments-june\" WHERE till_status='failed'",
+  "tables": 1,
+  "answer": "145 attempts with status failed (plus 48 'failed: no response', separate status).",
+  "missing": ""
+ },
+ "Q048": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM (SELECT bill_id FROM \"pos-lines-may-june\" WHERE sku_scanned IN ('ATTA-WW-5KG','DAL-TOOR-1KG') GROUP BY bill_id HAVING COUNT(DISTINCT sku_scanned)=2)",
+  "tables": 1,
+  "answer": "23 bills (13 in May, 10 in June).",
+  "missing": ""
+ },
+ "Q185": {
+  "layer": "ontology",
+  "sql": "SELECT s.settlement_date,s.upi_credits,s.gross_inr,s.refunds_inr,s.net_inr,(SELECT COUNT(*) FROM \"psp-upi-report-june\" p WHERE p.status='success' AND substr(p.status_ts,1,10)=date(s.settlement_date,'-1 day')) psp_success_prev_day FROM \"upi-settlements-june\" s WHERE s.settlement_date IN ('2026-06-08','2026-06-09')",
+  "tables": 2,
+  "answer": "9 Jun settlement gross 287,842.03 (485 credits) vs 8 Jun 357,236.46 (574 credits): it settles the previous day's (8 Jun, Monday) PSP successes, which were fewer than 7 Jun (485 vs 574, matches to the paisa); net further reduced by refund 224.51 (RF-003319 completed 8 Jun) to 287,617.52.",
+  "missing": "Why fewer UPI payments on 8 June is not recorded."
+ },
+ "Q275": {
+  "layer": "ontology",
+  "sql": "SELECT SUM(d.units_sold*CAST(substr(p.pack,1,instr(p.pack,' ')-1) AS REAL)) FROM \"daily-sales-june\" d JOIN products p ON p.sku=d.sku WHERE d.sku LIKE 'ATTA%'",
+  "tables": 2,
+  "answer": "6,531 kg (5 kg: 567x5=2835; 1 kg: 826; 10 kg: 287x10=2870), pack size from products.pack.",
+  "missing": ""
+ },
+ "Q236": {
+  "layer": "knowledge",
+  "sql": "SELECT ROUND(SUM(d.revenue_inr),2),ROUND(SUM(d.units_sold*p.cost_inr),2) FROM \"daily-sales-june\" d JOIN products p ON p.sku=d.sku",
+  "tables": 2,
+  "answer": "List margin on the eleven items: revenue 1,243,937 minus unit cost 1,107,731.10 = list margin 136,205.90 (single cost per product); approved takings June 17,570,666.87 for all bills.",
+  "missing": "Rent, wages, utilities, shrink and costs of the other items are not recorded; only one cost per product, so profit is not computable."
+ },
+ "Q250": {
+  "layer": "knowledge",
+  "sql": "SELECT bill_id,SUM(line_amount) FROM \"pos-lines-may-june\" GROUP BY bill_id LIMIT 5",
+  "tables": 1,
+  "answer": "Lines hold qty, unit_price and line_amount only.",
+  "missing": "GST rate and tax amount are not recorded anywhere."
+ },
+ "Q198": {
+  "layer": "schema",
+  "sql": "SELECT COUNT(*) FROM \"pos-payments-june\" WHERE till_status='failed: no response' AND rrn IS NULL",
+  "tables": 1,
+  "answer": "48 UPI attempts (all timeouts have NULL rrn).",
+  "missing": ""
+ },
+ "Q265": {
+  "layer": "knowledge",
+  "sql": "SELECT date,ROUND(SUM(revenue_inr)) FROM \"daily-sales-june\" GROUP BY date ORDER BY 2 DESC LIMIT 5",
+  "tables": 1,
+  "answer": "Highest days: 6 Jun 60,629; 7 Jun 57,355; 5 Jun 54,183; 21 Jun 52,133; 28 Jun 51,765 (eleven items); weekend-style pattern, daily mean about 44,426.",
+  "missing": "Festivals, events and causes of spikes are not recorded."
+ },
+ "Q255": {
+  "layer": "knowledge",
+  "sql": "SELECT sku,COUNT(*),SUM(units),SUM(crates) FROM \"fresh-deliveries-june\" WHERE route='R-12' GROUP BY sku",
+  "tables": 1,
+  "answer": "R-12 delivered only white bread in June (28 deliveries, 1,708 units, 152 crates); curd is on route R-07, not R-12.",
+  "missing": "Suppliers are not recorded (no supplier, driver or vendor column); premise (curd on R-12) false."
+ },
+ "Q089": {
+  "layer": "ontology",
+  "sql": "WITH j AS (SELECT g.grn_id,g.line,g.sku_booked,c.count_ts,c.adjustment,ROW_NUMBER() OVER (PARTITION BY g.grn_id,g.line ORDER BY c.count_ts) rn FROM \"goods-receipts-june\" g JOIN \"stock-counts-june\" c ON c.sku=g.sku_booked AND c.count_ts>g.received_ts AND julianday(c.count_ts)-julianday(g.received_ts)<=7) SELECT * FROM j WHERE rn=1 AND adjustment<0",
+  "tables": 2,
+  "answer": "Using next count within 7 days with counted below book (adjustment<0): of 70 receipt lines 20 have a count within 7 days; 15 fell short: GRN-260620 L1,L2; 260622 L1,L3,L4; 260623 L1,L3; 260624 L1; 260625 L1,L2; 260626 L3; 260627 L1,L3; 260628 L1,L2 (counts are per product, not per receipt).",
+  "missing": ""
+ },
+ "Q251": {
+  "layer": "knowledge",
+  "sql": "SELECT substr(ts,12,2) h,COUNT(DISTINCT bill_id) FROM \"pos-payments-june\" WHERE till_status='approved' GROUP BY 1",
+  "tables": 1,
+  "answer": "Bills per hour in June peak at 18:00 (2,834) and trough at 14:00 (1,362) over 28 days.",
+  "missing": "Staffing, rosters, productivity and service targets are not recorded."
+ },
+ "Q145": {
+  "layer": "ontology",
+  "sql": "WITH s AS (SELECT s.shipment_id,(s.arrived_ts BETWEEN s.slot_start AND s.slot_end) ot,(SELECT MIN(cases_confirmed=cases_ordered) FROM \"dc-pick-confirmations-june\" p WHERE p.shipment_id=s.shipment_id) inf FROM \"shipments-june\" s) SELECT COUNT(*),SUM(ot),SUM(inf),SUM(ot AND inf) FROM s",
+  "tables": 2,
+  "answer": "Per-delivery OTIF 22/25 = 88% (on time 23/25, in full 23/25: two short picks); per pick line 63/70 = 90%. Answer: 88% (per delivery).",
+  "missing": ""
+ },
+ "Q175": {
+  "layer": "knowledge",
+  "sql": "SELECT substr(ts,1,7),ROUND(100.0*SUM(tender='UPI')/COUNT(*),2),COUNT(*) FROM \"pos-payments-june\" WHERE till_status='approved' GROUP BY 1",
+  "tables": 1,
+  "answer": "UPI share of approved payments June 2026: 61.12% (18,384 of 30,077).",
+  "missing": "Payments exist only for June 2026; no other months, so no trend over 2026."
+ },
+ "Q046": {
+  "layer": "none",
+  "sql": "",
+  "tables": 0,
+  "answer": "No 2023 data; records cover May-June 2026.",
+  "missing": "June 2023 is outside the records."
+ },
+ "Q168": {
+  "layer": "knowledge",
+  "sql": "SELECT status,COUNT(*) FROM \"psp-upi-report-june\" GROUP BY status",
+  "tables": 1,
+  "answer": "PSP report statuses June: success, failed, returned (see sql); returned debits are recorded only on the provider side.",
+  "missing": "Customers' bank statements are not recorded."
+ },
+ "Q042": {
+  "layer": "knowledge",
+  "sql": "SELECT date,units_sold FROM \"daily-sales-june\" WHERE sku='ATTA-WW-5KG' ORDER BY date",
+  "tables": 1,
+  "answer": "Sales of 5 kg atta 1-28 June: 567 bags, 20.25 a day on average (range 0-44).",
+  "missing": "Demand is not recorded (lost sales on empty shelf are unrecorded); sales are only a stand-in."
+ },
+ "Q155": {
+  "layer": "knowledge",
+  "sql": "SELECT pl.sscc,pl.cases,pl.notice_kg,pl.weight_check,SUM(n.cases*p.case_kg) exp FROM \"pallets-june\" pl JOIN \"shipping-notice-lines-june\" n ON n.sscc=pl.sscc JOIN products p ON p.sku=n.sku WHERE pl.shipment_id='SHP-260622' GROUP BY pl.sscc",
+  "tables": 3,
+  "answer": "SHP-260622 has 2 pallets: 723.7 kg and 73.5 kg on notice, both 'not weighed'; notice_kg exceeds case weights by exactly 22 kg on every pallet. No 160 kg deviation.",
+  "missing": "Actual pallet weights are not recorded (weight_check 'not weighed' for all 30 pallets), so underweight cannot be shown; premise of 160 kg is false."
+ }
+}

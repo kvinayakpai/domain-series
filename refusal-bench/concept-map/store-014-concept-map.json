@@ -1,0 +1,518 @@
+{
+ "concepts": {
+  "product": {
+   "meaning": "A product sold in the store",
+   "tables": [
+    {
+     "table": "products",
+     "columns": "sku, gtin, name, pack, flow, price_inr, cost_inr"
+    }
+   ],
+   "basis": "observes",
+   "rules": [],
+   "metrics": [
+    "list_margin"
+   ]
+  },
+  "item": {
+   "meaning": "The pack, known by the code on the pack (GTIN)",
+   "tables": [
+    {
+     "table": "products",
+     "columns": "gtin"
+    },
+    {
+     "table": "pos_lines",
+     "columns": "gtin_scanned"
+    },
+    {
+     "table": "shipping_notice_lines",
+     "columns": "gtin"
+    }
+   ],
+   "basis": "observes (till scan); copy (notice)",
+   "rules": [
+    7
+   ],
+   "metrics": []
+  },
+  "store order": {
+   "meaning": "A product asked of the warehouse",
+   "tables": [
+    {
+     "table": "store_orders",
+     "columns": "order_id, sku, cases, units, created_ts"
+    }
+   ],
+   "basis": "observes",
+   "rules": [],
+   "metrics": [
+    "cases_ordered",
+    "store_orders_count",
+    "fill_rate",
+    "lead_time"
+   ]
+  },
+  "pick": {
+   "meaning": "A product line picked for an order",
+   "tables": [
+    {
+     "table": "pick_confirmations",
+     "columns": "order_id, shipment_id, line, sku, slot, cases_ordered, cases_confirmed"
+    }
+   ],
+   "basis": "observes the slot only (a scan of the slot label)",
+   "rules": [
+    7
+   ],
+   "metrics": [
+    "pick_accuracy",
+    "otif_delivery",
+    "otif_line"
+   ]
+  },
+  "case": {
+   "meaning": "Cases of an item on a pallet, as notified",
+   "tables": [
+    {
+     "table": "shipping_notice_lines",
+     "columns": "shipment_id, sscc, line, order_id, sku, cases, units"
+    }
+   ],
+   "basis": "copy of the picks",
+   "rules": [
+    7,
+    12
+   ],
+   "metrics": [
+    "fill_rate",
+    "shipped_kg"
+   ]
+  },
+  "pallet": {
+   "meaning": "A labelled pallet",
+   "tables": [
+    {
+     "table": "pallets",
+     "columns": "sscc, shipment_id, cases, notice_kg, weight_check"
+    }
+   ],
+   "basis": "copy of the notice; never weighed",
+   "rules": [
+    12
+   ],
+   "metrics": [
+    "pallets_per_shipment",
+    "shipped_kg"
+   ]
+  },
+  "shipment": {
+   "meaning": "A truck from the warehouse",
+   "tables": [
+    {
+     "table": "shipments",
+     "columns": "shipment_id, vehicle, dispatched_ts, slot_start, slot_end, arrived_ts, pallets"
+    }
+   ],
+   "basis": "observes",
+   "rules": [
+    8
+   ],
+   "metrics": [
+    "on_time",
+    "otif_delivery",
+    "otif_line",
+    "transit_time",
+    "pallets_per_shipment"
+   ]
+  },
+  "receiving": {
+   "meaning": "A pallet line received at the back door",
+   "tables": [
+    {
+     "table": "goods_receipts",
+     "columns": "grn_id, shipment_id, sscc, line, asn_sku, sku_booked, units_booked, received_ts"
+    }
+   ],
+   "basis": "copy of the notice (booked by label scan)",
+   "rules": [
+    8,
+    12
+   ],
+   "metrics": [
+    "receipt_accuracy",
+    "lead_time"
+   ]
+  },
+  "stock": {
+   "meaning": "What is on hand: believed (books) and seen (audits, counts)",
+   "tables": [
+    {
+     "table": "inventory_book",
+     "columns": "date, sku, book_on_hand_close"
+    },
+    {
+     "table": "shelf_audits",
+     "columns": "audit_ts, sku, status"
+    },
+    {
+     "table": "stock_counts",
+     "columns": "count_ts, sku, book_before, counted, adjustment"
+    }
+   ],
+   "basis": "books = belief (copy); audits and counts observe",
+   "rules": [
+    1,
+    2
+   ],
+   "metrics": [
+    "osa",
+    "osa_by_sku",
+    "book_stock_close",
+    "days_cover",
+    "count_accuracy",
+    "count_variance_pct"
+   ]
+  },
+  "stock change": {
+   "meaning": "A correction or movement of stock, with a reason",
+   "tables": [
+    {
+     "table": "stock_counts",
+     "columns": "adjustment, trigger"
+    },
+    {
+     "table": "dc_stock_adjustments",
+     "columns": "sku, slot, units, cases, value_at_cost_inr, reason"
+    },
+    {
+     "table": "write_offs",
+     "columns": "date, sku, units, reason"
+    },
+    {
+     "table": "fresh_deliveries",
+     "columns": "delivery_ts, sku, units, crates, use_by"
+    }
+   ],
+   "basis": "observes",
+   "rules": [
+    5,
+    6
+   ],
+   "metrics": [
+    "count_adjust_units",
+    "dc_adjust",
+    "write_off_units",
+    "write_off_by_reason",
+    "write_off_rate",
+    "fresh_units",
+    "fresh_life"
+   ]
+  },
+  "forecast": {
+   "meaning": "A prediction of demand per product per day",
+   "tables": [
+    {
+     "table": "forecasts",
+     "columns": "date, sku, forecast_units_per_day, reorder_point, order_up_to, ordered_units"
+    }
+   ],
+   "basis": "copy (28-day mean of recorded sales)",
+   "rules": [
+    4
+   ],
+   "metrics": [
+    "forecast_wmape",
+    "forecast_bias",
+    "ordered_units",
+    "book_vs_prev_close"
+   ]
+  },
+  "demand": {
+   "meaning": "What shoppers wanted, met or not",
+   "tables": [],
+   "basis": "NOT RECORDED",
+   "rules": [
+    3,
+    4
+   ],
+   "metrics": []
+  },
+  "sale": {
+   "meaning": "An item sold",
+   "tables": [
+    {
+     "table": "daily_sales",
+     "columns": "date, sku, units_sold, revenue_inr"
+    },
+    {
+     "table": "pos_lines",
+     "columns": "bill_id, line, sku_scanned, qty, unit_price, line_amount"
+    }
+   ],
+   "basis": "daily_sales is a copy of till lines; till lines observe (eleven followed items only)",
+   "rules": [
+    3
+   ],
+   "metrics": [
+    "units_sold",
+    "revenue",
+    "realised_price"
+   ]
+  },
+  "lost sale": {
+   "meaning": "Demand that found an empty shelf",
+   "tables": [],
+   "basis": "NOT RECORDED",
+   "rules": [
+    3
+   ],
+   "metrics": []
+  },
+  "bill": {
+   "meaning": "One checkout",
+   "tables": [
+    {
+     "table": "pos_payments",
+     "columns": "bill_id"
+    },
+    {
+     "table": "pos_lines",
+     "columns": "bill_id"
+    }
+   ],
+   "basis": "observes (counted from approved payments)",
+   "rules": [
+    10
+   ],
+   "metrics": [
+    "bills",
+    "takings",
+    "avg_bill",
+    "complaint_rate"
+   ]
+  },
+  "payment": {
+   "meaning": "One try to pay a bill by one tender",
+   "tables": [
+    {
+     "table": "pos_payments",
+     "columns": "bill_id, attempt, tender, till_status, amount_inr, rrn"
+    }
+   ],
+   "basis": "observes the till's answer; a timeout is 'not known yet'",
+   "rules": [
+    9,
+    10
+   ],
+   "metrics": [
+    "tender_mix",
+    "second_payment_bills",
+    "retry_attempts",
+    "retry_gap_seconds",
+    "upi_attempts",
+    "upi_success_till",
+    "upi_tech_fail",
+    "upi_decline",
+    "upi_timeout"
+   ]
+  },
+  "debit": {
+   "meaning": "Money taken from the customer's account, as the provider saw it",
+   "tables": [
+    {
+     "table": "psp_upi_report",
+     "columns": "rrn, initiated_ts, amount_inr, status, status_ts"
+    }
+   ],
+   "basis": "observes (the final word on whether the customer was debited)",
+   "rules": [
+    9,
+    10
+   ],
+   "metrics": [
+    "upi_success_provider",
+    "extra_debits"
+   ]
+  },
+  "settlement": {
+   "meaning": "A day's UPI money credited to the store",
+   "tables": [
+    {
+     "table": "upi_settlements",
+     "columns": "settlement_date, upi_credits, gross_inr, refunds_inr, mdr_inr, net_inr"
+    }
+   ],
+   "basis": "copy (arithmetic on the provider's day)",
+   "rules": [
+    12
+   ],
+   "metrics": [
+    "settlement_totals",
+    "mdr_rate",
+    "settle_check"
+   ]
+  },
+  "complaint": {
+   "meaning": "A customer complaint about a debit",
+   "tables": [
+    {
+     "table": "customer_complaints",
+     "columns": "complaint_ts, kind, amount_inr, bill_id, rrn, resolved_ts, resolution"
+    }
+   ],
+   "basis": "observes",
+   "rules": [
+    11
+   ],
+   "metrics": [
+    "complaints",
+    "complaint_rate",
+    "refund_wait_complaint"
+   ]
+  },
+  "refund": {
+   "meaning": "Money returned for a debit",
+   "tables": [
+    {
+     "table": "upi_refunds",
+     "columns": "refund_id, rrn, bill_id, amount_inr, requested_ts, completed_ts"
+    }
+   ],
+   "basis": "observes",
+   "rules": [
+    11
+   ],
+   "metrics": [
+    "refunds",
+    "refund_cover",
+    "refund_wait_debit",
+    "refund_wait_complaint"
+   ]
+  }
+ },
+ "links": [
+  {
+   "link": "comesInPack",
+   "between": "product -> item",
+   "records": "products.sku = ..., products.gtin",
+   "kind": "join"
+  },
+  {
+   "link": "pickedAs",
+   "between": "order -> pick",
+   "records": "store_orders(order_id, sku) = pick_confirmations(order_id, sku)",
+   "kind": "join"
+  },
+  {
+   "link": "takesCase",
+   "between": "pick -> case",
+   "records": "pick_confirmations(shipment_id, line) = shipping_notice_lines(shipment_id, line)",
+   "kind": "join"
+  },
+  {
+   "link": "loadedOn",
+   "between": "case -> pallet",
+   "records": "shipping_notice_lines.sscc = pallets.sscc",
+   "kind": "join"
+  },
+  {
+   "link": "carriedBy",
+   "between": "pallet -> shipment",
+   "records": "pallets.shipment_id = shipments.shipment_id",
+   "kind": "join"
+  },
+  {
+   "link": "endsIn",
+   "between": "shipment -> receiving",
+   "records": "shipments.shipment_id = goods_receipts.shipment_id",
+   "kind": "join"
+  },
+  {
+   "link": "addsTo",
+   "between": "receiving -> stock",
+   "records": "no key: inventory_book = yesterday + receipts + fresh deliveries - sales - write-offs + counts (a ledger, 297 of 297 days agree)",
+   "kind": "ledger"
+  },
+  {
+   "link": "changes",
+   "between": "stock change -> stock",
+   "records": "by product and day: stock_counts, write_offs, dc_stock_adjustments against inventory_book (sku, date)",
+   "kind": "by day"
+  },
+  {
+   "link": "predicts",
+   "between": "forecast -> demand",
+   "records": "demand is not recorded",
+   "kind": "not recorded"
+  },
+  {
+   "link": "soldAs",
+   "between": "stock -> sale",
+   "records": "by product and day: inventory_book (sku, date) with daily_sales (sku, date)",
+   "kind": "by day"
+  },
+  {
+   "link": "metAs",
+   "between": "demand -> sale",
+   "records": "demand is not recorded",
+   "kind": "not recorded"
+  },
+  {
+   "link": "unmetAs",
+   "between": "demand -> lost sale",
+   "records": "neither is recorded",
+   "kind": "not recorded"
+  },
+  {
+   "link": "lineOn",
+   "between": "sale -> bill",
+   "records": "pos_lines.bill_id = pos_payments.bill_id (partial: lines hold only the followed items)",
+   "kind": "join"
+  },
+  {
+   "link": "paidBy",
+   "between": "bill -> payment",
+   "records": "pos_payments.bill_id (one approved payment per June bill)",
+   "kind": "join"
+  },
+  {
+   "link": "mayEndIn",
+   "between": "payment -> debit",
+   "records": "pos_payments.rrn = psp_upi_report.rrn (a timeout has no rrn)",
+   "kind": "join"
+  },
+  {
+   "link": "creditedIn",
+   "between": "debit -> settlement",
+   "records": "by day: the day after psp_upi_report.status_ts = upi_settlements.settlement_date",
+   "kind": "by day"
+  },
+  {
+   "link": "returnedBy",
+   "between": "debit -> refund",
+   "records": "psp_upi_report.rrn = upi_refunds.rrn",
+   "kind": "join"
+  },
+  {
+   "link": "asksFor",
+   "between": "complaint -> refund",
+   "records": "customer_complaints.rrn = upi_refunds.rrn",
+   "kind": "join"
+  }
+ ],
+ "rules": {
+  "1": "Available means on the shelf; book stock is a belief",
+  "2": "Silence is a question",
+  "3": "Demand is not sales; lost sales are not recorded",
+  "4": "Score a forecast against demand, not sales",
+  "5": "Every stock correction has a reason; mirror corrections are one event",
+  "6": "Fresh stock expires: count waste and the empty shelf together",
+  "7": "An item is the pack, matched on its code",
+  "8": "A delivery is on time, in full and right, checked at the door",
+  "9": "A payment has three witnesses; a timeout is not known yet",
+  "10": "One bill, one payment; a debit with no approved payment is a charge twice",
+  "11": "A refund answers a debit; the clock starts at the debit",
+  "12": "Every record observes the world or copies another record"
+ }
+}

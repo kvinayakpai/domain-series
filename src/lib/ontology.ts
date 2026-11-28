@@ -11,10 +11,10 @@
 
 export const ON_SEASON = { number: 2, name: 'Ontology is all about domain knowledge', short: 'Ontology' } as const;
 
-export type OnPartId = 'on-start' | 'on-detour' | 'on-retail' | 'on-logistics' | 'on-payments' | 'on-together';
+export type OnPartId = 'on-start' | 'on-detour' | 'on-retail' | 'on-logistics' | 'on-payments' | 'on-together' | 'on-honest';
 
 export interface OnPost {
-  /** The post's number in the season, 1 to 19. */
+  /** The post's number in the season, 1 to 20. */
   n: number;
   slug: string;
   title: string;
@@ -47,6 +47,7 @@ export const ON_POSTS: OnPost[] = [
   { n: 17, slug: 'the-auto-ontology-experiment-in-full', title: 'The knowledge-layer experiment, in full', part: 'on-together', note: 'For practitioners: every run, the knowledge layer as it went in, fourteen models read answer by answer, and the tools compared.' },
   { n: 18, slug: 'ontology-tools-in-the-market', title: 'How to choose the right AI model and tool?', part: 'on-together', note: 'Fourteen models, the same four questions: what to test before you trust a model, and what to ask of the tools.' },
   { n: 19, slug: 'start-a-domain-ontology', title: 'The last step is yours: write down how the business works', part: 'on-together', note: 'Know your KPIs, let a machine draft, choose a strong enough model – then the step only people can do, and where to begin on Monday.', rules: [12] },
+  { n: 20, slug: 'same-question-same-answer', title: 'Same question, same answer, every time', part: 'on-honest', note: 'Four layers, a model that only proposes a plan, code that checks and answers, and a plan cache that freezes each accepted plan.' },
 ];
 
 export const ON_POST_COUNT = ON_POSTS.length;

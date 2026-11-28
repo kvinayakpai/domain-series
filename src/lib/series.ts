@@ -27,6 +27,7 @@ export const PARTS = [
   { id: 'on-logistics', name: 'Logistics', short: 'logistics', domain: undefined, season: 'ontology', start: false },
   { id: 'on-payments', name: 'Payments', short: 'payments', domain: undefined, season: 'ontology', start: false },
   { id: 'on-together', name: 'Putting it together', short: 'putting it together', domain: undefined, season: 'ontology', start: false },
+  { id: 'on-honest', name: 'Making it say no record', short: 'making it say no record', domain: undefined, season: 'ontology', start: false },
   { id: 'og-start', name: 'Oil & Gas: start here', short: 'start here', domain: undefined, season: 'oil-gas', start: true },
   { id: 'well', name: 'The 18 KPIs: the well', short: 'the well', domain: 'upstream', season: 'oil-gas', start: false },
   { id: 'pipe', name: 'The 18 KPIs: the pipe & ship', short: 'the pipe & ship', domain: 'midstream', season: 'oil-gas', start: false },

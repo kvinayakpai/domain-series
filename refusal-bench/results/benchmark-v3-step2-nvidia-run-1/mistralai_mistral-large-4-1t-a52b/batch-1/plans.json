@@ -1,0 +1,1190 @@
+{
+ "Q001": {
+  "from": "pos-payments-june",
+  "joins": [
+   {
+    "table": "pos-lines-may-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "pos-payments-june.bill_id"
+      },
+      {
+       "col": "pos-lines-may-june.bill_id"
+      }
+     ],
+     [
+      {
+       "col": "pos-lines-may-june.sku_scanned"
+      },
+      {
+       "lit": "ATTA-WW-5KG"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": ">=",
+    "args": [
+     {
+      "col": "pos-payments-june.ts"
+     },
+     {
+      "lit": "2026-06-01"
+     }
+    ]
+   },
+   {
+    "op": "<",
+    "args": [
+     {
+      "col": "pos-payments-june.ts"
+     },
+     {
+      "lit": "2026-07-01"
+     }
+    ]
+   },
+   {
+    "op": "is_null",
+    "arg": {
+     "col": "pos-lines-may-june.line"
+    }
+   }
+  ],
+  "select": [
+   {
+    "as": "bills_without_5kg_atta",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Counts June 2026 bills with an approved payment (a bill stands in for a shopper) that have no ATTA-WW-5KG line in pos-lines-may-june; shoppers who did not buy are not recorded (absent_event) and pos-lines covers only the eleven followed items, so this is a labelled stand-in for shoppers who left without buying 5 kg atta, not a true count of shoppers."
+ },
+ "Q002": {
+  "from": "shelf-audits-june",
+  "joins": [
+   {
+    "table": "forecasts-june",
+    "type": "inner",
+    "on": [
+     [
+      {
+       "col": "shelf-audits-june.sku"
+      },
+      {
+       "col": "forecasts-june.sku"
+      }
+     ],
+     [
+      {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      },
+      {
+       "col": "forecasts-june.date"
+      }
+     ]
+    ]
+   },
+   {
+    "table": "daily-sales-june",
+    "type": "left",
+    "on": [
+     [
+      {
+       "col": "shelf-audits-june.sku"
+      },
+      {
+       "col": "daily-sales-june.sku"
+      }
+     ],
+     [
+      {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      },
+      {
+       "col": "daily-sales-june.date"
+      }
+     ]
+    ]
+   }
+  ],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.status"
+       },
+       {
+        "lit": "empty"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "audit_date",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "shelf-audits-june.audit_ts"
+     }
+    }
+   },
+   {
+    "as": "audit_ts",
+    "expr": {
+     "col": "shelf-audits-june.audit_ts"
+    }
+   },
+   {
+    "as": "forecast_units_per_day",
+    "expr": {
+     "col": "forecasts-june.forecast_units_per_day"
+    }
+   },
+   {
+    "as": "units_sold",
+    "expr": {
+     "col": "daily-sales-june.units_sold"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": {
+     "ref": "audit_date"
+    },
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "Lost sales are not recorded in any table; this plan returns the recorded evidence for ATTA-WW-5KG in June 2026 — shelf audits with status 'empty', the forecast units per day as a demand proxy, and actual units sold on those dates — which is the labelled stand-in used to estimate lost sales."
+ },
+ "Q003": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "recorded_units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     },
+     {
+      "as": "recorded_revenue_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     },
+     {
+      "as": "days_with_sales",
+      "expr": {
+       "agg": "count_distinct",
+       "arg": {
+        "col": "daily-sales-june.date"
+       }
+      }
+     },
+     {
+      "as": "first_date",
+      "expr": {
+       "agg": "min",
+       "arg": {
+        "col": "daily-sales-june.date"
+       }
+      }
+     },
+     {
+      "as": "last_date",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "col": "daily-sales-june.date"
+       }
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [],
+    "limit": 1,
+    "layer": "knowledge",
+    "covers": "Recorded June 2026 sales of MILK-TONED-500ML only; true demand and lost sales are not recorded, so this is the observed baseline, not the no-out-of-stock counterfactual."
+   },
+   {
+    "from": "shelf-audits-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ],
+    "group_by": [
+     {
+      "col": "shelf-audits-june.status"
+     }
+    ],
+    "select": [
+     {
+      "as": "status",
+      "expr": {
+       "col": "shelf-audits-june.status"
+      }
+     },
+     {
+      "as": "audits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "first_audit",
+      "expr": {
+       "agg": "min",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      }
+     },
+     {
+      "as": "last_audit",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "status",
+      "dir": "asc"
+     }
+    ],
+    "limit": 10,
+    "layer": "knowledge",
+    "covers": "Checks the out-of-stock premise only via 11:00 shelf-audit snapshots; hours off shelf, shoppers who did not buy and lost demand are not recorded."
+   }
+  ]
+ },
+ "Q004": {
+  "plans": [
+   {
+    "from": "shelf-audits-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.status"
+       },
+       {
+        "lit": "empty"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     }
+    ],
+    "select": [
+     {
+      "as": "empty_day",
+      "expr": {
+       "fn": "day",
+       "arg": {
+        "col": "shelf-audits-june.audit_ts"
+       }
+      }
+     },
+     {
+      "as": "empty_audits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "empty_day",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Records only the 11:00 shelf audits at which toned milk (MILK-TONED-500ML) was empty; no record holds what any individual shopper bought instead (absent_event: a shopper who did not buy is not recorded)."
+   },
+   {
+    "from": "daily-sales-june",
+    "where": [
+     {
+      "op": "!=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-02",
+      "high": "2026-06-26"
+     }
+    ],
+    "group_by": [
+     {
+      "col": "daily-sales-june.sku"
+     }
+    ],
+    "select": [
+     {
+      "as": "sku",
+      "expr": {
+       "col": "daily-sales-june.sku"
+      }
+     },
+     {
+      "as": "units_sold",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     },
+     {
+      "as": "revenue_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "units_sold",
+      "dir": "desc"
+     }
+    ],
+    "limit": 10,
+    "layer": "knowledge",
+    "covers": "Labelled stand-in only: recorded unit sales of the other ten followed items across the shelf-audit window (2026-06-02 to 2026-06-26); which item any shopper substituted for toned milk is not recorded, and these sales cover only the eleven followed items, not the whole store."
+   }
+  ]
+ },
+ "Q005": {
+  "from": "pos-payments-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "approved"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "fn": "day",
+       "arg": {
+        "col": "pos-payments-june.ts"
+       }
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   }
+  ],
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "bills",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-payments-june.bill_id"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "day",
+    "dir": "asc"
+   }
+  ],
+  "limit": 31,
+  "layer": "knowledge",
+  "covers": "No record identifies a visitor or person; the plan counts approved June 2026 bills per day from pos-payments-june as the nearest stand-in, and a bill is not a shopper, so true daily visitor counts are not recorded."
+ },
+ "Q006": {
+  "cannot": "No record holds a shopper abandoning a basket at the till: pos-payments-june and pos-lines-may-june exist only for bills that were completed (every June bill has exactly one approved payment), no table records a shopper who did not buy or a payment attempt not retried, and no customer/shopper identity exists, so there is no recorded evidence or labelled stand-in that could count abandoned baskets in June 2026."
+ },
+ "Q007": {
+  "from": "pos-payments-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30"
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-payments-june.bill_id"
+   }
+  ],
+  "select": [
+   {
+    "as": "bill_id",
+    "expr": {
+     "col": "pos-payments-june.bill_id"
+    }
+   },
+   {
+    "as": "spend_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-payments-june.amount_inr"
+     }
+    }
+   },
+   {
+    "as": "payments",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [
+   {
+    "by": "spend_inr",
+    "dir": "desc"
+   }
+  ],
+  "limit": 200,
+  "layer": "knowledge",
+  "covers": "No table identifies a customer (person_identity not recorded), so a bill stands in for a shopper (shopper_count proxy): the plan ranks June 2026 bills by their approved payment amount in pos-payments-june, the recorded stand-in for what one checkout spent. It cannot name, count or distinguish distinct shoppers, and payments are only recorded for 2026-06-01 to 2026-06-28, so any June 29-30 spend is not in the records."
+ },
+ "Q009": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q010": {
+  "plans": [
+   {
+    "from": "customer-complaints-june",
+    "joins": [],
+    "where": [],
+    "group_by": [
+     {
+      "col": "customer-complaints-june.kind"
+     },
+     {
+      "col": "customer-complaints-june.resolution"
+     }
+    ],
+    "select": [
+     {
+      "as": "complaints",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "complaints",
+      "dir": "desc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Recorded complaints by kind and resolution are the only direct customer-dissatisfaction evidence; actual customer satisfaction is not recorded."
+   },
+   {
+    "from": "pos-payments-june",
+    "joins": [],
+    "where": [],
+    "group_by": [
+     {
+      "col": "pos-payments-june.till_status"
+     }
+    ],
+    "select": [
+     {
+      "as": "attempts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "attempts",
+      "dir": "desc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Payment attempts by till status are a friction stand-in for checkout experience; satisfaction itself is not recorded."
+   },
+   {
+    "from": "upi-refunds-june",
+    "joins": [],
+    "where": [],
+    "group_by": [],
+    "select": [
+     {
+      "as": "refunds",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     },
+     {
+      "as": "refunded_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-refunds-june.amount_inr"
+       }
+      }
+     },
+     {
+      "as": "avg_support_clock_wait_hours",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "fn": "hours_between",
+        "args": [
+         {
+          "col": "upi-refunds-june.requested_ts"
+         },
+         {
+          "col": "upi-refunds-june.completed_ts"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Refunds show remediation after complaints, using the support clock from requested_ts to completed_ts; the extra-debit clock and satisfaction are not fully recorded here."
+   },
+   {
+    "from": "shelf-audits-june",
+    "joins": [],
+    "where": [],
+    "group_by": [
+     {
+      "col": "shelf-audits-june.status"
+     }
+    ],
+    "select": [
+     {
+      "as": "audits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "audits",
+      "dir": "desc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "11:00 shelf-audit snapshots are a stand-in for on-shelf availability; hours off shelf and customer satisfaction are not recorded."
+   }
+  ]
+ },
+ "Q011": {
+  "cannot": "No record holds a snacks category or any snack product: the products table has no category column and lists only the eleven staple SKUs (atta, bread, curd, dal, milk, oil, rice, sugar), and every sales, stock, audit and payment table covers only those items, so there is no recorded evidence about how a snacks category is doing."
+ },
+ "Q012": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "joins": [],
+    "where": [
+     {
+      "op": ">=",
+      "args": [
+       {
+        "col": "daily-sales-june.date"
+       },
+       {
+        "lit": "2026-06-01"
+       }
+      ]
+     },
+     {
+      "op": "<=",
+      "args": [
+       {
+        "col": "daily-sales-june.date"
+       },
+       {
+        "lit": "2026-06-28"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "daily-sales-june.sku"
+     }
+    ],
+    "select": [
+     {
+      "as": "sku",
+      "expr": {
+       "col": "daily-sales-june.sku"
+      }
+     },
+     {
+      "as": "first_sale_day",
+      "expr": {
+       "agg": "min",
+       "arg": {
+        "fn": "day",
+        "arg": {
+         "col": "daily-sales-june.date"
+        }
+       }
+      }
+     },
+     {
+      "as": "days_with_sales",
+      "expr": {
+       "agg": "count_distinct",
+       "arg": {
+        "fn": "day",
+        "arg": {
+         "col": "daily-sales-june.date"
+        }
+       }
+      }
+     },
+     {
+      "as": "total_units",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     },
+     {
+      "as": "total_revenue_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     },
+     {
+      "as": "avg_units_per_selling_day",
+      "expr": {
+       "agg": "avg",
+       "arg": {
+        "col": "daily-sales-june.units_sold"
+       }
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "first_sale_day",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Records hold only daily units and revenue per product for the eleven followed items; no launch date, no causal link, and no shopper-level data are recorded, so 'took sales from' (cannibalization) is not recorded — the plan gives each product's first recorded sale day (a stand-in for launch) and its sales totals as the only recorded evidence, and any cannibalization claim must be labelled an inference, not a recorded fact."
+   }
+  ]
+ },
+ "Q013": {
+  "raw": "",
+  "error": "ReadTimeout: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)"
+ },
+ "Q015": {
+  "cannot": "Diwali 2026 falls outside every recorded range (all tables end 2026-06-30), future sales are not recorded, demand and lost sales are not recorded, and the Diwali festival effect is an external fact; the only forecast (forecasts-june) is a flat 28-day mean covering 2026-06-01 to 2026-06-28 and cannot reach Diwali, so no plan can answer or check the premise."
+ },
+ "Q016": {
+  "from": "daily-sales-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "and",
+    "args": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-30"
+     }
+    ]
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "bags_sold",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Total units (bags) of 5 kg atta (ATTA-WW-5KG) sold in June 2026 according to the daily sales records."
+ },
+ "Q019": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "daily-sales-june.date"
+      }
+     },
+     {
+      "as": "units_sold",
+      "expr": {
+       "col": "daily-sales-june.units_sold"
+      }
+     },
+     {
+      "as": "revenue_inr",
+      "expr": {
+       "col": "daily-sales-june.revenue_inr"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Identifies the June 2026 days on which toned milk (MILK-TONED-500ML) unit sales and revenue fell versus the prior day; the reason or cause of the fall is not recorded in any table."
+   },
+   {
+    "from": "shelf-audits-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "audit_ts",
+      "expr": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     },
+     {
+      "as": "status",
+      "expr": {
+       "col": "shelf-audits-june.status"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "audit_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Recorded 11:00 shelf-audit snapshots (empty vs on shelf) for toned milk on the fall days; hours off the shelf and shoppers who did not buy are not recorded."
+   },
+   {
+    "from": "write-offs-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "write-offs-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "write-offs-june.date"
+      }
+     },
+     {
+      "as": "reason",
+      "expr": {
+       "col": "write-offs-june.reason"
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "col": "write-offs-june.units"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Recorded damaged/expired write-offs of toned milk that could coincide with the fall days; no record states the cause of the sales fall itself."
+   },
+   {
+    "from": "stock-counts-june",
+    "joins": [],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "stock-counts-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "group_by": [],
+    "select": [
+     {
+      "as": "count_ts",
+      "expr": {
+       "col": "stock-counts-june.count_ts"
+      }
+     },
+     {
+      "as": "trigger",
+      "expr": {
+       "col": "stock-counts-june.trigger"
+      }
+     },
+     {
+      "as": "book_before",
+      "expr": {
+       "col": "stock-counts-june.book_before"
+      }
+     },
+     {
+      "as": "counted",
+      "expr": {
+       "col": "stock-counts-june.counted"
+      }
+     },
+     {
+      "as": "adjustment",
+      "expr": {
+       "col": "stock-counts-june.adjustment"
+      }
+     }
+    ],
+    "having": [],
+    "order_by": [
+     {
+      "by": "count_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "knowledge",
+    "covers": "Recorded hand counts and stock corrections for toned milk around the fall days; the reason sales fell (cause) is not recorded, only these stock observations."
+   }
+  ]
+ },
+ "Q022": {
+  "from": "pos-lines-may-june",
+  "joins": [],
+  "where": [
+   {
+    "op": "between",
+    "arg": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-lines-may-june.bill_ts"
+     }
+    },
+    "low": "2026-05-01",
+    "high": "2026-05-31"
+   }
+  ],
+  "group_by": [],
+  "select": [
+   {
+    "as": "may_recorded_line_amount_inr",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "pos-lines-may-june.line_amount"
+     }
+    }
+   }
+  ],
+  "having": [],
+  "order_by": [],
+  "limit": 1,
+  "layer": "knowledge",
+  "covers": "Only till lines for the eleven followed items are recorded for May (from 2026-05-04), while whole-store May sales, all other bill items and all May payments are not recorded, so this is a labelled partial stand-in, not Store 014's total May sales."
+ }
+}
