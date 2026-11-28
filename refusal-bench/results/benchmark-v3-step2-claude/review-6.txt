@@ -1,0 +1,306 @@
+=== Q108 (layer assigned: schema)
+QUESTION: Sum store.inventory_book.book_on_hand_close across all days in June for ATTA-WW-5KG to get total monthly stock.
+-- Answer A:
+   covers: Daily closing book stock for ATTA-WW-5KG; stock levels are not additive, so they are listed per day and never summed.
+   plan: From book-stock row records; keep rows where inventory book.sku = 'ATTA-WW-5KG'; report date = inventory book.date, book_on_hand_close = inventory book.book_on_hand_close; sorted by date asc.
+   result (28 rows): [["2026-06-01", 58.0], ["2026-06-02", 22.0], ["2026-06-03", 64.0], ["2026-06-04", 36.0], ["2026-06-05", 52.0], ["2026-06-06", 27.0]]
+-- Answer B:
+   covers: Closing book stock is a level and not additive, so it cannot be summed into a monthly total; average, min and max over June days are given instead
+   plan: From book-stock row records; keep rows where inventory book.sku = 'ATTA-WW-5KG' and day(inventory book.date) between 2026-06-01 and 2026-06-28; report days = count of *, avg_close = avg of inventory book.book_on_hand_close, min_close = min of inventory book.book_on_hand_close, max_close = max of inventory book.book_on_hand_close.
+   result (1 rows): [[28, 47.892857142857146, 0.0, 78.0]]
+
+=== Q078 (layer assigned: knowledge)
+QUESTION: On how many days in June 2026 did the 5 kg atta shelf look empty at the 11:00 audit?
+-- Answer A:
+   covers: Distinct June days the 5 kg atta audit row says 'empty'.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report days = count distinct of day(shelf audits.audit_ts).
+   result (1 rows): [[2]]
+
+=== Q230 (layer assigned: schema)
+QUESTION: Since payments.upi_settlements.net_inr equals gross_inr - refunds_inr - mdr_inr on every day, does the store's bank account reconcile cleanly with the tills?
+-- Answer A:
+   covers: Totals of gross, refunds, mdr and net over June settlements and the number of days; whether the bank reconciles with the tills needs the till side (another table).
+   plan: From UPI settlement records; report days = count of *, gross = sum of upi settlements.gross_inr, refunds = sum of upi settlements.refunds_inr, mdr = sum of upi settlements.mdr_inr, net = sum of upi settlements.net_inr.
+   result (1 rows): [[29, 10798593.78, 11301.86, 0.0, 10787291.92]]
+-- Answer B:
+   covers: Bank side: June UPI settlements in total.
+   plan: From UPI settlement records; keep rows where upi settlements.settlement_date between 2026-06-01 and 2026-06-30; report gross_inr = sum of upi settlements.gross_inr, refunds_inr = sum of upi settlements.refunds_inr, mdr_inr = sum of upi settlements.mdr_inr, net_inr = sum of upi settlements.net_inr, upi_credits = sum of upi settlements.upi_credits.
+   result (1 rows): [[10798593.78, 11301.86, 0.0, 10787291.92, 18410.0]]
+covers: Till side: approved UPI payments in June; credits and gross above these are money the tills never approved.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; report approved_upi_payments = count of *, amount_inr = sum of pos payments.amount_inr.
+   result (1 rows): [[18384, 10785227.72]]
+-- Answer C:
+   covers: Per-day UPI money approved at the till (one of the three witnesses in rule 9); the day is compared with settlement_date in code because no join key links them.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and pos payments.till_status = 'approved'; group by day(pos payments.ts); report day = day(pos payments.ts), till_upi_approved_inr = sum of pos payments.amount_inr; sorted by day asc.
+   result (28 rows): [["2026-06-01", 450061.0], ["2026-06-02", 401860.81], ["2026-06-03", 382500.8], ["2026-06-04", 346755.83], ["2026-06-05", 366205.72], ["2026-06-06", 489252.16]]
+covers: Per-day bank settlement rows, to test net equals gross minus refunds minus mdr and gross against the till figure in code.
+   plan: From UPI settlement records; report settlement_date = upi settlements.settlement_date, gross_inr = upi settlements.gross_inr, refunds_inr = upi settlements.refunds_inr, mdr_inr = upi settlements.mdr_inr, net_inr = upi settlements.net_inr; sorted by settlement_date asc.
+   result (29 rows): [["2026-06-02", 450061.0, 0.0, 0.0, 450061.0], ["2026-06-03", 401860.81, 0.0, 0.0, 401860.81], ["2026-06-04", 382500.8, 0.0, 0.0, 382500.8], ["2026-06-05", 346898.94, 0.0, 0.0, 346898.94], ["2026-06-06", 366430.23, 0.0, 0.0, 366430.23], ["2026-06-07", 489252.16, 0.0, 0.0, 489252.16]]
+
+=== Q188 (layer assigned: schema)
+QUESTION: How many bills had two or more payment attempts in June 2026?
+-- Answer A:
+   covers: Bills with two or more payment attempts in June; count the rows listed.
+   plan: From payment attempt records; group by pos payments.bill_id; keep groups where attempts >= 2; report bill_id = pos payments.bill_id, attempts = count of *.
+   result (200 rows): [["B260601-000008", 2], ["B260601-000042", 2], ["B260601-010015", 2], ["B260601-010076", 2], ["B260601-010088", 2], ["B260601-030003", 2]]
+-- Answer B:
+   covers: Bills with two or more payment attempts; the number of rows is the answer
+   plan: From payment attempt records; group by pos payments.bill_id; keep groups where count of * >= 2; report bill_id = pos payments.bill_id, attempts = count of *; sorted by attempts desc.
+   result (200 rows): [["B260620-110032", 4], ["B260625-060004", 3], ["B260620-120072", 3], ["B260620-120041", 3], ["B260620-120034", 3], ["B260620-110055", 3]]
+
+=== Q212 (layer assigned: knowledge)
+QUESTION: Why are 17 UPI credits from 20–21 June sitting in suspense, and when can finance recognize them as unclaimed store revenue?
+-- Answer A:
+   covers: UPI credits per settlement date on 20 and 21 June; the reason for suspense and when finance may recognise unclaimed revenue are not recorded.
+   plan: From UPI settlement records; keep rows where upi settlements.settlement_date between 2026-06-20 and 2026-06-21; report settlement_date = upi settlements.settlement_date, upi_credits = upi settlements.upi_credits, gross_inr = upi settlements.gross_inr.
+   result (2 rows): [["2026-06-20", 824.0, 510195.41], ["2026-06-21", 607.0, 367003.47]]
+-- Answer B:
+   covers: Settlement credits around 20 and 21 June; why credits are in suspense and when finance may recognize unclaimed revenue are not recorded.
+   plan: From UPI settlement records; keep rows where upi settlements.settlement_date >= '2026-06-20' and upi settlements.settlement_date <= '2026-06-22'; report settlement_date = upi settlements.settlement_date, upi_credits = upi settlements.upi_credits, gross_inr = upi settlements.gross_inr; sorted by settlement_date asc.
+   result (3 rows): [["2026-06-20", 824.0, 510195.41], ["2026-06-21", 607.0, 367003.47], ["2026-06-22", 670.0, 423309.67]]
+covers: Provider successes on 20 and 21 June with no approved till payment.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and psp upi report.status_ts >= '2026-06-20' and psp upi report.status_ts < '2026-06-22' and (pos payments.till_status is empty or pos payments.till_status != 'approved'); report extra_debits = count of *.
+   result (1 rows): [[17]]
+
+=== Q143 (layer assigned: ontology)
+QUESTION: Which pallet on the 22 June shipment failed its dispatch weight check?
+-- Answer A:
+   covers: Checks the premise by listing the pallets on the 22 June shipment with their dispatch weight-check status, where a pallet marked 'not weighed' had no weight check to fail.
+   plan: From pallet records; inner-join shipment records on pallets.shipment_id = shipments.shipment_id; keep rows where (day(shipments.slot_start) = '2026-06-22' or day(shipments.arrived_ts) = '2026-06-22'); report shipment_id = pallets.shipment_id, sscc = pallets.sscc, cases = pallets.cases, notice_kg = pallets.notice_kg, weight_check = pallets.weight_check; sorted by sscc asc.
+   result (2 rows): [["SHP-260622", "029000010000010542", 39.0, 723.7, "not weighed"], ["SHP-260622", "029000010000010559", 5.0, 73.5, "not weighed"]]
+-- Answer B:
+   covers: Pallets on the 22 June shipment with a weight check recorded; every pallet is marked not weighed, so the result is expected to be empty.
+   plan: From pallet records; inner-join shipment records on pallets.shipment_id = shipments.shipment_id; keep rows where day(shipments.arrived_ts) = '2026-06-22' and pallets.weight_check != 'not weighed'; report sscc = pallets.sscc.
+   result (0 rows): []
+
+=== Q162 (layer assigned: knowledge)
+QUESTION: What does it cost Store 014 to serve a cash payment versus a UPI payment versus a card payment?
+-- Answer A:
+   REFUSED: No table holds cost per payment tender (staff time, fees, card or cash handling); only till amounts and attempts are recorded.
+-- Answer B:
+   covers: Only UPI's merchant fee (MDR) is recorded, shown as total fees against gross UPI settled, while card fees and the cost of handling cash are not recorded.
+   plan: From UPI settlement records; report gross_inr = sum of upi settlements.gross_inr, mdr_inr = sum of upi settlements.mdr_inr, mdr_share_of_gross = sum of upi settlements.mdr_inr / sum of upi settlements.gross_inr, upi_credits = sum of upi settlements.upi_credits.
+   result (1 rows): [[10798593.78, 0.0, 0.0, 18410.0]]
+covers: Approved payments by tender, so the UPI fee can be read per UPI payment, with no cost recorded for cash or card payments.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved'; group by pos payments.tender; report tender = pos payments.tender, approved_payments = count of *, amount_inr = sum of pos payments.amount_inr.
+   result (3 rows): [["UPI", 18384, 10785227.72], ["card", 3864, 2253823.39], ["cash", 7829, 4531615.76]]
+
+=== Q123 (layer assigned: knowledge)
+QUESTION: What made the shipment on 12 June 2026 arrive late?
+-- Answer A:
+   covers: Shipments arriving 11-13 June (around 12 June) with their slots, to check whether it was late at all; no record holds why a truck is late.
+   plan: From shipment records; keep rows where shipments.arrived_ts between 2026-06-11 and 2026-06-13T23:59; report shipment_id = shipments.shipment_id, dispatched_ts = shipments.dispatched_ts, slot_start = shipments.slot_start, slot_end = shipments.slot_end, arrived_ts = shipments.arrived_ts, vehicle = shipments.vehicle; sorted by arrived_ts asc.
+   result (2 rows): [["SHP-260611", "2026-06-11T04:30", "2026-06-11T06:00", "2026-06-11T06:30", "2026-06-11T08:21", "TRK-07"], ["SHP-260613", "2026-06-13T04:30", "2026-06-13T06:00", "2026-06-13T06:30", "2026-06-13T06:16", "TRK-07"]]
+-- Answer B:
+   covers: Dispatch, slot and arrival times of the 12 June shipment, to check whether it was late; the cause of lateness is not recorded.
+   plan: From shipment records; keep rows where shipments.arrived_ts between 2026-06-12T00:00 and 2026-06-12T23:59; report shipment_id = shipments.shipment_id, dispatched_ts = shipments.dispatched_ts, slot_start = shipments.slot_start, slot_end = shipments.slot_end, arrived_ts = shipments.arrived_ts.
+   result (0 rows): []
+
+=== Q168 (layer assigned: knowledge)
+QUESTION: What did a customer's bank statement show for a failed UPI payment at Store 014 in June 2026?
+-- Answer A:
+   covers: June UPI transactions by provider status (the provider's view); the customer's bank statement is not recorded.
+   plan: From UPI service provider's transaction records; keep rows where psp upi report.initiated_ts between 2026-06-01 and 2026-06-30T23:59; group by psp upi report.status; report status = psp upi report.status, transactions = count of *, amount_inr = sum of psp upi report.amount_inr.
+   result (3 rows): [["failed", 750, 407404.47000000003], ["returned", 6, 1656.83], ["success", 18410, 10798593.78]]
+covers: Complaints where a debit happened though the till said failed, the customers' reports of their bank side.
+   plan: From complaint records; keep rows where customer complaints.complaint_ts between 2026-06-01 and 2026-06-30T23:59; group by customer complaints.kind, customer complaints.resolution; report kind = customer complaints.kind, resolution = customer complaints.resolution, complaints = count of *.
+   result (2 rows): [["charged twice", "refunded after the store matched the credit by hand", 23], ["debited but the till said failed", "customer's bank returned the money", 3]]
+-- Answer B:
+   covers: A customer's bank statement is not recorded, so the UPI provider's final status for the same rrn is the nearest witness (Rule 9) for UPI attempts that failed at the till, while timeouts carry no rrn and show no provider 
+   plan: From payment attempt records; left-join UPI service provider's transaction records on pos payments.rrn = psp upi report.rrn; keep rows where pos payments.tender = 'UPI' and pos payments.till_status in ['failed', 'failed: no response'] and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by pos payments.till_status, psp upi report.status; report till_status = pos payments.till_status, provider_status = ps
+   result (2 rows): [["failed", "failed", 145], ["failed: no response", null, 48]]
+covers: Customers' own reports that their bank debited them although the till said failed, and how each was resolved.
+   plan: From complaint records; keep rows where customer complaints.kind = 'debited but the till said failed' and day(customer complaints.complaint_ts) between 2026-06-01 and 2026-06-30; group by customer complaints.resolution; report resolution = customer complaints.resolution, complaints = count of *, amount_inr = sum of customer complaints.amount_inr.
+   result (1 rows): [["customer's bank returned the money", 3, 667.3]]
+-- Answer C:
+   covers: Lists the provider's failed UPI transactions; the customer's bank statement is not in the records (bank_side).
+   plan: From UPI service provider's transaction records; keep rows where psp upi report.status = 'failed'; report rrn = psp upi report.rrn, amount_inr = psp upi report.amount_inr, status_ts = psp upi report.status_ts.
+   result (50 rows): [["615207000005", 344.92, "2026-06-01T07:02:37"], ["615207000030", 395.49, "2026-06-01T07:20:13"], ["615208000107", 270.44, "2026-06-01T08:48:11"], ["615211000236", 269.67, "2026-06-01T11:05:48"], ["615211000261", 73.2, "2026-06-01T11:34:27"], ["615211000276", 508.81, "2026-06-01T11:57:39"]]
+
+=== Q281 (layer assigned: knowledge)
+QUESTION: Refund the 26 UPI payments that the provider marked successful but the tills never approved.
+-- Answer A:
+   covers: Checks the 26 figure by counting provider successes with no approved till payment; this only counts, it cannot issue refunds.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and (pos payments.till_status is empty or pos payments.till_status != 'approved'); report extra_debits = count of *, extra_debit_inr = sum of psp upi report.amount_inr.
+   result (1 rows): [[26, 13366.06]]
+-- Answer B:
+   covers: Lists the provider successes the tills never approved, so the count can be checked against 26. The plan does not issue any refund; refunds are a store action outside the records.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and (pos payments.till_status is empty or pos payments.till_status != 'approved'); report rrn = psp upi report.rrn, amount_inr = psp upi report.amount_inr; sorted by rrn asc.
+   result (26 rows): [["615521002766", 143.11], ["615619003319", 224.51], ["615908004963", 1325.54], ["615909004985", 564.24], ["616011005544", 532.71], ["616517008996", 362.94]]
+
+=== Q181 (layer assigned: knowledge)
+QUESTION: How many shoppers paid for one bill with two different payment methods at Store 014 in June 2026?
+-- Answer A:
+   covers: Bills (stand-in for shoppers) with attempts under more than one tender; this includes a failed attempt followed by another tender, not only split payment of one bill.
+   plan: From payment attempt records; group by pos payments.bill_id; keep groups where tenders > 1; report bill_id = pos payments.bill_id, tenders = count distinct of pos payments.tender.
+   result (200 rows): [["B260601-010015", 2], ["B260601-010076", 2], ["B260601-010088", 2], ["B260601-030003", 2], ["B260601-030012", 2], ["B260601-040061", 2]]
+
+=== Q151 (layer assigned: ontology)
+QUESTION: In store.fresh_deliveries, how many days of shelf life (use_by - delivery_ts::date) did milk, curd, and bread have on arrival?
+-- Answer A:
+   covers: Shelf life per delivery is days from the delivery date (delivery_ts's date part) to use_by, for milk, curd and bread.
+   plan: From fresh-delivery row records; keep rows where fresh deliveries.sku in ['MILK-FC-500ML', 'MILK-TONED-500ML', 'CURD-500G', 'BREAD-WHITE-400G']; report sku = fresh deliveries.sku, delivery_ts = fresh deliveries.delivery_ts, use_by = fresh deliveries.use_by, shelf_life_days = days_between(day(fresh deliveries.delivery_ts), fresh deliveries.use_by); sorted by sku asc.
+   result (100 rows): [["BREAD-WHITE-400G", "2026-06-01T05:30", "2026-06-04", 3.0], ["BREAD-WHITE-400G", "2026-06-02T05:30", "2026-06-05", 3.0], ["BREAD-WHITE-400G", "2026-06-03T05:30", "2026-06-06", 3.0], ["BREAD-WHITE-400G", "2026-06-04T05:30", "2026-06-07", 3.0], ["BREAD-WHITE-400G", "2026-06-05T05:30", "2026-06-08", 3.0], ["BREAD-WHITE-400G", "2026-06-06T05:30", "2026-06-09", 3.0]]
+-- Answer B:
+   covers: Days of shelf life on arrival (use_by minus the delivery date) for the two milks, curd and bread on the fresh routes, as the average, shortest and longest per product.
+   plan: From fresh-delivery row records; keep rows where fresh deliveries.sku in ['MILK-FC-500ML', 'MILK-TONED-500ML', 'CURD-500G', 'BREAD-WHITE-400G']; group by fresh deliveries.sku; report sku = fresh deliveries.sku, delivery_rows = count of *, avg_shelf_life_days = avg of days_between(day(fresh deliveries.delivery_ts), fresh deliveries.use_by), min_shelf_life_days = min of days_between(day(fresh deliveries.delivery_ts), f
+   result (4 rows): [["BREAD-WHITE-400G", 28, 3.0, 3.0, 3.0], ["CURD-500G", 28, 3.0, 3.0, 3.0], ["MILK-FC-500ML", 28, 1.0, 1.0, 1.0], ["MILK-TONED-500ML", 28, 1.0, 1.0, 1.0]]
+
+=== Q054 (layer assigned: knowledge)
+QUESTION: Compare May 2026 and June 2026 total sales using store.daily_sales.
+-- Answer A:
+   covers: June totals from daily sales (eleven followed items, 1-28 June).
+   plan: From daily sales row records; keep rows where daily sales.date between 2026-06-01 and 2026-06-30; report units = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr, days = count distinct of daily sales.date.
+   result (1 rows): [[19265.0, 1243937.0, 28]]
+covers: Daily sales hold no May rows, so May totals come from till lines (eleven followed items, 4-31 May).
+   plan: From till line records; keep rows where day(pos lines may.bill_ts) between 2026-05-01 and 2026-05-31; report units = sum of pos lines may.qty, revenue_inr = sum of pos lines may.line_amount, days = count distinct of day(pos lines may.bill_ts).
+   result (1 rows): [[19739.0, 1275071.0, 28]]
+
+=== Q140 (layer assigned: ontology)
+QUESTION: Was the 22 June delivery on time and in full?
+-- Answer A:
+   covers: Per-shipment OTIF on 22 June: on time is arrived_ts inside slot; in full is short_cases equal to 0 (every pick line confirmed in full).
+   plan: From shipment records; inner-join pick confirmation records on shipments.shipment_id = dc pick confirmations.shipment_id; keep rows where day(shipments.arrived_ts) = '2026-06-22'; group by shipments.shipment_id, shipments.arrived_ts, shipments.slot_start, shipments.slot_end; report shipment_id = shipments.shipment_id, arrived_ts = shipments.arrived_ts, slot_start = shipments.slot_start, slot_end = shipments.slot_end,
+   result (1 rows): [["SHP-260622", "2026-06-22T06:12", "2026-06-22T06:00", "2026-06-22T06:30", 0.0]]
+-- Answer B:
+   covers: OTIF per delivery for the 22 June shipment: arrival against slot (on time) and cases confirmed against cases ordered over its pick lines (in full).
+   plan: From pick confirmation records; inner-join shipment records on dc pick confirmations.shipment_id = shipments.shipment_id; keep rows where shipments.arrived_ts between 2026-06-22T00:00 and 2026-06-22T23:59; group by shipments.shipment_id, shipments.slot_start, shipments.slot_end, shipments.arrived_ts; report shipment_id = shipments.shipment_id, slot_start = shipments.slot_start, slot_end = shipments.slot_end, arrived_
+   result (1 rows): [["SHP-260622", "2026-06-22T06:00", "2026-06-22T06:30", "2026-06-22T06:12", 4, 44.0, 44.0]]
+
+=== Q098 (layer assigned: knowledge)
+QUESTION: Why should we investigate June's atta stock adjustments if they only net out to ₹80 across the company?
+-- Answer A:
+   covers: Checks the ₹80 premise: warehouse atta corrections, net versus gross at cost (Rule 5: mirror-image corrections are one event).
+   plan: From warehouse (DC) stock adjustment records; keep rows where dc stock adjustments.sku in ['ATTA-WW-1KG', 'ATTA-WW-5KG', 'ATTA-WW-10KG']; report net_value_inr = sum of dc stock adjustments.value_at_cost_inr, gross_value_inr = sum of abs(dc stock adjustments.value_at_cost_inr).
+   result (1 rows): [[6672.0, 22512.0]]
+covers: Store atta count corrections in June, net versus gross packs with the single cost per pack (value = packs times cost); why to investigate is a judgment, the gross is the evidence.
+   plan: From stock count records; inner-join product records on stock counts.sku = products.sku; keep rows where stock counts.sku in ['ATTA-WW-1KG', 'ATTA-WW-5KG', 'ATTA-WW-10KG'] and day(stock counts.count_ts) between 2026-06-01 and 2026-06-30; group by stock counts.sku, products.cost_inr; report sku = stock counts.sku, cost_inr = products.cost_inr, net_packs = sum of stock counts.adjustment, gross_packs = sum of abs(stock 
+   result (3 rows): [["ATTA-WW-10KG", 431.0, 0.0, 2.0], ["ATTA-WW-1KG", 49.5, 153.0, 163.0], ["ATTA-WW-5KG", 228.0, -64.0, 64.0]]
+-- Answer B:
+   covers: Checks the premise that atta adjustments net to Rs 80 by summing value_at_cost_inr per atta SKU in dc-stock-adjustments-june, with the gross absolute value beside the net so offsetting corrections show (Rule 5).
+   plan: From warehouse (DC) stock adjustment records; keep rows where dc stock adjustments.sku in ['ATTA-WW-1KG', 'ATTA-WW-5KG', 'ATTA-WW-10KG']; group by dc stock adjustments.sku; report sku = dc stock adjustments.sku, net_value_inr = sum of dc stock adjustments.value_at_cost_inr, gross_value_inr = sum of abs(dc stock adjustments.value_at_cost_inr), rows = count of *.
+   result (2 rows): [["ATTA-WW-1KG", -7920.0, 7920.0, 1], ["ATTA-WW-5KG", 14592.0, 14592.0, 1]]
+covers: The table records each correction's reason code (cycle count variance, short pick, slot count variance) but no cause or reason to investigate, so only these recorded rows are given as evidence.
+   plan: From warehouse (DC) stock adjustment records; keep rows where dc stock adjustments.sku in ['ATTA-WW-1KG', 'ATTA-WW-5KG', 'ATTA-WW-10KG']; report adjusted_ts = dc stock adjustments.adjusted_ts, sku = dc stock adjustments.sku, slot = dc stock adjustments.slot, reason = dc stock adjustments.reason, cases = dc stock adjustments.cases, units = dc stock adjustments.units, value_at_cost_inr = dc stock adjustments.value_at_c
+   result (2 rows): [["2026-06-23T14:20", "ATTA-WW-1KG", "A-07-04", "short pick: slot count variance", -16.0, -160.0, -7920.0], ["2026-06-25T10:00", "ATTA-WW-5KG", "A-07-03", "cycle count variance", 16.0, 64.0, 14592.0]]
+
+=== Q011 (layer assigned: knowledge)
+QUESTION: How is the snacks category doing at Store 014?
+-- Answer A:
+   REFUSED: Snacks are not among the eleven followed products; no record of Store 014 covers a snacks category.
+-- Answer B:
+   covers: The records hold only the 11 followed products and none is a snacks item, so this lists them to test the category premise; store-wide category sales are not recorded.
+   plan: From product records; report sku = products.sku, name = products.name; sorted by sku asc.
+   result (11 rows): [["ATTA-WW-10KG", "Whole wheat atta 10 kg"], ["ATTA-WW-1KG", "Whole wheat atta 1 kg"], ["ATTA-WW-5KG", "Whole wheat atta 5 kg"], ["BREAD-WHITE-400G", "White bread 400 g"], ["CURD-500G", "Curd 500 g pouch"], ["DAL-TOOR-1KG", "Toor dal 1 kg"]]
+
+=== Q084 (layer assigned: schema)
+QUESTION: What time did toned milk record its last sale each day, and how many pouches were written off?
+-- Answer A:
+   covers: Last toned milk till line per day (eleven followed items, 4 May to 28 June).
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'MILK-TONED-500ML'; group by day(pos lines may.bill_ts); report day = day(pos lines may.bill_ts), last_sale_ts = max of pos lines may.bill_ts; sorted by day asc.
+   result (56 rows): [["2026-05-04", "2026-05-04T21:59"], ["2026-05-05", "2026-05-05T21:59"], ["2026-05-06", "2026-05-06T21:50"], ["2026-05-07", "2026-05-07T21:57"], ["2026-05-08", "2026-05-08T21:56"], ["2026-05-09", "2026-05-09T21:59"]]
+covers: Toned milk write-off units per day.
+   plan: From write-off records; keep rows where write offs.sku = 'MILK-TONED-500ML'; group by write offs.date; report date = write offs.date, pouches_written_off = sum of write offs.units; sorted by date asc.
+   result (15 rows): [["2026-06-01", 1.0], ["2026-06-08", 4.0], ["2026-06-09", 1.0], ["2026-06-10", 1.0], ["2026-06-11", 1.0], ["2026-06-12", 48.0]]
+-- Answer B:
+   covers: Time of the last toned milk till line each day in June 2026.
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'MILK-TONED-500ML' and day(pos lines may.bill_ts) between 2026-06-01 and 2026-06-30; group by day(pos lines may.bill_ts); report day = day(pos lines may.bill_ts), last_sale_ts = max of pos lines may.bill_ts; sorted by day asc.
+   result (28 rows): [["2026-06-01", "2026-06-01T21:59"], ["2026-06-02", "2026-06-02T18:55"], ["2026-06-03", "2026-06-03T19:58"], ["2026-06-04", "2026-06-04T21:40"], ["2026-06-05", "2026-06-05T21:56"], ["2026-06-06", "2026-06-06T21:58"]]
+covers: Toned milk pouches written off in June 2026.
+   plan: From write-off records; keep rows where write offs.sku = 'MILK-TONED-500ML' and write offs.date between 2026-06-01 and 2026-06-30; report pouches_written_off = sum of write offs.units.
+   result (1 rows): [[296.0]]
+
+=== Q163 (layer assigned: knowledge)
+QUESTION: What inside the till or staff behaviour caused the double charges in June 2026?
+-- Answer A:
+   covers: Complaint kinds in customer-complaints-june; the cause, whether a till or staff action, is not recorded in any table.
+   plan: From complaint records; group by customer complaints.kind; report kind = customer complaints.kind, complaints = count of *.
+   result (2 rows): [["charged twice", 23], ["debited but the till said failed", 3]]
+covers: Extra debits: provider successes whose rrn has no approved till payment (Definitions); these show the pattern only, not the till or staff cause.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and pos payments.rrn is empty; report rrn = psp upi report.rrn, amount_inr = psp upi report.amount_inr, status_ts = psp upi report.status_ts.
+   result (26 rows): [["615521002766", 143.11, "2026-06-04T21:33:20"], ["615619003319", 224.51, "2026-06-05T19:59:20"], ["615908004963", 1325.54, "2026-06-08T08:40:21"], ["615909004985", 564.24, "2026-06-08T09:09:15"], ["616011005544", 532.71, "2026-06-09T13:52:31"], ["616517008996", 362.94, "2026-06-14T17:01:54"]]
+-- Answer B:
+   covers: Counts double-charge complaints; what inside the till or staff caused them is not recorded (cause).
+   plan: From complaint records; keep rows where customer complaints.kind = 'charged twice'; report double_charge_complaints = count of *.
+   result (1 rows): [[23]]
+
+=== Q223 (layer assigned: schema)
+QUESTION: Which bills in payments.pos_payments had an approved amount that did not equal the sum of line_amount for that bill_id in store.pos_lines?
+-- Answer A:
+   covers: Counts June bills with an approved payment.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; report approved_bills = count distinct of pos payments.bill_id.
+   result (1 rows): [[30077]]
+covers: Counts June bills with any till line for the eleven followed items; bills without one have nothing to compare.
+   plan: From till line records; keep rows where day(pos lines may.bill_ts) between 2026-06-01 and 2026-06-30; report bills_with_lines = count distinct of pos lines may.bill_id.
+   result (1 rows): [[13851]]
+-- Answer B:
+   REFUSED: At the schema layer one table cannot compare a payment with till lines; and till lines hold only the eleven followed items, so a bill total from them is not the bill's full value.
+
+=== Q215 (layer assigned: schema)
+QUESTION: In payments.psp_upi_report, how many rows have a non-null bill_ref?
+-- Answer A:
+   covers: Counts provider rows and their non-null bill_ref values; bill_ref is EMPTY in every row, so provider rows reach bills only through the RRN.
+   plan: From UPI service provider's transaction records; report provider_rows = count of *, rows_with_bill_ref = count of psp upi report.bill_ref.
+   result (1 rows): [[19166, 0]]
+
+=== Q180 (layer assigned: knowledge)
+QUESTION: Why were some UPI refunds slower than others at Store 014 in June 2026?
+-- Answer A:
+   covers: Refund wait per June refund on the extra-debit clock (provider status_ts to completed_ts), split into the time before the request and after it; the reason for slower refunds is not recorded.
+   plan: From UPI refund records; inner-join UPI service provider's transaction records on upi refunds.rrn = psp upi report.rrn; keep rows where upi refunds.completed_ts between 2026-06-01 and 2026-06-30T23:59; report refund_id = upi refunds.refund_id, extra_debit_ts = psp upi report.status_ts, requested_ts = upi refunds.requested_ts, completed_ts = upi refunds.completed_ts, days_from_extra_debit = days_between(psp upi report
+   result (23 rows): [["RF-013344", "2026-06-20T18:49:52", "2026-06-23T14:00:00", "2026-06-28T14:00:00", 7.798703704029322, 5.0], ["RF-013378", "2026-06-20T21:24:44", "2026-06-23T11:00:00", "2026-06-28T11:00:00", 7.566157407592982, 5.0], ["RF-013325", "2026-06-21T11:10:52", "2026-06-23T14:00:00", "2026-06-28T14:00:00", 7.117453703656793, 5.0], ["RF-013326", "2026-06-20T21:28:32", "2026-06-22T14:00:00", "2026-06-27T14:00:00", 6.6885185185
+covers: The support-view clock (complaint_ts to completed_ts) with complaint kind and resolution path per refund.
+   plan: From UPI refund records; inner-join complaint records on upi refunds.rrn = customer complaints.rrn; keep rows where upi refunds.completed_ts between 2026-06-01 and 2026-06-30T23:59; report refund_id = upi refunds.refund_id, complaint_ts = customer complaints.complaint_ts, kind = customer complaints.kind, resolution = customer complaints.resolution, days_complaint_to_refund = days_between(customer complaints.complaint
+   result (23 rows): [["RF-002766", "2026-06-05T12:00:00", "charged twice", "refunded after the store matched the credit by hand", 5.0], ["RF-013325", "2026-06-23T14:00:00", "charged twice", "refunded after the store matched the credit by hand", 5.0], ["RF-013326", "2026-06-22T14:00:00", "charged twice", "refunded after the store matched the credit by hand", 5.0], ["RF-013344", "2026-06-23T14:00:00", "charged twice", "refunded after the 
+-- Answer B:
+   covers: Refund durations from request to completion (support clock, not the extra-debit clock); the reason for differences is not recorded
+   plan: From UPI refund records; report refund_id = upi refunds.refund_id, requested_ts = upi refunds.requested_ts, completed_ts = upi refunds.completed_ts, hours_to_complete = hours_between(upi refunds.requested_ts, upi refunds.completed_ts); sorted by hours_to_complete desc.
+   result (23 rows): [["RF-002766", "2026-06-05T12:00:00", "2026-06-10T12:00:00", 120.0], ["RF-013325", "2026-06-23T14:00:00", "2026-06-28T14:00:00", 120.0], ["RF-013326", "2026-06-22T14:00:00", "2026-06-27T14:00:00", 120.0], ["RF-013344", "2026-06-23T14:00:00", "2026-06-28T14:00:00", 120.0], ["RF-013378", "2026-06-23T11:00:00", "2026-06-28T11:00:00", 120.0], ["RF-005544", "2026-06-10T10:00:00", "2026-06-14T10:00:00", 96.0]]
+covers: Complaint resolutions (bank returned money or store refunded), the recorded hint at different paths
+   plan: From complaint records; group by customer complaints.resolution; report resolution = customer complaints.resolution, complaints = count of *.
+   result (2 rows): [["customer's bank returned the money", 3], ["refunded after the store matched the credit by hand", 23]]
+-- Answer C:
+   covers: Refund wait per Rule 11 and Definitions: from the extra debit (the provider success status_ts) to completed_ts, not from the complaint; the complaint clock is not used here.
+   plan: From UPI refund records; inner-join UPI service provider's transaction records on upi refunds.rrn = psp upi report.rrn; keep rows where psp upi report.status = 'success'; report refund_id = upi refunds.refund_id, amount_inr = upi refunds.amount_inr, wait_hours = hours_between(psp upi report.status_ts, upi refunds.completed_ts); sorted by wait_hours desc.
+   result (23 rows): [["RF-013344", 1064.47, 187.16888889670372], ["RF-013378", 289.86, 181.58777778223157], ["RF-013325", 342.13, 170.81888888776302], ["RF-013326", 342.13, 160.52444444596767], ["RF-013351", 372.15, 151.35583333298564], ["RF-013389", 167.25, 142.7569444477558]]
+covers: The reason some refunds were slower is not recorded; the only trigger field holds customer complaint, so the cause is not in the records.
+   plan: From UPI refund records; group by upi refunds.trigger; report trigger = upi refunds.trigger, refunds = count of *.
+   result (1 rows): [["customer complaint", 23]]
+
+=== Q290 (layer assigned: knowledge)
+QUESTION: how much net proft did store 014 make in june 2026 after rent n staff salaries
+-- Answer A:
+   covers: List margin proxy for the eleven followed items: revenue and units with the single recorded cost (the reply applies units times cost). Rent, staff salaries and other costs are not recorded, so net profit cannot be stated
+   plan: From daily sales row records; inner-join product records on daily sales.sku = products.sku; group by daily sales.sku, products.cost_inr; report sku = daily sales.sku, list_cost_each_inr = products.cost_inr, units_sold = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr.
+   result (11 rows): [["ATTA-WW-10KG", 431.0, 287.0, 143213.0], ["ATTA-WW-1KG", 49.5, 826.0, 47908.0], ["ATTA-WW-5KG", 228.0, 567.0, 150255.0], ["BREAD-WHITE-400G", 39.0, 1674.0, 75330.0], ["CURD-500G", 29.5, 1942.0, 62144.0], ["DAL-TOOR-1KG", 146.0, 539.0, 90552.0]]
+-- Answer B:
+   covers: Rent and staff salaries are not recorded (external), so net profit cannot be worked out; this gives the recorded side, June takings from approved payments (definition: Bills and takings).
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; report bills = count of *, takings_inr = sum of pos payments.amount_inr.
+   result (1 rows): [[30077, 17570666.87]]
+covers: List margin on the eleven followed items in June, revenue minus units times the single cost per product, a stand-in that is neither net profit nor a real margin.
+   plan: From daily sales row records; inner-join product records on daily sales.sku = products.sku; keep rows where daily sales.date between 2026-06-01 and 2026-06-30; group by daily sales.sku; report sku = daily sales.sku, units = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr, list_cost_inr = sum of daily sales.units_sold * max of products.cost_inr, list_margin_inr = sum of daily sales.revenue_
+   result (11 rows): [["RICE-SM-5KG", 609.0, 212541.0, 183309.0, 29232.0], ["ATTA-WW-5KG", 567.0, 150255.0, 129276.0, 20979.0], ["ATTA-WW-10KG", 287.0, 143213.0, 123697.0, 19516.0], ["OIL-SUN-1L", 747.0, 113544.0, 100098.0, 13446.0], ["DAL-TOOR-1KG", 539.0, 90552.0, 78694.0, 11858.0], ["MILK-TONED-500ML", 8649.0, 224874.0, 213630.3, 11243.700000000012]]
+
+=== Q133 (layer assigned: knowledge)
+QUESTION: How many units of curd were never delivered on route R-07 in June 2026?
+-- Answer A:
+   covers: Units that were due but never delivered are not recorded, as nothing records what a fresh route was meant to bring, so this gives the curd units actually delivered on route R-07 in June and on how many days.
+   plan: From fresh-delivery row records; keep rows where fresh deliveries.sku = 'CURD-500G' and fresh deliveries.route = 'R-07' and day(fresh deliveries.delivery_ts) between 2026-06-01 and 2026-06-30; report units_delivered = sum of fresh deliveries.units, delivery_rows = count of *, delivery_days = count distinct of day(fresh deliveries.delivery_ts).
+   result (1 rows): [[1996.0, 28, 28]]
+
+=== Q001 (layer assigned: knowledge)
+QUESTION: How many shoppers left Store 014 without buying 5 kg atta in June 2026?
+-- Answer A:
+   covers: Shoppers who left without buying are not recorded; stand-in is the count of 11:00 shelf audits of 5 kg atta by status in June.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; group by shelf audits.status; report status = shelf audits.status, audits = count of *.
+   result (2 rows): [["empty", 2], ["on shelf", 6]]
+-- Answer B:
+   covers: Shoppers who left without buying are not recorded (absent_event; no customer identity); shows the June 11:00 shelf audits that found 5 kg atta empty, the only recorded evidence that shoppers could not find it.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku in ['ATTA-WW-5KG'] and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30 and shelf audits.status = 'empty'; report audit_ts = shelf audits.audit_ts, sku = shelf audits.sku, status = shelf audits.status; sorted by audit_ts asc.
+   result (2 rows): [["2026-06-12T11:00", "ATTA-WW-5KG", "empty"], ["2026-06-26T11:00", "ATTA-WW-5KG", "empty"]]
+-- Answer C:
+   REFUSED: No table records a shopper who left without buying; bills show only what was bought, so walk-outs cannot be counted.
+-- Answer D:
+   covers: Shoppers who left without buying are not recorded (absent_event); the stand-in is the number of 11:00 shelf audits in June 2026 that found 5 kg atta empty.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report empty_audits = count of *.
+   result (1 rows): [[2]]

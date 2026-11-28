@@ -8,8 +8,8 @@ import planner as P
 RANK = {"schema": 0, "ontology": 1, "knowledge": 2}
 
 LAYER_NOTES = {
-    "schema": 'LAYER FOR THIS QUESTION: SCHEMA. The panel decided one table answers it with its columns as they are. Plan it from ONE table only: no joins, no arithmetic between columns, no days_between. Set "layer": "schema". Do not use another layer. If one table cannot answer it, reply {"cannot": "<what is missing>"}.',
-    "ontology": 'LAYER FOR THIS QUESTION: ONTOLOGY. The panel decided no single table answers it, but joins or a definition from the ontology do. Plan it with joins, arithmetic or the definitions below; set "layer": "ontology". Do not use the knowledge layer. If joins and definitions cannot answer it, reply {"cannot": "<what is missing>"}.',
+    "schema": 'LAYER FOR THIS QUESTION: SCHEMA. The panel decided the data model alone answers it: the columns as they are, with joins along the keys (a join on a key is schema). No arithmetic between columns, no days_between, no join by day, no business definition. Set "layer": "schema". Do not use another layer. If the data model cannot answer it, reply {"cannot": "<what is missing>"}.',
+    "ontology": 'LAYER FOR THIS QUESTION: ONTOLOGY. The panel decided the data model alone does not answer it, but a business definition from the ontology does. Plan it with the definitions below, arithmetic between columns, day counts or joins by day (key joins are also allowed); set "layer": "ontology". Do not use the knowledge layer. If joins and definitions cannot answer it, reply {"cannot": "<what is missing>"}.',
     "knowledge": 'LAYER FOR THIS QUESTION: KNOWLEDGE. The panel decided the records alone cannot answer it (something is not recorded, or only a stand-in exists). Plan only the recorded evidence or a labelled stand-in, set "layer": "knowledge", and say in "covers" what is not recorded. If nothing in the records helps, reply {"cannot": "<what is missing>"}.',
 }
 
