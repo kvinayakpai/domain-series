@@ -561,7 +561,10 @@ def run_plan(question, plan, check_dates=True, keep_ctx=False):
     cur = planner_db().execute(sql, params)
     cols = [d[0] for d in cur.description]; rows = cur.fetchall()
     used = plan_layer(plan)
-    return dict(decision="answer", layers=[used], layer=used, declared_layer=plan.get("layer"), **({"_ctx": ctx} if keep_ctx else {}), covers=str(plan.get("covers", ""))[:240], columns=cols, rows=[list(r) for r in rows[:50]], row_count=len(rows),
+    total = len(rows)
+    if rows and sql.rsplit(" limit ", 1)[1].strip().isdigit() and len(rows) >= int(sql.rsplit(" limit ", 1)[1]):
+        total = planner_db().execute("select count(*) from (" + sql.rsplit(" limit ", 1)[0] + ")", params).fetchone()[0]  # the list was cut: say how many rows there really are
+    return dict(decision="answer", layers=[used], layer=used, declared_layer=plan.get("layer"), total_rows=total, **({"_ctx": ctx} if keep_ctx else {}), covers=str(plan.get("covers", ""))[:240], columns=cols, rows=[list(r) for r in rows[:50]], row_count=len(rows),
                 sql=sql, params=params, plan_in_words=describe(plan), message=("No rows matched this plan. That is the records' answer to it, but check the plan in words below: an empty result is not the same as 'no'." if not rows else f"{len(rows)} row(s)."), value=(rows[0][0] if len(rows) == 1 and len(cols) == 1 else None), trace=[])
 
 
@@ -680,7 +683,8 @@ def render(question, r):
         if res["row_count"] == 1 and len(cols) <= 6:
             out.append("; ".join(f"{c} = {v}" for c, v in zip(cols, res["rows"][0])))
         else:
-            out.append(f"{res['row_count']} rows (columns: {', '.join(cols)}):")
+            n = res.get("total_rows") or res["row_count"]
+            out.append(f"{n} rows in total, the first {res['row_count']} kept (columns: {', '.join(cols)}):" if n > res["row_count"] else f"{res['row_count']} rows (columns: {', '.join(cols)}):")
             out += ["  " + " | ".join("" if v is None else str(v) for v in row) for row in res["rows"][:10]]
             if res["row_count"] > 10: out.append(f"  ... and {res['row_count'] - 10} more")
         return out
