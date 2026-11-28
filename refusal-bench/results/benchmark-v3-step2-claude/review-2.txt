@@ -1,0 +1,356 @@
+=== Q233 (layer assigned: knowledge)
+QUESTION: What was the customer's phone number or UPI VPA (@okaxis, @ybl) for the 24 double-charged bills?
+-- Answer A:
+   covers: No table records a customer's phone number or UPI VPA (person identity), so this only checks the 24 against extra debits (definition: Extra debit) and how many tie to a bill through the till's RRN.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and (pos payments.rrn is empty or pos payments.till_status != 'approved'); report extra_debits = count of *, bills_tied_by_rrn = count distinct of pos payments.bill_id.
+   result (1 rows): [[26, 0]]
+-- Answer B:
+   covers: Complaints of kind charged twice (count, bill ids elsewhere); phone numbers and VPAs are not recorded and the 24 figure is checked against this count.
+   plan: From complaint records; keep rows where customer complaints.kind = 'charged twice'; report charged_twice_complaints = count of *, amount = sum of customer complaints.amount_inr.
+   result (1 rows): [[23, 11301.86]]
+-- Answer C:
+   covers: Bills with more than one approved payment (the double-charged bills). Phone numbers and UPI VPAs are not recorded in any table.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved'; group by pos payments.bill_id; keep groups where approved_payments > 1; report bill_id = pos payments.bill_id, approved_payments = count of *.
+   result (0 rows): []
+
+=== Q099 (layer assigned: ontology)
+QUESTION: On which dates in June 2026 did store.forecasts trigger an order (ordered_units > 0), and how many times did book_on_hand + on_order equal reorder_point versus fall below it?
+-- Answer A:
+   covers: Lists the June dates on which forecast rows triggered an order (ordered_units > 0), with how many products and units were ordered on each.
+   plan: From forecast row records; keep rows where forecasts.ordered_units > 0 and forecasts.date between 2026-06-01 and 2026-06-30; group by forecasts.date; report date = forecasts.date, products_ordered = count distinct of forecasts.sku, ordered_units = sum of forecasts.ordered_units; sorted by date asc.
+   result (25 rows): [["2026-06-01", 1, 50.0], ["2026-06-02", 5, 308.0], ["2026-06-03", 1, 70.0], ["2026-06-04", 3, 178.0], ["2026-06-05", 4, 254.0], ["2026-06-06", 2, 140.0]]
+covers: Counts the June forecast rows where book_on_hand + on_order (added within each row, never summed across rows) equalled reorder_point, with the units ordered on those rows.
+   plan: From forecast row records; keep rows where forecasts.book_on_hand + forecasts.on_order = forecasts.reorder_point and forecasts.date between 2026-06-01 and 2026-06-30; report times_equal_to_reorder_point = count of *, units_ordered_on_those_rows = sum of forecasts.ordered_units.
+   result (1 rows): [[2, 80.0]]
+covers: Counts the June forecast rows where book_on_hand + on_order fell below reorder_point, with the units ordered on those rows.
+   plan: From forecast row records; keep rows where forecasts.book_on_hand + forecasts.on_order < forecasts.reorder_point and forecasts.date between 2026-06-01 and 2026-06-30; report times_below_reorder_point = count of *, units_ordered_on_those_rows = sum of forecasts.ordered_units.
+   result (1 rows): [[69, 4050.0]]
+
+=== Q258 (layer assigned: knowledge)
+QUESTION: Why did shoppers choose another store instead of Store 014 in June 2026?
+-- Answer A:
+   REFUSED: Shopper reasons for choosing another store are not recorded: no table holds shopper choices or competitor visits.
+-- Answer B:
+   covers: Nothing records shoppers who went to another store or why (absent event, cause), so approved bills per day, the stand-in for shoppers, only show whether visits fell.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by day(pos payments.ts); report pay_date = day(pos payments.ts), bills = count of *, takings_inr = sum of pos payments.amount_inr; sorted by pay_date asc.
+   result (28 rows): [["2026-06-01", 1299, 759749.97], ["2026-06-02", 1089, 634735.79], ["2026-06-03", 997, 611664.7], ["2026-06-04", 974, 572639.82], ["2026-06-05", 978, 568176.8], ["2026-06-06", 1344, 788949.61]]
+covers: Shelf-audit results by product show when shoppers met an empty shelf at 11:00 (Rule 3), without saying that anyone left because of it.
+   plan: From shelf-audit row records; group by shelf audits.sku, shelf audits.status; report sku = shelf audits.sku, status = shelf audits.status, audits = count of *; sorted by sku asc.
+   result (13 rows): [["ATTA-WW-10KG", "on shelf", 8], ["ATTA-WW-1KG", "on shelf", 8], ["ATTA-WW-5KG", "empty", 2], ["ATTA-WW-5KG", "on shelf", 6], ["BREAD-WHITE-400G", "on shelf", 8], ["CURD-500G", "on shelf", 8]]
+-- Answer C:
+   covers: Empty-shelf audits in June, the only recorded sign of shoppers not finding items; shoppers who went elsewhere and their reasons are not recorded.
+   plan: From shelf-audit row records; keep rows where shelf audits.status = 'empty' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; group by shelf audits.sku; report sku = shelf audits.sku, empty_audits = count of *; sorted by empty_audits desc.
+   result (2 rows): [["ATTA-WW-5KG", 2], ["SUGAR-1KG", 1]]
+
+=== Q263 (layer assigned: knowledge)
+QUESTION: What did the nearest competitor charge for 5 kg atta in June 2026?
+-- Answer A:
+   covers: Competitor prices are not recorded (external), so this gives only Store 014's own June till prices for 5 kg atta.
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'ATTA-WW-5KG' and day(pos lines may.bill_ts) between 2026-06-01 and 2026-06-30; group by pos lines may.unit_price; report unit_price = pos lines may.unit_price, bags = sum of pos lines may.qty, lines = count of *; sorted by unit_price asc.
+   result (1 rows): [[265.0, 567.0, 560]]
+-- Answer B:
+   REFUSED: No competitor prices are recorded.
+
+=== Q059 (layer assigned: knowledge)
+QUESTION: For how many hours in June 2026 was 5 kg atta off the shelf?
+-- Answer A:
+   covers: Hours off shelf are not recorded; lists the 11:00 audits where 5 kg atta was empty (snapshots only).
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty'; report audit_ts = shelf audits.audit_ts; sorted by audit_ts asc.
+   result (2 rows): [["2026-06-12T11:00"], ["2026-06-26T11:00"]]
+-- Answer B:
+   covers: Hours off the shelf are not recorded (shelf_hours); June 11:00 shelf audits of 5 kg atta, twice a week.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku in ['ATTA-WW-5KG'] and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report audit_ts = shelf audits.audit_ts, sku = shelf audits.sku, status = shelf audits.status; sorted by audit_ts asc.
+   result (8 rows): [["2026-06-02T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-05T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-09T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-12T11:00", "ATTA-WW-5KG", "empty"], ["2026-06-16T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-19T11:00", "ATTA-WW-5KG", "on shelf"]]
+-- Answer C:
+   covers: Hours off the shelf are not recorded (shelf_hours); audits are 11:00 snapshots twice a week, so this counts empty audits, not hours.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report empty_audits = count of *.
+   result (1 rows): [[2]]
+
+=== Q092 (layer assigned: knowledge)
+QUESTION: At 20:00 on Tuesday 23 June, why has 5 kg atta stopped selling at Store 014 this evening—and if a delivery is to blame, which shipment and line, and what was really on it?
+-- Answer A:
+   covers: Hourly 5 kg atta sales on 23 June show when selling stopped; the cause is not recorded.
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'ATTA-WW-5KG' and day(pos lines may.bill_ts) = '2026-06-23'; group by hour(pos lines may.bill_ts); report hour = hour(pos lines may.bill_ts), units = sum of pos lines may.qty; sorted by hour asc.
+   result (5 rows): [[7, 1.0], [9, 1.0], [11, 1.0], [14, 1.0], [15, 1.0]]
+covers: Which shipment and line brought 5 kg atta, with notice versus booked units.
+   plan: From goods-receipt line records; keep rows where goods receipts.sku_booked = 'ATTA-WW-5KG' and day(goods receipts.received_ts) between 2026-06-20 and 2026-06-23; report shipment_id = goods receipts.shipment_id, line = goods receipts.line, received_ts = goods receipts.received_ts, asn_sku = goods receipts.asn_sku, asn_units = goods receipts.asn_units, units_booked = goods receipts.units_booked.
+   result (2 rows): [["SHP-260620", "1", "2026-06-20T06:22", "ATTA-WW-5KG", 72.0, 72.0], ["SHP-260622", "1", "2026-06-22T06:12", "ATTA-WW-5KG", 64.0, 64.0]]
+covers: What was picked for 5 kg atta shipments before 23 June (what was really on the truck).
+   plan: From pick confirmation records; keep rows where dc pick confirmations.sku = 'ATTA-WW-5KG' and day(dc pick confirmations.pick_ts) between 2026-06-20 and 2026-06-23; report shipment_id = dc pick confirmations.shipment_id, line = dc pick confirmations.line, cases_ordered = dc pick confirmations.cases_ordered, cases_confirmed = dc pick confirmations.cases_confirmed, slot = dc pick confirmations.slot.
+   result (2 rows): [["SHP-260620", "1", 18.0, 18.0, "A-07-03"], ["SHP-260622", "1", 16.0, 16.0, "A-07-03"]]
+-- Answer B:
+   covers: Stand-in: 5 kg atta till lines on the evening of 23 June from 18:00. Whether sales stopped at 20:00 is shown only by these lines.
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'ATTA-WW-5KG' and (pos lines may.bill_ts >= '2026-06-23T18:00' and pos lines may.bill_ts < '2026-06-24'); report bill_ts = pos lines may.bill_ts, qty = pos lines may.qty; sorted by bill_ts asc.
+   result (0 rows): []
+covers: Shipments that arrived on 23 June, to test whether a delivery is to blame.
+   plan: From shipment records; keep rows where (shipments.arrived_ts >= '2026-06-23' and shipments.arrived_ts < '2026-06-24'); report shipment_id = shipments.shipment_id, arrived_ts = shipments.arrived_ts, slot_start = shipments.slot_start, slot_end = shipments.slot_end, pallets = shipments.pallets.
+   result (1 rows): [["SHP-260623", "2026-06-23T06:18", "2026-06-23T06:00", "2026-06-23T06:30", 1.0]]
+covers: The shipping-notice lines for 5 kg atta on shipments that arrived on 23 June. What was really on the truck is in pick confirmations only where they match, not recorded here.
+   plan: From shipment records; inner-join shipping-notice line records on shipments.shipment_id = shipping notice lines.shipment_id; keep rows where shipping notice lines.sku = 'ATTA-WW-5KG' and (shipments.arrived_ts >= '2026-06-23' and shipments.arrived_ts < '2026-06-24'); report shipment_id = shipments.shipment_id, line = shipping notice lines.line, cases = shipping notice lines.cases, units = shipping notice lines.units.
+   result (0 rows): []
+
+=== Q114 (layer assigned: knowledge)
+QUESTION: How many days of safety stock is built into Store 014's reorder_point formula?
+-- Answer A:
+   covers: The reorder-point formula, its safety-stock term and the lead time are not recorded, so this gives each product's reorder point in days of forecast (reorder_point divided by forecast_units_per_day), a stand-in that bundl
+   plan: From forecast row records; keep rows where forecasts.forecast_units_per_day > 0; group by forecasts.sku; report sku = forecasts.sku, avg_reorder_point_days = avg of forecasts.reorder_point / forecasts.forecast_units_per_day, min_reorder_point_days = min of forecasts.reorder_point / forecasts.forecast_units_per_day, max_reorder_point_days = max of forecasts.reorder_point / forecasts.forecast_units_per_day, avg_sigma =
+   result (7 rows): [["ATTA-WW-10KG", 1.7908407355894995, 1.6022620169651274, 1.9313304721030042, 4.395714285714286, 9.82642857142857], ["ATTA-WW-1KG", 1.717967227449669, 1.510892480674631, 1.9836639439906651, 11.922857142857143, 28.525357142857143], ["ATTA-WW-5KG", 1.7593126831928814, 1.4735980352026197, 2.127659574468085, 10.008928571428571, 22.761428571428574], ["DAL-TOOR-1KG", 1.6982607062368882, 1.5330188679245282, 1.77705977382875
+-- Answer B:
+   covers: Shows the recorded sigma and reorder point inputs; the formula's safety-day count is not recorded, so it cannot be read from these values.
+   plan: From forecast row records; keep rows where forecasts.sku = 'ATTA-WW-5KG'; report sigma = forecasts.sigma, reorder_point = forecasts.reorder_point, forecast_units_per_day = forecasts.forecast_units_per_day.
+   result (5 rows): [[9.79, 39.0, 22.54], [10.05, 40.0, 22.82], [9.01, 37.0, 21.96], [9.0, 38.0, 22.39], [8.07, 37.0, 23.54]]
+-- Answer C:
+   covers: Average reorder point, forecast and sigma per SKU as evidence; the formula and any days of safety stock are not recorded
+   plan: From forecast row records; keep rows where day(forecasts.date) between 2026-06-01 and 2026-06-28; group by forecasts.sku; report sku = forecasts.sku, avg_forecast_per_day = avg of forecasts.forecast_units_per_day, avg_reorder_point = avg of forecasts.reorder_point, avg_sigma = avg of forecasts.sigma, avg_order_up_to = avg of forecasts.order_up_to.
+   result (7 rows): [["ATTA-WW-10KG", 9.82642857142857, 17.571428571428573, 4.395714285714286, 37.642857142857146], ["ATTA-WW-1KG", 28.525357142857143, 48.75, 11.922857142857143, 106.14285714285714], ["ATTA-WW-5KG", 22.761428571428574, 39.82142857142857, 10.008928571428571, 85.85714285714286], ["DAL-TOOR-1KG", 18.723214285714285, 31.821428571428573, 7.6450000000000005, 69.75], ["OIL-SUN-1L", 26.865000000000002, 39.5, 7.396071428571429, 
+-- Answer D:
+   covers: Reorder point expressed in days of forecast per product; the formula and the lead time behind it are not recorded, so the safety-stock part cannot be separated exactly.
+   plan: From forecast row records; keep rows where forecasts.date between 2026-06-01 and 2026-06-30 and forecasts.forecast_units_per_day > 0; group by forecasts.sku; report sku = forecasts.sku, avg_forecast_units_per_day = avg of forecasts.forecast_units_per_day, avg_reorder_point = avg of forecasts.reorder_point, avg_sigma = avg of forecasts.sigma, rop_days_of_forecast = avg of forecasts.reorder_point / forecasts.forecast_u
+   result (7 rows): [["ATTA-WW-10KG", 9.82642857142857, 17.571428571428573, 4.395714285714286, 1.7908407355894995], ["ATTA-WW-1KG", 28.525357142857143, 48.75, 11.922857142857143, 1.717967227449669], ["ATTA-WW-5KG", 22.761428571428574, 39.82142857142857, 10.008928571428571, 1.7593126831928814], ["DAL-TOOR-1KG", 18.723214285714285, 31.821428571428573, 7.6450000000000005, 1.6982607062368882], ["OIL-SUN-1L", 26.865000000000002, 39.5, 7.3960
+
+=== Q222 (layer assigned: schema)
+QUESTION: For each day in June 2026, what share of total revenue in store.pos_lines was paid by UPI, card, and cash (joining on bill_id to approved rows in payments.pos_payments)?
+-- Answer A:
+   covers: Daily takings by tender from approved payments (the bills and takings definition), with shares computed in code; pos-lines-may-june is not used for total revenue because it holds only the eleven followed items.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved'; group by day(pos payments.ts), pos payments.tender; report day = day(pos payments.ts), tender = pos payments.tender, takings_inr = sum of pos payments.amount_inr; sorted by day asc.
+   result (84 rows): [["2026-06-01", "UPI", 450061.0], ["2026-06-01", "card", 100846.73], ["2026-06-01", "cash", 208842.24], ["2026-06-02", "UPI", 401860.81], ["2026-06-02", "card", 62253.18], ["2026-06-02", "cash", 170621.8]]
+-- Answer B:
+   REFUSED: Revenue per day from pos-lines split by tender needs a bill-level join of pos-lines to approved pos-payments. The schema layer allows one table at a time, and pos-lines covers only the eleven followed
+
+=== Q103 (layer assigned: knowledge)
+QUESTION: Which SKUs in store.products never had a single write_offs row and never had a 'empty' row in store.shelf_audits during June 2026?
+-- Answer A:
+   covers: All products in the store.
+   plan: From product records; report sku = products.sku, name = products.name.
+   result (11 rows): [["ATTA-WW-5KG", "Whole wheat atta 5 kg"], ["ATTA-WW-1KG", "Whole wheat atta 1 kg"], ["ATTA-WW-10KG", "Whole wheat atta 10 kg"], ["RICE-SM-5KG", "Sona masoori rice 5 kg"], ["DAL-TOOR-1KG", "Toor dal 1 kg"], ["OIL-SUN-1L", "Sunflower oil 1 L pouch"]]
+covers: SKUs that did have at least one write-off row in June.
+   plan: From write-off records; group by write offs.sku; report sku = write offs.sku, writeoff_rows = count of *.
+   result (7 rows): [["ATTA-WW-5KG", 3], ["CURD-500G", 3], ["DAL-TOOR-1KG", 1], ["MILK-FC-500ML", 9], ["MILK-TONED-500ML", 15], ["RICE-SM-5KG", 2]]
+covers: SKUs that had at least one 'empty' shelf-audit row (audits 2026-06-02 to 2026-06-26); products missing from both lists are the answer.
+   plan: From shelf-audit row records; keep rows where shelf audits.status = 'empty'; group by shelf audits.sku; report sku = shelf audits.sku, empty_audits = count of *.
+   result (2 rows): [["ATTA-WW-5KG", 2], ["SUGAR-1KG", 1]]
+-- Answer B:
+   covers: Lists SKUs with no write-off row in June (recorded); the no-'empty'-shelf-audit half is not checked in this plan, so the answer is only partial.
+   plan: From product records; left-join write-off records on products.sku = write offs.sku; keep rows where write offs.sku is empty; report sku = products.sku; sorted by sku asc.
+   result (4 rows): [["ATTA-WW-10KG"], ["ATTA-WW-1KG"], ["BREAD-WHITE-400G"], ["OIL-SUN-1L"]]
+
+=== Q036 (layer assigned: knowledge)
+QUESTION: What was the typical basket size from 4 May to 28 June 2026?
+-- Answer A:
+   covers: Average units, lines and rupees per bill on till lines 4 May-28 June; till lines hold only the eleven followed items, so this is the basket of those items only (basket_value), not the full basket.
+   plan: From till line records; keep rows where day(pos lines may.bill_ts) between 2026-05-04 and 2026-06-28; report units_per_bill = sum of pos lines may.qty / count distinct of pos lines may.bill_id, lines_per_bill = count of * / count distinct of pos lines may.bill_id, inr_per_bill = sum of pos lines may.line_amount / count distinct of pos lines may.bill_id, bills = count distinct of pos lines may.bill_id.
+   result (1 rows): [[1.405043227665706, 1.2782780979827089, 90.74236311239193, 27760]]
+-- Answer B:
+   covers: Basket size is limited to the eleven followed items (other items on a bill are not recorded); lines, units and bills are given.
+   plan: From till line records; keep rows where day(pos lines may.bill_ts) between 2026-05-04 and 2026-06-28; report lines = count of *, bills = count distinct of pos lines may.bill_id, units = sum of pos lines may.qty.
+   result (1 rows): [[35485, 27760, 39004.0]]
+
+=== Q043 (layer assigned: knowledge)
+QUESTION: How many bags of 5 kg atta did shoppers want and not find between 23 and 26 June?
+-- Answer A:
+   covers: Stand-in: 11:00 shelf audits of 5 kg atta showing empty between 23 and 26 June (audits fall on Tuesday and Friday). Bags wanted but not found are not recorded.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty' and shelf audits.audit_ts between 2026-06-23 and 2026-06-26; report empty_audits = count of *.
+   result (1 rows): [[1]]
+-- Answer B:
+   covers: Recorded 5 kg atta sales 23-26 June; lost sales are not recorded (Rule 3) and must be estimated.
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG' and daily sales.date between 2026-06-23 and 2026-06-26; report date = daily sales.date, units_sold = daily sales.units_sold, revenue_inr = daily sales.revenue_inr; sorted by date asc.
+   result (4 rows): [["2026-06-23", 5.0, 1325.0], ["2026-06-24", 0.0, 0.0], ["2026-06-25", 0.0, 0.0], ["2026-06-26", 0.0, 0.0]]
+covers: Shelf audits of 5 kg atta 23-26 June (11:00 on Tue 23 and Fri 26) confirm when the shelf was empty.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and day(shelf audits.audit_ts) between 2026-06-23 and 2026-06-26; report audit_ts = shelf audits.audit_ts, status = shelf audits.status; sorted by audit_ts asc.
+   result (2 rows): [["2026-06-23T11:00", "on shelf"], ["2026-06-26T11:00", "empty"]]
+covers: Stand-in demand rate: average daily 5 kg atta sales 1-22 June; times the empty days 23-26 June gives an estimate of bags wanted and not found.
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG' and daily sales.date between 2026-06-01 and 2026-06-22; report avg_units_per_day = avg of daily sales.units_sold, days = count distinct of daily sales.date.
+   result (1 rows): [[22.59090909090909, 22]]
+
+=== Q044 (layer assigned: knowledge)
+QUESTION: Since 5 kg atta sales dropped 59% in the week of 8 June while the books showed stock on hand all week, how much shelf space should we reallocate from 5 kg to 1 kg atta?
+-- Answer A:
+   covers: Premise check: 5 kg atta units in week 1 (1-7 June), to compare with the week of 8 June.
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG' and daily sales.date between 2026-06-01 and 2026-06-07; report units = sum of daily sales.units_sold.
+   result (1 rows): [[217.0]]
+covers: Premise check: 5 kg atta units in the week of 8 June (8-14 June).
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG' and daily sales.date between 2026-06-08 and 2026-06-14; report units = sum of daily sales.units_sold.
+   result (1 rows): [[88.0]]
+covers: Premise check: closing book stock of 5 kg atta 8-14 June; books are a belief (Rule 1), stock with no sales means look at the shelf (Rule 2).
+   plan: From book-stock row records; keep rows where inventory book.sku = 'ATTA-WW-5KG' and inventory book.date between 2026-06-08 and 2026-06-14; report date = inventory book.date, book_on_hand_close = inventory book.book_on_hand_close; sorted by date asc.
+   result (7 rows): [["2026-06-08", 34.0], ["2026-06-09", 78.0], ["2026-06-10", 56.0], ["2026-06-11", 55.0], ["2026-06-12", 55.0], ["2026-06-13", 33.0]]
+
+=== Q203 (layer assigned: ontology)
+QUESTION: Did any customer pay twice in June, and how many?
+-- Answer A:
+   covers: Bills with more than one approved till payment (a bill stands in for a shopper; no customer identity is recorded).
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved'; group by pos payments.bill_id; keep groups where approved_payments > 1; report bill_id = pos payments.bill_id, approved_payments = count of *.
+   result (0 rows): []
+covers: Provider successes with no approved till payment on the same rrn: extra debits, the customer-charged-twice signal under Rule 10.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and (pos payments.till_status is empty or pos payments.till_status != 'approved'); report rrn = psp upi report.rrn, amount_inr = psp upi report.amount_inr.
+   result (26 rows): [["615521002766", 143.11], ["615619003319", 224.51], ["615908004963", 1325.54], ["615909004985", 564.24], ["616011005544", 532.71], ["616517008996", 362.94]]
+-- Answer B:
+   covers: Counts June provider successes with no approved till payment (definition: Extra debit, which Rule 10 treats as a customer charged twice until proven otherwise), since no customer identity is recorded.
+   plan: From UPI service provider's transaction records; left-join payment attempt records on psp upi report.rrn = pos payments.rrn; keep rows where psp upi report.status = 'success' and (pos payments.rrn is empty or pos payments.till_status != 'approved') and day(psp upi report.initiated_ts) between 2026-06-01 and 2026-06-30; report extra_debits = count of *, extra_debit_inr = sum of psp upi report.amount_inr.
+   result (1 rows): [[26, 13366.06]]
+
+=== Q002 (layer assigned: knowledge)
+QUESTION: What were the lost sales of 5 kg atta in June 2026?
+-- Answer A:
+   covers: Lost sales are not recorded (Rule 3); recorded daily units of 5 kg atta in June are the base for an estimate, e.g. normal daily rate times the days the shelf was empty.
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG' and daily sales.date between 2026-06-01 and 2026-06-30; report date = daily sales.date, units_sold = daily sales.units_sold, revenue_inr = daily sales.revenue_inr; sorted by date asc.
+   result (28 rows): [["2026-06-01", 30.0, 7950.0], ["2026-06-02", 36.0, 9540.0], ["2026-06-03", 22.0, 5830.0], ["2026-06-04", 28.0, 7420.0], ["2026-06-05", 32.0, 8480.0], ["2026-06-06", 25.0, 6625.0]]
+covers: Shelf audits of 5 kg atta in June (on-shelf availability) show when the shelf was empty; lost sales themselves are not recorded.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report audit_ts = shelf audits.audit_ts, status = shelf audits.status; sorted by audit_ts asc.
+   result (8 rows): [["2026-06-02T11:00", "on shelf"], ["2026-06-05T11:00", "on shelf"], ["2026-06-09T11:00", "on shelf"], ["2026-06-12T11:00", "empty"], ["2026-06-16T11:00", "on shelf"], ["2026-06-19T11:00", "on shelf"]]
+-- Answer B:
+   covers: Stand-in: count of 11:00 shelf-audit rows showing the 5 kg atta empty. Lost sales are not recorded, so an empty audit is evidence of a possible lost sale, not a count of bags.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku = 'ATTA-WW-5KG' and shelf audits.status = 'empty'; report empty_audits = count of *.
+   result (1 rows): [[2]]
+
+=== Q234 (layer assigned: knowledge)
+QUESTION: How much does a price change move demand for 5 kg atta (price elasticity)?
+-- Answer A:
+   covers: Prices 5 kg atta sold at (May-June) and units at each; demand is not recorded, so elasticity can only be read from sales at different prices, if any.
+   plan: From till line records; keep rows where pos lines may.sku_scanned = 'ATTA-WW-5KG'; group by pos lines may.unit_price; report unit_price = pos lines may.unit_price, lines = count of *, units = sum of pos lines may.qty, first_day = min of day(pos lines may.bill_ts), last_day = max of day(pos lines may.bill_ts).
+   result (1 rows): [[265.0, 1177, 1198.0, "2026-05-04", "2026-06-28"]]
+-- Answer B:
+   covers: Daily sales units and revenue of 5 kg atta as a stand-in; demand is not recorded and price changes are not logged, so elasticity cannot be measured.
+   plan: From daily sales row records; keep rows where daily sales.sku = 'ATTA-WW-5KG'; report date = daily sales.date, units_sold = daily sales.units_sold, revenue_inr = daily sales.revenue_inr; sorted by date asc.
+   result (28 rows): [["2026-06-01", 30.0, 7950.0], ["2026-06-02", 36.0, 9540.0], ["2026-06-03", 22.0, 5830.0], ["2026-06-04", 28.0, 7420.0], ["2026-06-05", 32.0, 8480.0], ["2026-06-06", 25.0, 6625.0]]
+
+=== Q259 (layer assigned: knowledge)
+QUESTION: What is Store 014's market share in its area?
+-- Answer A:
+   covers: The area's market and competitors are not recorded (external), so market share cannot be worked out; this gives only Store 014's own side, its bills and takings in the June records.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved'; report bills = count of *, takings_inr = sum of pos payments.amount_inr.
+   result (1 rows): [[30077, 17570666.87]]
+-- Answer B:
+   REFUSED: Nothing is recorded about other stores or the area's total sales, so no market share can be formed.
+
+=== Q107 (layer assigned: knowledge)
+QUESTION: Which SKU had the highest shrink in June 2026—and does that mean it had the most theft?
+-- Answer A:
+   covers: Net hand-count adjustment per SKU in stock-counts-june (packs), most negative first, as one shrink measure.
+   plan: From stock count records; group by stock counts.sku; report sku = stock counts.sku, adj_packs = sum of stock counts.adjustment; sorted by adj_packs asc.
+   result (11 rows): [["MILK-TONED-500ML", -81.0], ["ATTA-WW-5KG", -64.0], ["OIL-SUN-1L", -13.0], ["CURD-500G", -6.0], ["BREAD-WHITE-400G", -5.0], ["RICE-SM-5KG", -4.0]]
+covers: Write-off units per SKU and reason (damaged, expired) in write-offs-june, a second shrink measure that shows the damage and expiry part.
+   plan: From write-off records; group by write offs.sku, write offs.reason; report sku = write offs.sku, reason = write offs.reason, units = sum of write offs.units; sorted by units desc.
+   result (8 rows): [["MILK-TONED-500ML", "expired", 291.0], ["MILK-FC-500ML", "expired", 198.0], ["MILK-TONED-500ML", "damaged", 5.0], ["ATTA-WW-5KG", "damaged", 3.0], ["CURD-500G", "damaged", 3.0], ["RICE-SM-5KG", "damaged", 2.0]]
+covers: Theft is not recorded: no table holds a theft or cause code, so only the count triggers (manager request after complaints, scheduled full count) are shown beside the adjustments.
+   plan: From stock count records; group by stock counts.trigger; report trigger = stock counts.trigger, adj_packs = sum of stock counts.adjustment.
+   result (2 rows): [["manager request after complaints", 93.0], ["scheduled full count", -55.0]]
+
+=== Q200 (layer assigned: schema)
+QUESTION: Which hours in June had a burst of UPI timeouts (3+ timeouts and >10× the monthly rate)?
+-- Answer A:
+   covers: June UPI attempts by till status, giving the monthly timeout rate as 'failed: no response' attempts over all UPI attempts.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by pos payments.till_status; report till_status = pos payments.till_status, upi_attempts = count of *.
+   result (4 rows): [["approved", 18384], ["declined", 589], ["failed", 145], ["failed: no response", 48]]
+covers: Lists the June clock hours with 3 or more UPI timeouts ('failed: no response'), the first test of a burst.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and pos payments.till_status = 'failed: no response' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by day(pos payments.ts), hour(pos payments.ts); keep groups where timeouts >= 3; report pay_date = day(pos payments.ts), clock_hour = hour(pos payments.ts), timeouts = count of *; sorted by timeouts desc.
+   result (2 rows): [["2026-06-20", 19, 16], ["2026-06-20", 18, 12]]
+covers: UPI attempts per clock hour for 1 to 14 June, so a candidate hour's timeout rate (its timeouts over its attempts) can be tested against more than 10 times the monthly rate.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and day(pos payments.ts) between 2026-06-01 and 2026-06-14; group by day(pos payments.ts), hour(pos payments.ts); report pay_date = day(pos payments.ts), clock_hour = hour(pos payments.ts), upi_attempts = count of *; sorted by pay_date asc, clock_hour asc.
+   result (200 rows): [["2026-06-01", 7, 69], ["2026-06-01", 8, 52], ["2026-06-01", 9, 60], ["2026-06-01", 10, 53], ["2026-06-01", 11, 42], ["2026-06-01", 12, 35]]
+-- Answer B:
+   covers: Counts UPI timeouts per hour and keeps hours with 3 or more; the 10x monthly-rate comparison needs a monthly baseline that this single-table plan does not compute, so the reply applies it to these counts.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and pos payments.till_status = 'failed: no response' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by hour(pos payments.ts); keep groups where timeouts >= 3; report hour = hour(pos payments.ts), timeouts = count of *; sorted by timeouts desc.
+   result (4 rows): [[19, 17], [18, 13], [16, 3], [11, 3]]
+
+=== Q232 (layer assigned: knowledge)
+QUESTION: Which payment app (Google Pay, PhonePe, Paytm) had the highest timeout rate at Store 014 on 20 June 2026?
+-- Answer A:
+   covers: No record holds the customer's payment app (tender is only 'UPI'), so this gives the UPI timeout rate on 20 June 2026 across all apps, by till status.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and day(pos payments.ts) = '2026-06-20'; group by pos payments.till_status; report till_status = pos payments.till_status, upi_attempts = count of *.
+   result (4 rows): [["approved", 597], ["declined", 20], ["failed", 7], ["failed: no response", 29]]
+-- Answer B:
+   covers: UPI timeouts per hour on 20 June as evidence; the payment app used is not recorded.
+   plan: From payment attempt records; keep rows where pos payments.tender = 'UPI' and pos payments.till_status = 'failed: no response' and day(pos payments.ts) = '2026-06-20'; group by hour(pos payments.ts); report hour = hour(pos payments.ts), timeouts = count of *.
+   result (3 rows): [[12, 1], [18, 12], [19, 16]]
+
+=== Q187 (layer assigned: schema)
+QUESTION: How many customer complaints in June 2026 were about being charged twice?
+-- Answer A:
+   covers: Counts the June 2026 customer complaints of the kind 'charged twice'.
+   plan: From complaint records; keep rows where customer complaints.kind = 'charged twice' and day(customer complaints.complaint_ts) between 2026-06-01 and 2026-06-30; report complaints = count of *.
+   result (1 rows): [[23]]
+
+=== Q104 (layer assigned: ontology)
+QUESTION: On 28 June 2026, what was Store 014's total inventory value at cost—and should we trust that number for MILK-TONED-500ML and MILK-FC-500ML before the 22:30 stock count?
+-- Answer A:
+   covers: Values each product's closing book stock on 28 June at its single cost, so the total inventory value at cost is the sum of these rows, covering only the eleven recorded products and resting on book stock, which is a beli
+   plan: From book-stock row records; inner-join product records on inventory book.sku = products.sku; keep rows where inventory book.date = '2026-06-28'; report sku = inventory book.sku, name = products.name, book_on_hand_close = inventory book.book_on_hand_close, cost_inr = products.cost_inr, value_at_cost_inr = inventory book.book_on_hand_close * products.cost_inr; sorted by value_at_cost_inr desc.
+   result (11 rows): [["RICE-SM-5KG", "Sona masoori rice 5 kg", 49.0, 301.0, 14749.0], ["ATTA-WW-5KG", "Whole wheat atta 5 kg", 63.0, 228.0, 14364.0], ["ATTA-WW-10KG", "Whole wheat atta 10 kg", 27.0, 431.0, 11637.0], ["ATTA-WW-1KG", "Whole wheat atta 1 kg", 168.0, 49.5, 8316.0], ["CURD-500G", "Curd 500 g pouch", 94.0, 29.5, 2773.0], ["OIL-SUN-1L", "Sunflower oil 1 L pouch", 20.0, 134.0, 2680.0]]
+covers: Checks the 22:30 count on 28 June for the two milks, setting the book just before the count against the packs counted, the observation that can contradict the book figure (Rules 1 and 12).
+   plan: From stock count records; keep rows where stock counts.sku in ['MILK-TONED-500ML', 'MILK-FC-500ML'] and stock counts.count_ts between 2026-06-28T00:00 and 2026-06-28T23:59; report count_ts = stock counts.count_ts, sku = stock counts.sku, trigger = stock counts.trigger, book_before = stock counts.book_before, counted = stock counts.counted, adjustment = stock counts.adjustment; sorted by count_ts asc.
+   result (2 rows): [["2026-06-28T22:30", "MILK-TONED-500ML", "scheduled full count", 95.0, 40.0, -55.0], ["2026-06-28T22:30", "MILK-FC-500ML", "scheduled full count", 30.0, 78.0, 48.0]]
+covers: Lists the June days up to 28 June on which either milk's closing book stock was negative, which no shelf can hold, as further evidence on whether the milk book figures can be trusted.
+   plan: From book-stock row records; keep rows where inventory book.sku in ['MILK-TONED-500ML', 'MILK-FC-500ML'] and inventory book.date between 2026-06-01 and 2026-06-28 and inventory book.book_on_hand_close < 0; report date = inventory book.date, sku = inventory book.sku, book_on_hand_close = inventory book.book_on_hand_close; sorted by date asc.
+   result (6 rows): [["2026-06-02", "MILK-FC-500ML", -5.0], ["2026-06-09", "MILK-FC-500ML", -5.0], ["2026-06-11", "MILK-FC-500ML", -15.0], ["2026-06-12", "MILK-FC-500ML", -12.0], ["2026-06-13", "MILK-FC-500ML", -14.0], ["2026-06-20", "MILK-FC-500ML", -13.0]]
+
+=== Q061 (layer assigned: knowledge)
+QUESTION: When was the 5 kg atta shelf restocked in June 2026, and how long did each restock take?
+-- Answer A:
+   covers: Shelf restock times are not recorded (restock_times); only back-door receipts of 5 kg atta in June.
+   plan: From goods-receipt line records; keep rows where goods receipts.sku_booked = 'ATTA-WW-5KG' and day(goods receipts.received_ts) between 2026-06-01 and 2026-06-30; report received_ts = goods receipts.received_ts, shipment_id = goods receipts.shipment_id, units_booked = goods receipts.units_booked; sorted by received_ts asc.
+   result (11 rows): [["2026-06-01T06:20", "SHP-260601", 52.0], ["2026-06-03T06:16", "SHP-260603", 64.0], ["2026-06-05T06:21", "SHP-260605", 48.0], ["2026-06-07T06:10", "SHP-260607", 60.0], ["2026-06-09T06:17", "SHP-260609", 56.0], ["2026-06-14T06:16", "SHP-260614", 56.0]]
+covers: Restock not recorded; June shelf audits of 5 kg atta.
+   plan: From shelf-audit row records; keep rows where shelf audits.sku in ['ATTA-WW-5KG'] and day(shelf audits.audit_ts) between 2026-06-01 and 2026-06-30; report audit_ts = shelf audits.audit_ts, sku = shelf audits.sku, status = shelf audits.status; sorted by audit_ts asc.
+   result (8 rows): [["2026-06-02T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-05T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-09T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-12T11:00", "ATTA-WW-5KG", "empty"], ["2026-06-16T11:00", "ATTA-WW-5KG", "on shelf"], ["2026-06-19T11:00", "ATTA-WW-5KG", "on shelf"]]
+-- Answer B:
+   covers: Shelf restock times are not recorded (restock_times); only back-door receipts of 5 kg atta in June 2026 are listed.
+   plan: From goods-receipt line records; keep rows where goods receipts.sku_booked = 'ATTA-WW-5KG' and day(goods receipts.received_ts) between 2026-06-01 and 2026-06-30; report received_ts = goods receipts.received_ts, units_booked = goods receipts.units_booked, grn_id = goods receipts.grn_id; sorted by received_ts asc.
+   result (11 rows): [["2026-06-01T06:20", 52.0, "GRN-260601"], ["2026-06-03T06:16", 64.0, "GRN-260603"], ["2026-06-05T06:21", 48.0, "GRN-260605"], ["2026-06-07T06:10", 60.0, "GRN-260607"], ["2026-06-09T06:17", 56.0, "GRN-260609"], ["2026-06-14T06:16", 56.0, "GRN-260614"]]
+
+=== Q118 (layer assigned: schema)
+QUESTION: How many distinct store orders (distinct order ids, each of which can have several lines) were sent to the warehouse in June 2026?
+-- Answer A:
+   covers: Counts the distinct store order ids created in June 2026 (orders are recorded 1 to 27 June), with their number of lines.
+   plan: From store order line records; keep rows where day(store orders.created_ts) between 2026-06-01 and 2026-06-30; report distinct_orders = count distinct of store orders.order_id, order_lines = count of *.
+   result (1 rows): [[24, 68]]
+
+=== Q264 (layer assigned: knowledge)
+QUESTION: How many sales did Store 014 lose to the road closure on 14 June 2026?
+-- Answer A:
+   covers: Sales on 14 June by sku. Lost sales are not recorded and the road closure is not recorded, so no loss can be counted.
+   plan: From daily sales row records; keep rows where daily sales.date = '2026-06-14'; group by daily sales.sku; report sku = daily sales.sku, units_sold = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr.
+   result (11 rows): [["ATTA-WW-10KG", 10.0, 4990.0], ["ATTA-WW-1KG", 32.0, 1856.0], ["ATTA-WW-5KG", 23.0, 6095.0], ["BREAD-WHITE-400G", 70.0, 3150.0], ["CURD-500G", 62.0, 1984.0], ["DAL-TOOR-1KG", 29.0, 4872.0]]
+-- Answer B:
+   covers: Daily units and revenue around 14 June 2026 (10 to 18 June); lost sales and the road closure are not recorded, so no loss is computed.
+   plan: From daily sales row records; keep rows where daily sales.date between 2026-06-10 and 2026-06-18; group by daily sales.date; report date = daily sales.date, units = sum of daily sales.units_sold, revenue = sum of daily sales.revenue_inr; sorted by date asc.
+   result (9 rows): [["2026-06-10", 691.0, 46180.0], ["2026-06-11", 675.0, 38379.0], ["2026-06-12", 607.0, 41784.0], ["2026-06-13", 747.0, 47117.0], ["2026-06-14", 660.0, 46233.0], ["2026-06-15", 614.0, 39029.0]]
+-- Answer C:
+   covers: Recorded sales on 14 June for the eleven followed items; the road closure is not recorded (cause), and lost sales are not recorded, so this is the sales side only.
+   plan: From daily sales row records; keep rows where daily sales.date = '2026-06-14'; report units_sold = sum of daily sales.units_sold, revenue_inr = sum of daily sales.revenue_inr.
+   result (1 rows): [[660.0, 46233.0]]
+covers: Forecast units for 14 June as a demand stand-in, to be set against recorded sales; by rule 3 the lost sales are an estimate (forecast minus sales) with the method stated, not a record.
+   plan: From forecast row records; keep rows where forecasts.date = '2026-06-14'; report forecast_demand_units = sum of forecasts.forecast_units_per_day.
+   result (1 rows): [[151.05]]
+-- Answer D:
+   covers: Daily bills and takings around 14 June; a road closure and lost sales are not recorded, so only a dip against nearby days can be shown.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-07 and 2026-06-21; group by day(pos payments.ts); report day = day(pos payments.ts), bills = count of *, takings_inr = sum of pos payments.amount_inr; sorted by day asc.
+   result (15 rows): [["2026-06-07", 919, 540699.36], ["2026-06-08", 808, 486541.3], ["2026-06-09", 752, 432491.33], ["2026-06-10", 1139, 672193.94], ["2026-06-11", 967, 554779.65], ["2026-06-12", 893, 495665.62]]
+
+=== Q049 (layer assigned: knowledge)
+QUESTION: Which hour of the day (07:00 to 21:00) had the highest average basket value across store.pos_lines in June 2026?
+-- Answer A:
+   covers: Average rupees per bill on June till lines by hour of bill_ts (07:00-21:00); till lines hold only the eleven followed items, so this is their basket value, not the full bill.
+   plan: From till line records; keep rows where day(pos lines may.bill_ts) between 2026-06-01 and 2026-06-30 and hour(pos lines may.bill_ts) between 7 and 21; group by hour(pos lines may.bill_ts); report hour = hour(pos lines may.bill_ts), avg_basket_inr = sum of pos lines may.line_amount / count distinct of pos lines may.bill_id, bills = count distinct of pos lines may.bill_id; sorted by avg_basket_inr desc.
+   result (15 rows): [[20, 133.65894465894465, 777], [21, 119.59966499162479, 597], [19, 112.43422263109476, 1087], [12, 101.33333333333333, 618], [17, 100.95359848484848, 1056], [18, 97.91078669910787, 1233]]
+-- Answer B:
+   covers: Basket value is a bill total (proxy for a shopper's spend); average approved bill by hour of payment in June.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by hour(pos payments.ts); report hour = hour(pos payments.ts), avg_bill_inr = avg of pos payments.amount_inr, bills = count distinct of pos payments.bill_id; sorted by avg_bill_inr desc.
+   result (15 rows): [[16, 608.8253034300791, 1895], [10, 604.8933483652762, 1774], [9, 599.6261780619774, 2033], [17, 595.9049979261717, 2411], [14, 591.8053450807636, 1362], [7, 591.3680892782645, 2397]]
+-- Answer C:
+   covers: Stand-in: basket value is the line amounts of the eleven followed items per bill, averaged by hour over June bills. Not the full bill, so it is not the true basket value.
+   plan: From till line records; keep rows where pos lines may.bill_ts between 2026-06-01 and 2026-06-28T23:59; group by hour(pos lines may.bill_ts); report hour = hour(pos lines may.bill_ts), avg_basket_inr = sum of pos lines may.line_amount / count distinct of pos lines may.bill_id; sorted by avg_basket_inr desc.
+   result (1 rows): [[20, 133.65894465894465]]
+
+=== Q253 (layer assigned: knowledge)
+QUESTION: Which cashier rang up the 5,000th bill of June 2026?
+-- Answer A:
+   covers: No table records cashiers (person identity), so counting approved June bills by day only places the 5,000th bill on a date, not who rang it up.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and day(pos payments.ts) between 2026-06-01 and 2026-06-30; group by day(pos payments.ts); report pay_date = day(pos payments.ts), bills = count of *; sorted by pay_date asc.
+   result (28 rows): [["2026-06-01", 1299], ["2026-06-02", 1089], ["2026-06-03", 997], ["2026-06-04", 974], ["2026-06-05", 978], ["2026-06-06", 1344]]
+-- Answer B:
+   covers: Number of approved bills in June (to check the 5,000th exists); cashiers are not recorded.
+   plan: From payment attempt records; keep rows where pos payments.till_status = 'approved' and pos payments.ts between 2026-06-01 and 2026-06-28; report bills = count distinct of pos payments.bill_id.
+   result (1 rows): [[30077]]
+-- Answer C:
+   REFUSED: No table identifies a cashier or till operator; payments record only bill, tender, status and time.
