@@ -41,6 +41,11 @@ check("a new question with no planner is refused politely", rn["decision"] == "n
 rc = C.answer("Why do shoppers choose UPI?", plan_fn=lambda q: {"cannot": "no table records why shoppers choose a way to pay"}, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
 check("a model's 'cannot' becomes a code-written polite refusal", rc["decision"] == "no_record" and rc["reply"].startswith(C.PREFIX))
 
+g = C.run_gap("x", 1)
+check("a gap plan refuses outright, with the knowledge layer's reason and what would be needed", g["decision"] == "no_record" and g["message"].startswith(C.PREFIX) and "would need" in g["message"])
+check("an unknown gap number is refused", C.run_gap("x", 9999)["decision"] == "no_record")
+rg = C.answer("What did stockouts cost?", plan_fn=lambda q: {"gap": 17}, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+check("a gap plan is stored and served from the cache", rg["decision"] == "no_record" and rg["source"] == "planned")
 full = C.load()
 if full["entries"]:
     h1 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]

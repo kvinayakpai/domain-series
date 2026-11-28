@@ -27,6 +27,14 @@ if cmd == "plan":
         e = C.put(c, q["question"], plan, status="checked", source="claude-agent:prompt_v4")
         (added if e else bad).append(q["id"] if e else (q["id"], "plan not usable"))
     C.save(c); print("added", len(added), "not stored", bad)
+elif cmd == "gap":   # questions on the knowledge layer's list of 63 that were answered with partial evidence: refuse outright, from the knowledge layer's entry
+    c = C.load(); g = json.load(open(Path(__file__).resolve().parents[1] / "knowledge-layer" / "gap-questions-in-benchmark.json")); qs = {q["id"]: q for q in QS}; n = 0
+    for x in g:
+        q = qs[x["benchmark_id"]]; e = c["entries"][C.key_of(q["question"])]
+        if e["decision"] != "answer": continue
+        old = e["plan"]; new = C.put(c, q["question"], {"gap": x["gap_n"]}, status="checked", source="knowledge-layer gap list")
+        new["replaced_plan"] = old; n += 1
+    C.save(c); print(n, "answered gap questions changed to outright refusals")
 elif cmd == "run":
     n = sys.argv[2]; c = C.load(); rows = []
     for q in QS:

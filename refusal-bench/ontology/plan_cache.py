@@ -16,6 +16,7 @@ import planner as P
 
 CACHE = ROOT / "refusal-bench" / "plan-cache" / "accepted-plans.json"
 SEMANTIC = ROOT / "refusal-bench" / "semantic-layer" / "store-014-semantic-layer.json"
+KNOWLEDGE = ROOT / "refusal-bench" / "knowledge-layer" / "store-014-knowledge-layer.json"
 DATA = ROOT / "public" / "data" / "india-grocery"
 PREFIX = P.PREFIX
 
@@ -34,12 +35,12 @@ def fingerprint(text): return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 _DFP = None
 def data_fingerprint():
-    """A hash of the 21 record files and the semantic layer: if either changes, cached answers are stale."""
+    """A hash of the 21 record files, the semantic layer and the knowledge layer: if either changes, cached answers are stale."""
     global _DFP
     if _DFP is None:
         h = hashlib.sha256()
         for f in sorted(DATA.glob("*.csv")): h.update(f.name.encode()); h.update(f.read_bytes())
-        h.update(SEMANTIC.read_bytes()); _DFP = h.hexdigest()[:16]
+        h.update(SEMANTIC.read_bytes()); h.update(KNOWLEDGE.read_bytes()); _DFP = h.hexdigest()[:16]
     return _DFP
 
 
@@ -76,12 +77,28 @@ def render_metric(r):
     return head + (body if len(rows) == 1 else f"{len(rows)} rows (columns: {', '.join(cols)}):\n{body}") + (f"\nUnit: {r['unit']}." if r["unit"] else "") + (f"\nCaveat: {r['caveat']}" if r["caveat"] else "")
 
 
+# ---- gap plans: the knowledge layer's own list of questions the records cannot answer
+_GAPS = None
+def gap_entry(n):
+    global _GAPS
+    if _GAPS is None: _GAPS = {i["n"]: i for g in json.load(open(KNOWLEDGE))["unanswerable"]["list"] for i in g["items"]}
+    return _GAPS.get(n)
+
+def run_gap(question, n):
+    """A plan {"gap": n} refuses outright, with the reason and what would have to be recorded, both taken from the knowledge layer's entry n."""
+    g = gap_entry(n)
+    if g is None: return dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", message=PREFIX + f"gap {n} is not in the knowledge layer.", trace=[])
+    return dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", gap=n, message=PREFIX + g["why_not"] + " To answer it, Store 014 would need: " + g["would_answer_it"] + ".", trace=[])
+
+
 # ---- running any accepted plan
 def run_plan_any(question, plan):
     """Run a stored plan the way the live path does: a metric id, a list of parts, a single plan, or a model's 'cannot'. Returns (result, reply_text)."""
     if not isinstance(plan, dict): r = dict(decision="no_record", layers=["schema"], failed_layer="schema", message=PREFIX + "no usable plan.", trace=[]); return r, P.render(question, r)
     if "metric" in plan:
         r = run_metric(question, plan["metric"]); return r, (render_metric(r) if r["decision"] == "answer" else P.render(question, r))
+    if "gap" in plan:
+        r = run_gap(question, plan["gap"]); return r, r["message"]
     if "cannot" in plan:
         r = dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", message=PREFIX + str(plan["cannot"]), trace=[]); return r, P.render(question, r)
     # the panel's rule: plans are run as checked; render() adds what is not recorded and the stand-ins used (knowledge layer as notes, not a veto)
@@ -135,6 +152,13 @@ if __name__ == "__main__":
             e = put(c, p["question"], plan, status="checked", source=f"panel:{p['expert']}")
             if e: n += 1; same += (e["decision"] == p["decision"])
         save(c); print(n, "plans stored;", same, "give the same decision as the panel run")
+    if cmd == "refresh":   # after the data fingerprint changed: re-run each stored plan; keep it only if it still gives its accepted reply
+        c = load(); kept = moved = 0; moved_ids = []
+        for k, e in list(c["entries"].items()):
+            r, reply = run_plan_any(e["question"], e["plan"])
+            if fingerprint(reply) == e["reply_fingerprint"]: e["data_fingerprint"] = data_fingerprint(); kept += 1
+            else: moved += 1; moved_ids.append(k)
+        c["data_fingerprint"] = data_fingerprint(); save(c); print(kept, "plans re-stamped;", moved, "changed and left blocked", moved_ids[:5])
     if cmd == "check":
         c = load(); bad = []
         for k, e in c["entries"].items():
