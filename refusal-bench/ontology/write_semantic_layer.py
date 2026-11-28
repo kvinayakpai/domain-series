@@ -4,7 +4,7 @@ import json, sys
 from pathlib import Path
 M = json.load(open(sys.argv[1]));
 def _i(c): return int(c) if isinstance(c, float) and c.is_integer() else c
- out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 LAYER = {"schema": "Schema (data model)", "ontology": "Ontology (business definition)", "knowledge": "Knowledge (stand-in; the thing itself is not recorded)"}
 SRC = {"ontology": "defined in the ontology", "derived": "proposed here from the recorded columns (owner to confirm)"}
 AREAS = ["Sales", "Stock", "Forecast", "Supply", "Payments"]

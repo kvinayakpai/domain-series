@@ -22,8 +22,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 
 | Area | Metric | Layer | June value |
 |---|---|---|---|
-| Sales | Units sold | schema | 19,265.0 units |
-| Sales | Revenue (followed items) | schema | 1,243,937.0 rupees |
+| Sales | Units sold | schema | 19,265 units |
+| Sales | Revenue (followed items) | schema | 1,243,937 rupees |
 | Sales | Average realised price per unit | schema | 64.57 rupees per unit |
 | Sales | Bills | ontology | 30,077 bills |
 | Sales | Takings | ontology | 17,570,666.87 rupees |
@@ -32,34 +32,34 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Sales | Bills needing a second payment attempt | schema | 846 bills |
 | Sales | Retry payment attempts | schema | 872 attempts |
 | Sales | List margin per unit | knowledge | see below  |
-| Stock | Write-off units | schema | 504.0 units |
+| Stock | Write-off units | schema | 504 units |
 | Stock | Write-offs by reason | schema | see below  |
 | Stock | Write-off rate | schema | 3.2 % |
 | Stock | On-shelf availability | ontology | 96.6 % |
 | Stock | On-shelf availability by product | ontology | see below  |
 | Stock | Book stock at the last day | schema | see below  |
 | Stock | Days of cover | schema | see below  |
-| Stock | Count accuracy | schema | 16.0 % |
-| Stock | Count adjustments (net and gross) | schema | 38.0 / 406.0  |
+| Stock | Count accuracy | schema | 16 % |
+| Stock | Count adjustments (net and gross) | schema | 38 / 406  |
 | Stock | Average count variance | schema | 23.7 % |
-| Stock | Fresh units delivered | schema | 15852.0 / 784.0  |
-| Stock | Shelf life at delivery | schema | 2.0 days |
+| Stock | Fresh units delivered | schema | 15852 / 784  |
+| Stock | Shelf life at delivery | schema | 2 days |
 | Forecast | Forecast error (WMAPE vs recorded sales) | knowledge | 28.9 % |
 | Forecast | Forecast bias | knowledge | 0.9 % |
-| Forecast | Units auto-ordered by the forecast | schema | 4,130.0 units |
-| Supply | Cases ordered | schema | 689.0 cases |
+| Forecast | Units auto-ordered by the forecast | schema | 4,130 units |
+| Supply | Cases ordered | schema | 689 cases |
 | Supply | Store orders | schema | 24 orders |
 | Supply | Fill rate (in full, by cases) | ontology | 99.56 % |
 | Supply | Pick accuracy (lines in full) | schema | 97.1 / 70  |
-| Supply | On-time arrival rate | ontology | 23 / 25 / 92.0  |
-| Supply | OTIF per delivery | ontology | 22 / 25 / 88.0  |
-| Supply | OTIF per line | ontology | 63 / 70 / 90.0  |
-| Supply | Receipt accuracy | schema | 100.0 / 70  |
+| Supply | On-time arrival rate | ontology | 23 / 25 / 92  |
+| Supply | OTIF per delivery | ontology | 22 / 25 / 88  |
+| Supply | OTIF per line | ontology | 63 / 70 / 90  |
+| Supply | Receipt accuracy | schema | 100 / 70  |
 | Supply | Order-to-receipt lead time | ontology | 8.4 hours |
 | Supply | Transit time | schema | 1.85 hours |
-| Supply | Pallets per shipment | schema | 1.2 / 30.0  |
-| Supply | Shipped weight (case weight) | ontology | 11,766.0 kg |
-| Supply | Warehouse stock adjustments | schema | -96.0 / 6672.0  |
+| Supply | Pallets per shipment | schema | 1.2 / 30  |
+| Supply | Shipped weight (case weight) | ontology | 11,766 kg |
+| Supply | Warehouse stock adjustments | schema | -96 / 6672  |
 | Payments | UPI payment attempts | schema | 19,166 attempts |
 | Payments | UPI success rate (till view) | ontology | 95.92 % |
 | Payments | UPI technical failure rate | ontology | 193 / 145 / 19166 / 1.01 / 0.76  |
@@ -73,8 +73,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Refund coverage of extra debits | ontology | 23 / 26 / 88.5  |
 | Payments | Refund wait (from the extra debit) | ontology | median 4.86, max 7.8 (n = 23)  |
 | Payments | Refund wait (from the complaint) | ontology | median 3.0, max 5.0 (n = 23)  |
-| Payments | UPI settlement totals | schema | 10798593.78 / 11301.86 / 0.0 / 10787291.92 / 18410.0  |
-| Payments | MDR rate | ontology | 0.0 % |
+| Payments | UPI settlement totals | schema | 10798593.78 / 11301.86 / 0 / 10787291.92 / 18410  |
+| Payments | MDR rate | ontology | 0 % |
 | Payments | Settlement identity (net = gross - refunds - MDR) | ontology | 29 / 29  |
 
 ## Sales
@@ -95,7 +95,7 @@ select sum(units_sold) from daily_sales
 
 **June value:**
 
-19,265.0
+19,265
 
 ### Revenue (followed items)
 
@@ -113,7 +113,7 @@ select round(sum(revenue_inr),2) from daily_sales
 
 **June value:**
 
-1,243,937.0
+1,243,937
 
 ### Average realised price per unit
 
@@ -263,17 +263,17 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 
 | sku | price_inr | cost_inr | margin | margin_pct |
 |---|---|---|---|---|
-| ATTA-WW-10KG | 499.0 | 431.0 | 68.0 | 13.6 |
-| ATTA-WW-1KG | 58.0 | 49.5 | 8.5 | 14.7 |
-| ATTA-WW-5KG | 265.0 | 228.0 | 37.0 | 14.0 |
-| BREAD-WHITE-400G | 45.0 | 39.0 | 6.0 | 13.3 |
-| CURD-500G | 32.0 | 29.5 | 2.5 | 7.8 |
-| DAL-TOOR-1KG | 168.0 | 146.0 | 22.0 | 13.1 |
-| MILK-FC-500ML | 34.0 | 32.3 | 1.7 | 5.0 |
-| MILK-TONED-500ML | 26.0 | 24.7 | 1.3 | 5.0 |
-| OIL-SUN-1L | 152.0 | 134.0 | 18.0 | 11.8 |
-| RICE-SM-5KG | 349.0 | 301.0 | 48.0 | 13.8 |
-| SUGAR-1KG | 48.0 | 42.0 | 6.0 | 12.5 |
+| ATTA-WW-10KG | 499 | 431 | 68 | 13.6 |
+| ATTA-WW-1KG | 58 | 49.5 | 8.5 | 14.7 |
+| ATTA-WW-5KG | 265 | 228 | 37 | 14 |
+| BREAD-WHITE-400G | 45 | 39 | 6 | 13.3 |
+| CURD-500G | 32 | 29.5 | 2.5 | 7.8 |
+| DAL-TOOR-1KG | 168 | 146 | 22 | 13.1 |
+| MILK-FC-500ML | 34 | 32.3 | 1.7 | 5 |
+| MILK-TONED-500ML | 26 | 24.7 | 1.3 | 5 |
+| OIL-SUN-1L | 152 | 134 | 18 | 11.8 |
+| RICE-SM-5KG | 349 | 301 | 48 | 13.8 |
+| SUGAR-1KG | 48 | 42 | 6 | 12.5 |
 
 
 ## Stock
@@ -294,7 +294,7 @@ select sum(units) from write_offs
 
 **June value:**
 
-504.0
+504
 
 ### Write-offs by reason
 
@@ -314,8 +314,8 @@ select reason, sum(units) from write_offs group by reason
 
 | reason | sum(units) |
 |---|---|
-| damaged | 15.0 |
-| expired | 489.0 |
+| damaged | 15 |
+| expired | 489 |
 
 ### Write-off rate
 
@@ -371,17 +371,17 @@ select sku, count(*) audits, sum(status='on shelf') on_shelf, round(100.0*avg(st
 
 | sku | audits | on_shelf | pct |
 |---|---|---|---|
-| ATTA-WW-5KG | 8 | 6 | 75.0 |
+| ATTA-WW-5KG | 8 | 6 | 75 |
 | SUGAR-1KG | 8 | 7 | 87.5 |
-| ATTA-WW-10KG | 8 | 8 | 100.0 |
-| ATTA-WW-1KG | 8 | 8 | 100.0 |
-| BREAD-WHITE-400G | 8 | 8 | 100.0 |
-| CURD-500G | 8 | 8 | 100.0 |
-| DAL-TOOR-1KG | 8 | 8 | 100.0 |
-| MILK-FC-500ML | 8 | 8 | 100.0 |
-| MILK-TONED-500ML | 8 | 8 | 100.0 |
-| OIL-SUN-1L | 8 | 8 | 100.0 |
-| RICE-SM-5KG | 8 | 8 | 100.0 |
+| ATTA-WW-10KG | 8 | 8 | 100 |
+| ATTA-WW-1KG | 8 | 8 | 100 |
+| BREAD-WHITE-400G | 8 | 8 | 100 |
+| CURD-500G | 8 | 8 | 100 |
+| DAL-TOOR-1KG | 8 | 8 | 100 |
+| MILK-FC-500ML | 8 | 8 | 100 |
+| MILK-TONED-500ML | 8 | 8 | 100 |
+| OIL-SUN-1L | 8 | 8 | 100 |
+| RICE-SM-5KG | 8 | 8 | 100 |
 
 ### Book stock at the last day
 
@@ -401,17 +401,17 @@ select sku, book_on_hand_close from inventory_book where date=(select max(date) 
 
 | sku | book_on_hand_close |
 |---|---|
-| ATTA-WW-10KG | 27.0 |
-| ATTA-WW-1KG | 168.0 |
-| ATTA-WW-5KG | 63.0 |
-| BREAD-WHITE-400G | 34.0 |
-| CURD-500G | 94.0 |
-| DAL-TOOR-1KG | 13.0 |
-| MILK-FC-500ML | 30.0 |
-| MILK-TONED-500ML | 95.0 |
-| OIL-SUN-1L | 20.0 |
-| RICE-SM-5KG | 49.0 |
-| SUGAR-1KG | 24.0 |
+| ATTA-WW-10KG | 27 |
+| ATTA-WW-1KG | 168 |
+| ATTA-WW-5KG | 63 |
+| BREAD-WHITE-400G | 34 |
+| CURD-500G | 94 |
+| DAL-TOOR-1KG | 13 |
+| MILK-FC-500ML | 30 |
+| MILK-TONED-500ML | 95 |
+| OIL-SUN-1L | 20 |
+| RICE-SM-5KG | 49 |
+| SUGAR-1KG | 24 |
 
 ### Days of cover
 
@@ -431,17 +431,17 @@ select b.sku, b.book_on_hand_close, round(s.avg_units,1) avg_daily_units, round(
 
 | sku | book_on_hand_close | avg_daily_units | days |
 |---|---|---|---|
-| MILK-TONED-500ML | 95.0 | 308.9 | 0.3 |
-| MILK-FC-500ML | 30.0 | 104.1 | 0.3 |
-| BREAD-WHITE-400G | 34.0 | 59.8 | 0.6 |
-| DAL-TOOR-1KG | 13.0 | 19.3 | 0.7 |
-| OIL-SUN-1L | 20.0 | 26.7 | 0.7 |
-| SUGAR-1KG | 24.0 | 18.2 | 1.3 |
-| CURD-500G | 94.0 | 69.4 | 1.4 |
-| RICE-SM-5KG | 49.0 | 21.8 | 2.3 |
-| ATTA-WW-10KG | 27.0 | 10.3 | 2.6 |
-| ATTA-WW-5KG | 63.0 | 20.3 | 3.1 |
-| ATTA-WW-1KG | 168.0 | 29.5 | 5.7 |
+| MILK-TONED-500ML | 95 | 308.9 | 0.3 |
+| MILK-FC-500ML | 30 | 104.1 | 0.3 |
+| BREAD-WHITE-400G | 34 | 59.8 | 0.6 |
+| DAL-TOOR-1KG | 13 | 19.3 | 0.7 |
+| OIL-SUN-1L | 20 | 26.7 | 0.7 |
+| SUGAR-1KG | 24 | 18.2 | 1.3 |
+| CURD-500G | 94 | 69.4 | 1.4 |
+| RICE-SM-5KG | 49 | 21.8 | 2.3 |
+| ATTA-WW-10KG | 27 | 10.3 | 2.6 |
+| ATTA-WW-5KG | 63 | 20.3 | 3.1 |
+| ATTA-WW-1KG | 168 | 29.5 | 5.7 |
 
 ### Count accuracy
 
@@ -459,7 +459,7 @@ select round(100.0*avg(adjustment=0),1) from stock_counts
 
 **June value:**
 
-16.0
+16
 
 ### Count adjustments (net and gross)
 
@@ -479,7 +479,7 @@ select sum(adjustment) net, sum(abs(adjustment)) gross from stock_counts
 
 | net | gross |
 |---|---|
-| 38.0 | 406.0 |
+| 38 | 406 |
 
 ### Average count variance
 
@@ -517,7 +517,7 @@ select sum(units) units, sum(crates) crates from fresh_deliveries
 
 | units | crates |
 |---|---|
-| 15,852.0 | 784.0 |
+| 15,852 | 784 |
 
 ### Shelf life at delivery
 
@@ -535,7 +535,7 @@ select round(avg(julianday(use_by)-julianday(substr(delivery_ts,1,10))),2) from 
 
 **June value:**
 
-2.0
+2
 
 
 ## Forecast
@@ -592,7 +592,7 @@ select sum(ordered_units) from forecasts
 
 **June value:**
 
-4,130.0
+4,130
 
 
 ## Supply
@@ -613,7 +613,7 @@ select sum(cases) from store_orders
 
 **June value:**
 
-689.0
+689
 
 ### Store orders
 
@@ -689,7 +689,7 @@ select sum(arrived_ts>=slot_start and arrived_ts<=slot_end) on_time, count(*) sh
 
 | on_time | shipments | pct |
 |---|---|---|
-| 23 | 25 | 92.0 |
+| 23 | 25 | 92 |
 
 ### OTIF per delivery
 
@@ -709,7 +709,7 @@ select sum(ontime and infull) otif, count(*) shipments, round(100.0*avg(ontime a
 
 | otif | shipments | pct |
 |---|---|---|
-| 22 | 25 | 88.0 |
+| 22 | 25 | 88 |
 
 ### OTIF per line
 
@@ -729,7 +729,7 @@ select sum(ontime and p.cases_confirmed=p.cases_ordered) good, count(*) lines, r
 
 | good | lines | pct |
 |---|---|---|
-| 63 | 70 | 90.0 |
+| 63 | 70 | 90 |
 
 ### Receipt accuracy
 
@@ -749,7 +749,7 @@ select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1), count(
 
 | round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) | count(*) |
 |---|---|
-| 100.0 | 70 |
+| 100 | 70 |
 
 ### Order-to-receipt lead time
 
@@ -805,7 +805,7 @@ select round(avg(pallets),2), sum(pallets) from shipments
 
 | round(avg(pallets),2) | sum(pallets) |
 |---|---|
-| 1.2 | 30.0 |
+| 1.2 | 30 |
 
 ### Shipped weight (case weight)
 
@@ -823,7 +823,7 @@ select round(sum(n.cases*p.case_kg),1) from shipping_notice_lines n join product
 
 **June value:**
 
-11,766.0
+11,766
 
 ### Warehouse stock adjustments
 
@@ -843,7 +843,7 @@ select sum(units) units, sum(value_at_cost_inr) value_at_cost from dc_stock_adju
 
 | units | value_at_cost |
 |---|---|
-| -96.0 | 6,672.0 |
+| -96 | 6,672 |
 
 
 ## Payments
@@ -1119,7 +1119,7 @@ select round(sum(gross_inr),2) gross, round(sum(refunds_inr),2) refunds, round(s
 
 | gross | refunds | mdr | net | credits |
 |---|---|---|---|---|
-| 10,798,593.78 | 11,301.86 | 0.0 | 10,787,291.92 | 18,410.0 |
+| 10,798,593.78 | 11,301.86 | 0 | 10,787,291.92 | 18,410 |
 
 ### MDR rate
 
@@ -1137,7 +1137,7 @@ select round(100.0*sum(mdr_inr)/sum(gross_inr),3) from upi_settlements
 
 **June value:**
 
-0.0
+0
 
 ### Settlement identity (net = gross - refunds - MDR)
 
