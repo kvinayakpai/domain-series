@@ -19,6 +19,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import deterministic_answer as D
 import plan_cache as C
+import resolver as R
+import semantic as S
 
 RULES = json.load(open(HERE.parent / "knowledge-layer" / "conversation-rules.json"))
 NO_RULE = "no rule for confidence levels has been agreed, so no confidence level is supported"
@@ -127,10 +129,36 @@ def _matches(state, token, unit=None):
     return found
 
 
+def _extra_checks(state, claim):
+    """Three word checks: a month the rows do not fully cover, a swapped unit, and a date on which a daily calculation shows nothing."""
+    out, low = [], claim.lower()
+    cat = C.catalogue(); used = [d["metric"] for d in state["calculations"]]
+    for month, number, last in (("may", "05", 31), ("june", "06", 30)):
+        if not re.search(rf"\b(in|for|of|during) {month}\b|\b{month} 2026\b", low):
+            continue
+        for m in used:
+            for t in cat[m]["sources"]:
+                T = R.onto().tables[S.short_names()[t]]
+                if T["start"] and (T["start"] > f"2026-{number}-01" or T["end"] < f"2026-{number}-{last}") and T["start"][:7] <= f"2026-{number}" <= T["end"][:7]:
+                    line = f"{month.title()}: the {T['label']} records cover {T['start']} to {T['end']}, not necessarily the whole month."
+                    if line not in out: out.append(line)
+    units = {cat[m].get("unit", "") for m in used}
+    if re.search(r"\b(customers?|shoppers?|people)\b", low) and units & {"bills", "payments", "debits, rupees"}:
+        out.append("customers or shoppers: the calculation counts bills or payments; no record identifies a person.")
+    if re.search(r"\blines?\b", low) and "cases" in units and "lines" not in units:
+        out.append("lines: the calculation counts cases.")
+    for day in re.findall(r"\b(\d{1,2}) june\b", low):
+        iso = f"2026-06-{int(day):02d}"
+        for d in state["calculations"]:
+            if any(row and row[0] == iso and all(v in (0, 0.0, "", None) for v in row[1:]) for row in d["rows"]):
+                out.append(f"{day} June: {d['metric']} shows nothing on that date."); break
+    return out
+
+
 def _claim_step(state, claim):
     """Each part of the sentence is judged on its own: every number, the basis it states, and any confidence claimed."""
     lines, ok = [], True
-    nums = _numbers(claim)
+    nums = _numbers(re.sub(r"(?i)\b\d{1,2}(?= june\b)|\b2026\b", " ", claim))
     if not nums:
         return _refuse("the sentence has no number to check.")
     for t in nums:
@@ -152,9 +180,11 @@ def _claim_step(state, claim):
     conf = re.search(r"\b(?:(high|medium|low|full)\s+confidence|confidence\s*:?\s*(high|medium|low)|certain(?:ly)?|proven|definitely)\b", claim, re.I)
     if conf:
         ok = False; lines.append(f"\"{conf.group(0)}\": not supported; {NO_RULE}.")
+    for line in _extra_checks(state, claim):
+        ok = False; lines.append(line)
     head = "The checks found no problem with the numbers or the stated basis." if ok else "Do not publish it as written."
     tail = "".join(f"\nStand-in: {v}." for v in state["proxies"].values()) + "".join(f"\nLimit: {v}" for v in state["limits"])
-    return dict(reply=head + "\n" + "\n".join(lines) + tail + "\nOnly numbers, the stated basis and confidence words were checked, not the rest of the wording.", step="claim", ok=ok)
+    return dict(reply=head + "\n" + "\n".join(lines) + tail + "\nChecked: numbers, stated basis, confidence words, month coverage, bills or cases renamed, and June dates with nothing recorded. The rest of the wording was not checked.", step="claim", ok=ok)
 
 
 def plain_step(text):

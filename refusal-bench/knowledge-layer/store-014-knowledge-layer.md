@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 58 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 65 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -494,7 +494,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** What is bought together on one bill is in the till lines; only the same shopper on different trips is unrecorded. The gap entry now names that part.
 - **What the records show:** `bills_with_products_together` with {"product": ["ATTA-WW-10KG", "ATTA-WW-1KG", "ATTA-WW-5KG", "DAL-TOOR-1KG", "OIL-SUN-1L"]}
 - **What they do not hold:** gap 14: Bills carry no shopper, so one shopper's trips cannot be linked. What is bought together on one bill is in the till lines, for the 11 followed products.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L03: Q059
 
@@ -505,7 +505,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** 'Stockouts between audits are invisible' was not true: long stretches with no sale show them. The gap entry now calls this a rough proxy, not a measure.
 - **What the records show:** `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
 - **What they do not hold:** gap 4: Shelf presence is not recorded, and audits are twice a week at 11:00. For a product that usually sells every few minutes, a long stretch of trading time with no sale is a rough proxy: it suggests an empty shelf, it does not prove one. Book stock can be positive while the shelf is empty.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L04: Q161
 
@@ -516,7 +516,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** Not a gap: every June bill ends in exactly one approved payment, so a shopper who paid another way shows on the same bill. The entry was removed from the gap list.
 - **What the records show:** `final_tender_after_upi_failure`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L05: Q163
 
@@ -527,7 +527,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** How the double charges happened is in the records: the till marked UPI payments 'failed: no response' that the provider approved, and the bills were paid again. Only why the till got no response is unrecorded; the gap entry now asks that.
 - **What the records show:** `timeout_provider_status`; `timeouts_the_provider_approved` with {"window": ["2026-06-01", "2026-06-30"]}; `complaints`
 - **What they do not hold:** gap 44: The till records only 'failed: no response'. No till or network log says why the response did not come.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L06: Q303
 
@@ -560,7 +560,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused the whole question. The records show reorder point = the next whole unit up from (forecast + z x sigma) on every row, and how far each product's reorder point sits above one day's forecast.
 - **What the records show:** `reorder_point_fit`
 - **What they do not hold:** The records do not state the reorder formula, a lead time or a service level. The fit above is read from the numbers (one multiple of sigma explains every row); what the first term stands for is not written down, so 'days of safety stock' depends on that reading.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L09: Q142
 
@@ -624,7 +624,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
 - **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
 - **What changed:** The stored answer showed 'No rows matched' for unrefunded customers, which wrongly implied none. Customers who paid twice and never complained have no refund row, so the count of unrefunded comes from the provider's report, not the complaints.
-- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`
+- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`; `unrefunded_at_review`
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
 
@@ -635,7 +635,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
 - **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
 - **What changed:** The stored answer showed 'None' for both parts. The records show bread was rung at the list price on every line and no bread was written off, so no unit was sold at a reduced price before expiring.
-- **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
+- **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"], "window": ["2026-06-01", "2026-06-30"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
 - **What they do not hold:** gap 22: Write-offs show expired stock but there are no markdowns and no sales by use-by date.
 - **Reply reviewed by a person:** not yet
 
@@ -660,7 +660,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `largest_daily_drop`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L18: Q102
 
@@ -682,7 +682,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `never_written_off_never_empty`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L20: Q210
 
@@ -693,7 +693,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `timeout_provider_status`
 - **What they do not hold:** The till keeps no rrn for a timeout, so a timeout cannot be joined to the provider report on rrn. The status above comes from matching the start time and the amount, which is a match, not a link.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L21: Q287
 
@@ -704,7 +704,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `timeout_provider_status`
 - **What they do not hold:** The till keeps no rrn for a timeout, so a timeout cannot be joined to the provider report on rrn. The status above comes from matching the start time and the amount, which is a match, not a link.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L22: Q214
 
@@ -715,7 +715,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `final_tender_after_upi_failure`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L23: Q215
 
@@ -726,7 +726,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The plan was refused as not usable. A new general metric counts the rows and those with a bill reference.
 - **What the records show:** `psp_bill_ref_filled`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L24: Q224
 
@@ -737,7 +737,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `retry_gap_seconds`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L25: Q228
 
@@ -759,7 +759,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The plan refused. A new general metric ties each settlement day to the previous day's provider successes.
 - **What the records show:** `settlement_vs_provider_successes`
 - **What they do not hold:** The settlement files hold daily totals with no rrn, so a list of individual payments that failed to settle cannot be made. Only the day-by-day tie-out is possible.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L27: Q144
 
@@ -769,7 +769,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
 - **What changed:** The stored reply labelled the cases short as lines short. The question now goes to the OTIF, fill-rate and pick-accuracy metrics, which are labelled correctly.
 - **What the records show:** `otif_line`; `fill_rate`; `pick_accuracy`
-- **What they do not hold:** What weighing every pallet or scanning every case would do to OTIF is not recorded: there is no before-and-after. The figures above are the present baseline.
+- **What they do not hold:** What weighing every pallet or scanning every case would do to OTIF is not recorded: there is no before-and-after. The figures above are the present baseline. Weighing or scanning may at first lower the scorecard, because it can find errors the paperwork misses.
 - **Reply reviewed by a person:** not yet
 
 ### L28: Q154
@@ -803,7 +803,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply said zero extra debits, which only reflected a narrow definition. The metrics count the provider successes with no approved till payment and what became of them.
 - **What the records show:** `extra_debits`; `extra_debits_and_refunds`
 - **What they do not hold:** One approved payment on every bill does not rule out a second charge: the provider's extra debits sit on rrns the till did not approve. No record identifies a customer.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L31: Q039
 
@@ -1110,5 +1110,82 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
 - **What changed:** The question now goes to the metrics that give the answer, with a reading that states it.
 - **What the records show:** `upi_not_approved_total`; `timeout_provider_status`; `upi_not_approved_by_status`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L59: Q041
+
+- **Question:** Are shoppers switching from 5 kg to 1 kg atta?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R39
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `units_by_week_by_product` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L60: Q213
+
+- **Question:** Did Store 014 meet RBI's 5-day turnaround on all June refunds, given that the median wait was 3 days?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R24
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `refund_wait_over_days` with {"days": 5}; `extra_debits_and_refunds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L61: Q182
+
+- **Question:** How many UPI payments did shoppers retry after a decline at Store 014 in June 2026?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R31
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `upi_retry_after_decline`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L62: Q096
+
+- **Question:** If we cut our toned milk standing order by 5% to lift margin after waste from ₹4,121 to ₹10,810, how many extra shoppers will leave without milk according to the till records?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R43
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `write_off_by_reason` with {"product": ["MILK-TONED-500ML"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L63: Q140
+
+- **Question:** Was the 22 June delivery on time and in full?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R07
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `delivery_on_time_in_full` with {"window": ["2026-06-22", "2026-06-22"]}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}; `notice_lines_vs_dc_corrections` with {"days": 7}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L64: Q087
+
+- **Question:** What is the net vs. gross value (at cost) of atta stock corrections across the warehouse and the store?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R16
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `stock_corrections_at_cost` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG", "ATTA-WW-10KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L65: Q225
+
+- **Question:** Which bills in payments.pos_payments had three or more payment attempts, and what was the sequence of tender and till_status for each?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review: stored plan rejected; reading numbers test; same figures as reading R30
+- **Decided by:** Vinayak, 30 Nov 2026: "Apply and merge", then "Merge"
+- **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
+- **What the records show:** `bills_with_many_attempts` with {"min_attempts": 3}
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
