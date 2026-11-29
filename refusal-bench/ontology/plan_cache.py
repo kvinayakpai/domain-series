@@ -2,7 +2,10 @@
 The model's plan can differ between two runs. This module freezes it. A question is normalised, looked up, and if a plan was accepted for it
 the cached plan is run by code (the model is not called). A new question is planned once, checked and run; if the checks pass the plan is stored
 and served from then on. Metric plans ({"metric": "<id>"}) run the semantic layer's fixed SQL, so a KPI question needs no free-form query at all.
-Fail closed: if a cached plan stops giving its accepted answer, or the data changed, the cache says so instead of guessing.
+Fail closed: if a stored plan stops giving its accepted answer on the same records, it is blocked instead of guessed. What is frozen is the
+steps (the plan), not the reply: when the records change, the same steps run on the new records. When the logic changes (the semantic or
+knowledge layer, the ontology), stored plans are used again only after `refresh` shows they give the same replies as before.
+Who accepted a plan is written in its source; no plan here has been reviewed by a person.
 
     import plan_cache as C;  C.answer("What was Store 014's OTIF in June?", plan_fn=lambda q: {...})   ->  dict(reply, source, key, status, ...)
     python3 plan_cache.py seed        # fill the cache from the panel's winning plans
@@ -17,7 +20,8 @@ import planner as P
 CACHE = ROOT / "refusal-bench" / "plan-cache" / "accepted-plans.json"
 SEMANTIC = ROOT / "refusal-bench" / "semantic-layer" / "store-014-semantic-layer.json"
 KNOWLEDGE = ROOT / "refusal-bench" / "knowledge-layer" / "store-014-knowledge-layer.json"
-DATA = ROOT / "public" / "data" / "india-grocery"
+DATA = P.R.DATA
+ONTOLOGY = [ROOT / "public" / "data" / "ontology" / "store-014.ttl", ROOT / "public" / "data" / "ontology" / "store-014-data.ttl"]
 PREFIX = P.PREFIX
 
 
@@ -33,15 +37,31 @@ def key_of(question): return hashlib.sha256(normalise(question).encode()).hexdig
 def canonical(plan): return json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def fingerprint(text): return hashlib.sha256(text.encode()).hexdigest()[:16]
 
-_DFP = None
+_DFP = _LFP = None
 def data_fingerprint():
-    """A hash of the 21 record files, the semantic layer and the knowledge layer: if either changes, cached answers are stale."""
+    """A hash of the 21 record files. When it changes, stored plans run on the new records (the steps were accepted, not the numbers)."""
     global _DFP
     if _DFP is None:
         h = hashlib.sha256()
         for f in sorted(DATA.glob("*.csv")): h.update(f.name.encode()); h.update(f.read_bytes())
-        h.update(SEMANTIC.read_bytes()); h.update(KNOWLEDGE.read_bytes()); _DFP = h.hexdigest()[:16]
+        _DFP = h.hexdigest()[:16]
     return _DFP
+
+def logic_fingerprint():
+    """A hash of the written-down logic the answer path reads: the metrics' definitions (not their computed values), the knowledge
+    layer's list of questions the records cannot answer, the ontology (less the dates the records cover, which come from the records)
+    and the date rules. When it changes, stored plans wait for `refresh`. New records alone do not change it."""
+    global _LFP
+    if _LFP is None:
+        h = hashlib.sha256()
+        h.update(json.dumps([{k: v for k, v in m.items() if k != "value"} for m in json.load(open(SEMANTIC))], sort_keys=True).encode())
+        h.update(json.dumps(json.load(open(KNOWLEDGE))["unanswerable"], sort_keys=True).encode())
+        h.update((KNOWLEDGE.parent / "gap-questions-in-benchmark.json").read_bytes())
+        for f in ONTOLOGY:
+            h.update("\n".join(l for l in f.read_text().splitlines() if "coverageStart" not in l and "coverageEnd" not in l).encode())
+        h.update((ROOT / "refusal-bench" / "guards" / "registry.json").read_bytes())
+        _LFP = h.hexdigest()[:16]
+    return _LFP
 
 
 # ---- metric plans: the semantic layer's fixed SQL
@@ -51,30 +71,35 @@ def catalogue():
     if _CAT is None: _CAT = {m["id"]: m for m in json.load(open(SEMANTIC))}
     return _CAT
 
-_VIEWS = False
-def run_metric(question, metric_id):
-    """Run one semantic-layer metric. Only an id in the catalogue is accepted; the SQL is the catalogue's, never the model's."""
-    global _VIEWS
+def run_metric(question, metric_id, settings=None):
+    """Run one semantic-layer metric with its settings (semantic.py). Only an id in the catalogue is accepted; the SQL is the catalogue's."""
+    import semantic as S
     cat = catalogue()
     if not isinstance(metric_id, str) or metric_id not in cat:
         return dict(decision="no_record", layers=["ontology"], failed_layer="ontology", message=PREFIX + f"'{metric_id}' is not a metric in the semantic layer.", trace=[])
-    db = P.planner_db()
-    if not _VIEWS:
-        for stem, t in json.load(open(ROOT / "refusal-bench/data-model/store-014-data-model.json"))["tables"].items(): db.execute(f'create view if not exists "{t["short"]}" as select * from "{stem}"')
-        _VIEWS = True
-    m = cat[metric_id]; cur = db.execute(m["sql"]); rows = cur.fetchall(); cols = [c[0] for c in cur.description]
-    if m.get("agg") == "median":
-        import statistics; v = [r[0] for r in rows if r[0] is not None]; cols, rows = ["median", "max", "n"], [[round(statistics.median(v), 2), round(max(v), 2), len(v)]]
-    layer = "schema" if m["layer"] == "schema" else m["layer"]
-    return dict(decision="answer", layers=[layer], layer=layer, metric=metric_id, columns=cols, rows=[list(r) for r in rows], row_count=len(rows), total_rows=len(rows),
-                message=f"{m['name']}: {m['definition']}", covers=m["definition"], sql=m["sql"], caveat=m.get("caveats", ""), unit=m.get("unit", ""))
+    m = cat[metric_id]
+    try:
+        res = S.run(m, settings or {})
+    except ValueError as e:
+        return dict(decision="no_record", layers=["ontology"], failed_layer="ontology", message=PREFIX + str(e) + ".", trace=[])
+    layer = m["layer"]
+    return dict(decision="answer", layers=[layer], layer=layer, metric=metric_id, columns=res["columns"], rows=[list(r) for r in res["rows"]], row_count=len(res["rows"]),
+                total_rows=len(res["rows"]), message=f"{m['name']}: {m['definition']}", covers=m["definition"], sql=res["sql"], caveat=m.get("caveats", ""), unit=m.get("unit", ""),
+                setting_lines=S.setting_text(m, settings or {}) + res["notes"])
+
+
+def _cell(v):
+    return "" if v is None else (str(int(v)) if isinstance(v, float) and v.is_integer() else str(v))
 
 
 def render_metric(r):
+    """The reply for a metric, written from the metric and its settings only (never from the question's words)."""
     cols, rows = r["columns"], r["rows"]
-    body = "; ".join(f"{c} = {v}" for c, v in zip(cols, rows[0])) if len(rows) == 1 else "\n".join("  " + " | ".join("" if v is None else str(v) for v in row) for row in rows)
+    cols = [c if re.fullmatch(r"[a-z_0-9]+", c) else "value" for c in cols]
+    body = "; ".join(f"{c} = {_cell(v)}" for c, v in zip(cols, rows[0])) if len(rows) == 1 else "\n".join("  " + " | ".join(_cell(v) for v in row) for row in rows)
     head = f"Answered from the {r['layer']} layer, metric {r['metric']} (the semantic layer's fixed definition).\n{r['message']}\n"
-    return head + (body if len(rows) == 1 else f"{len(rows)} rows (columns: {', '.join(cols)}):\n{body}") + (f"\nUnit: {r['unit']}." if r["unit"] else "") + (f"\nCaveat: {r['caveat']}" if r["caveat"] else "")
+    sets = ("Settings: " + "; ".join(r["setting_lines"]) + ".\n") if r.get("setting_lines") else ""
+    return head + sets + (body if len(rows) == 1 else f"{len(rows)} rows (columns: {', '.join(cols)}):\n{body}") + (f"\nUnit: {r['unit']}." if r["unit"] else "") + (f"\nCaveat: {r['caveat']}" if r["caveat"] else "")
 
 
 # ---- gap plans: the knowledge layer's own list of questions the records cannot answer
@@ -113,31 +138,24 @@ def gap_registry():
     return _GAPQ
 
 
-_PINS = None
-def metric_pins():
-    """Person-approved pins: normalised question -> metric id (plan-cache/metric-pins.json). The model never chooses a metric."""
-    global _PINS
-    if _PINS is None: _PINS = {normalise(p["question"]): p["metric"] for p in json.load(open(CACHE.parent / "metric-pins.json"))["pins"]}
-    return _PINS
-
-
 # ---- running any accepted plan
 def run_plan_any(question, plan):
     """Run a stored plan the way the live path does: a metric id, a list of parts, a single plan, or a model's 'cannot'. Returns (result, reply_text)."""
     if not isinstance(plan, dict): r = dict(decision="no_record", layers=["schema"], failed_layer="schema", message=PREFIX + "no usable plan.", trace=[]); return r, P.render(question, r)
     if "metric" in plan:
-        r = run_metric(question, plan["metric"]); return r, (render_metric(r) if r["decision"] == "answer" else P.render(question, r))
+        r = run_metric(question, plan["metric"], plan.get("settings")); return r, (render_metric(r) if r["decision"] == "answer" else r["message"])
+    if "plans" in plan and plan["plans"] and all(isinstance(x, dict) and "metric" in x for x in plan["plans"]):
+        parts = [run_metric(question, x["metric"], x.get("settings")) for x in plan["plans"]]
+        text = "\n".join(f"Part {i + 1}: " + (render_metric(x) if x["decision"] == "answer" else x["message"]) for i, x in enumerate(parts))
+        ok = all(x["decision"] == "answer" for x in parts)
+        return dict(decision="answer" if ok else "no_record", layers=[x.get("layer") or "ontology" for x in parts], layer=parts[0].get("layer"), message=text, trace=[]), text
     if "gap" in plan:
         r = run_gap(question, plan["gap"]); return r, r["message"]
     if "cannot" in plan:
         r = dict(decision="no_record", layers=["knowledge"], failed_layer="knowledge", message=PREFIX + str(plan["cannot"]), trace=[]); return r, P.render(question, r)
     # the panel's rule: plans are run as checked; render() adds what is not recorded and the stand-ins used (knowledge layer as notes, not a veto)
     r = P.run_parts(question, plan["plans"]) if "plans" in plan else P.run_plan(question, plan)
-    text = P.render(question, r)
-    if r["decision"] == "answer":
-        import agreement; n = agreement.note(plan)
-        if n: text += "\n" + n
-    return r, text
+    return r, P.render(question, r)
 
 
 # ---- the cache
@@ -152,33 +170,37 @@ def put(c, question, plan, status="checked", source="model"):
     r, reply = run_plan_any(question, plan)
     if r["decision"] == "no_plan": return None
     e = dict(question=question, normalised=normalise(question), plan=plan, decision=r["decision"], layer=r.get("layer") or (r.get("layers") or [None])[0], status=status, source=source,
-             reply_fingerprint=fingerprint(reply), data_fingerprint=data_fingerprint())
+             reply_fingerprint=fingerprint(reply), data_fingerprint=data_fingerprint(), logic_fingerprint=logic_fingerprint())
     c["entries"][key_of(question)] = e; return e
 
 
+def stored(question, cache=None):
+    """The reply of the plan stored for this exact wording, or None. Same records and same logic: the reply must be the accepted one, or the
+    plan is blocked. New records, same logic: the accepted steps run on the new records. Changed logic: not used until `refresh`."""
+    c = cache if cache is not None else load(); k = key_of(question); e = c["entries"].get(k)
+    if not e or e.get("logic_fingerprint") != logic_fingerprint():
+        return None
+    r, reply = run_plan_any(question, e["plan"])
+    if e["data_fingerprint"] == data_fingerprint() and fingerprint(reply) != e["reply_fingerprint"]:
+        return dict(reply=PREFIX + "this question's stored plan no longer gives its accepted answer on the same records, so it is not answered until it is accepted again.",
+                    source="cache-mismatch", key=k, status="blocked", decision="no_record", layer=None)
+    return dict(reply=reply, source="cache" if e["data_fingerprint"] == data_fingerprint() else "cache, new records", key=k, status=e["status"], decision=r["decision"], layer=e["layer"])
+
+
 def answer(question, plan_fn=None, cache=None, save_new=True):
-    """The one entry point. Cache hit: run the stored plan (no model). Miss: plan once with plan_fn, check, store, serve."""
+    """Stored plan first (no model). A question on the knowledge layer's gap list is refused. Else, when a planner is given, plan once,
+    check, store, serve. deterministic_answer.py is the path with no planner at all."""
     c = cache if cache is not None else load(); k = key_of(question)
     why = scope_check(question)
     if why: return dict(reply=PREFIX + why, source="scope-check", key=k, status="checked", decision="no_record", layer="knowledge")
-    e = c["entries"].get(k)
-    if e and e["data_fingerprint"] == data_fingerprint():
-        r, reply = run_plan_any(question, e["plan"])
-        if fingerprint(reply) == e["reply_fingerprint"]:
-            return dict(reply=reply, source="cache", key=k, status=e["status"], decision=r["decision"], layer=e["layer"])
-        return dict(reply=PREFIX + "this question's stored plan no longer gives its accepted answer, so it is not answered until a person re-accepts it.", source="cache-mismatch", key=k, status="blocked", decision="no_record", layer=e["layer"])
+    hit = stored(question, c)
+    if hit: return hit
     n = gap_registry().get(normalise(question))
     if n is not None:    # on the knowledge layer's list: refuse outright, no model call
         new = put(c, question, {"gap": n}, status="checked", source="knowledge-layer gap list")
         if save_new and cache is None: save(c)
         r, reply = run_plan_any(question, {"gap": n})
         return dict(reply=reply, source="gap-list", key=k, status=new["status"], decision=r["decision"], layer=new["layer"])
-    mid = metric_pins().get(normalise(question))
-    if mid is not None:  # a pinned whole-June metric: its fixed SQL, no model call
-        new = put(c, question, {"metric": mid}, status="checked", source="approved metric pin")
-        if save_new and cache is None: save(c)
-        r, reply = run_plan_any(question, {"metric": mid})
-        return dict(reply=reply, source="metric-pin", key=k, status=new["status"], decision=r["decision"], layer=new["layer"])
     if plan_fn is None:
         return dict(reply=PREFIX + "no accepted plan for this question and no planner available.", source="none", key=k, status="none", decision="no_record", layer=None)
     plan = plan_fn(question)
@@ -194,23 +216,29 @@ if __name__ == "__main__":
     if cmd == "seed":
         panel = json.load(open(ROOT / "refusal-bench/results/benchmark-v3-panel/panel-results.json")) if (ROOT / "refusal-bench/results/benchmark-v3-panel/panel-results.json").exists() else json.load(open("/tmp/moe/out/panel-results.json"))
         plans = {x: json.load(open(ROOT / f"refusal-bench/results/benchmark-v3-panel/plans-{x}.json")) for x in ("opus", "sonnet", "haiku")}
-        c = {"data_fingerprint": data_fingerprint(), "entries": {}}; n = same = 0
+        c = {"entries": {}}; n = same = 0
         for p in panel:
             plan = plans[p["expert"]].get(p["id"]) if p.get("expert") else None
             if plan is None: continue
             e = put(c, p["question"], plan, status="checked", source=f"panel:{p['expert']}")
             if e: n += 1; same += (e["decision"] == p["decision"])
         save(c); print(n, "plans stored;", same, "give the same decision as the panel run")
-    if cmd == "refresh":   # after the data fingerprint changed: re-run each stored plan; keep it only if it still gives its accepted reply
+    if cmd == "refresh":   # after the logic changed, on the same records: keep a plan only if it gives exactly its accepted reply
         c = load(); kept = moved = 0; moved_ids = []
         for k, e in list(c["entries"].items()):
             r, reply = run_plan_any(e["question"], e["plan"])
-            if fingerprint(reply) == e["reply_fingerprint"]: e["data_fingerprint"] = data_fingerprint(); kept += 1
+            if fingerprint(reply) == e["reply_fingerprint"] and e["data_fingerprint"] == data_fingerprint(): e["logic_fingerprint"] = logic_fingerprint(); kept += 1
             else: moved += 1; moved_ids.append(k)
-        c["data_fingerprint"] = data_fingerprint(); save(c); print(kept, "plans re-stamped;", moved, "changed and left blocked", moved_ids[:5])
+        save(c); print(kept, "plans re-stamped;", moved, "changed and left out until accepted again", moved_ids[:5])
+    if cmd == "newrecords":   # the records changed, the logic did not: the accepted steps' replies on the new records become the ones to keep
+        c = load(); n = 0
+        for k, e in c["entries"].items():
+            if e.get("logic_fingerprint") == logic_fingerprint() and e["data_fingerprint"] != data_fingerprint():
+                r, reply = run_plan_any(e["question"], e["plan"]); e["reply_fingerprint"] = fingerprint(reply); e["data_fingerprint"] = data_fingerprint(); n += 1
+        save(c); print(n, "plans re-stamped for the new records")
     if cmd == "check":
         c = load(); bad = []
         for k, e in c["entries"].items():
-            r = answer(e["question"], cache=c)
-            if r["source"] != "cache": bad.append((k, e["question"][:60], r["source"]))
+            r = stored(e["question"], c)
+            if not r or r["source"] != "cache": bad.append((k, e["question"][:60], r["source"] if r else "not used"))
         print(len(c["entries"]), "cached plans;", "all give their accepted answer" if not bad else f"{len(bad)} do not: {bad[:5]}"); sys.exit(1 if bad else 0)

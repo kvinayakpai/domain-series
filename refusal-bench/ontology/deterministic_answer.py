@@ -1,33 +1,69 @@
-"""The answer path with no model at answer time: same question, same answer, byte for byte.
-Order (first that applies wins; each step is code reading written-down knowledge):
-  1 scope check      a store the records are not about
-  2 gap list         the knowledge layer's questions the records cannot answer -> refuse, with the layer's reason
-  3 metric pin       a person-approved whole-June metric -> its fixed SQL
-  4 accepted plan    a plan code checked and a person/verifier accepted, frozen against the normalised question
-  5 resolver         resolver.py: matches the words to the ontology and writes the SQL itself, or refuses
-  6 otherwise        a polite refusal: no accepted plan and no definition for these words (fail closed)
-No step calls a model. A model may help write plans offline (plan_cache.put); a plan is served only after code accepts it.
+"""The answer path with no model at answer time. The same question gives the same reply, byte for byte; and two wordings that read as the
+same metric and settings, or the same record query, get the same reply too, because those replies are written from the meaning only.
+Order (the first that applies wins; each step is code reading written-down knowledge):
+  1 scope check     a store the records are not about -> refuse
+  2 gap list        the knowledge layer's questions the records cannot answer -> refuse, with the layer's reason
+  3 meaning         meaning.py: the question is one metric of the semantic layer with its settings (products, dates, values) -> run it
+  4 resolver        resolver.py: the question is one record kind with filters and dates, matched to the ontology -> code writes the SQL
+  5 stored plan     a plan accepted earlier for this exact wording (plan_cache.stored); other wordings of it do not reach it
+  6 otherwise       a polite refusal that says what was missing (fail closed)
+No step calls a model. A model may draft plans offline; a plan is served only after code checks it and it is stored.
     python3 deterministic_answer.py "question"
 """
+import re
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent))
+import meaning
 import plan_cache as C
 import resolver as R
+
 PREFIX = C.PREFIX
+R_PREFIX = "I can't answer this from Store 014's records: "
+
 
 def render_resolved(r):
-    tr = "; ".join(f"{a}: {b}" for a, b, *_ in r.get("trace", []) if b)
-    return f"Answered from the resolver's definitions (no model). Value: {r['value']}.\nHow it was found: {tr}.\nSQL: {r['sql']} with {tuple(r['params'])}."
+    """The resolver's reply, from what it matched (subject, filters, dates) and the SQL it wrote: never from the question's words."""
+    how = "; ".join(f"{layer}: {label}" for layer, label, *_ in r.get("trace", []) if label)
+    return (f"Answered from the resolver's definitions (no model). Value: {r['value']}.\nHow it was found: {how}.\n"
+            f"SQL: {r['sql']} with {tuple(r['params'])}." + (f"\nNote: {r['message']}" if r.get("message") else ""))
+
+
+def refusal_text(why):
+    why = why or "no accepted plan and no definition for the words of this question."
+    for p in (PREFIX, R_PREFIX):
+        if why.startswith(p):
+            why = why[len(p):]
+    return PREFIX + why
+
 
 def answer(question, cache=None):
-    res = C.answer(question, plan_fn=None, cache=cache, save_new=False)
-    if res["source"] in ("cache", "cache-mismatch", "scope-check", "gap-list", "metric-pin"): return res
-    r = R.answer(question)
-    if r and r["decision"] == "answer":
-        return dict(reply=render_resolved(r), source="resolver", key=res["key"], status="checked", decision="answer", layer="schema/ontology")
-    why = (r or {}).get("message") or "no accepted plan and no definition for the words of this question."
-    return dict(reply=PREFIX + (why[len("Sorry, I'm not in a position to answer this from Store 014's records: "):] if why.startswith(PREFIX) else why), source="refused", key=res["key"], status="checked", decision="no_record", layer=None)
+    c = cache if cache is not None else C.load()
+    k = C.key_of(question)
+    why = C.scope_check(question)
+    if why:
+        return dict(reply=PREFIX + why, source="scope-check", key=k, decision="no_record")
+    n = C.gap_registry().get(C.normalise(question))
+    if n is not None:
+        r, reply = C.run_plan_any(question, {"gap": n})
+        return dict(reply=reply, source="gap-list", key=k, decision="no_record")
+    mr = meaning.read(question)
+    if "metric" in mr:
+        r = C.run_metric(question, mr["metric"], mr["settings"])
+        if r["decision"] == "answer":
+            r["setting_lines"] = r["setting_lines"] + mr.get("notes", [])
+            return dict(reply=C.render_metric(r), source="meaning", key=k, decision="answer", meaning=mr)
+        return dict(reply=refusal_text(r["message"]), source="meaning", key=k, decision="no_record", meaning=mr)
+    rr = R.answer(question)
+    if rr and rr["decision"] == "answer":
+        return dict(reply=render_resolved(rr), source="resolver", key=k, decision="answer")
+    hit = C.stored(question, c)
+    if hit:
+        return dict(reply=hit["reply"], source=hit["source"], key=k, decision=hit["decision"])
+    best = mr["why"] if mr.get("why", "").startswith("the question could mean more than one metric") else (rr or {}).get("message")
+    return dict(reply=refusal_text(best), source="refused", key=k, decision="no_record")
+
 
 if __name__ == "__main__":
     print(answer(" ".join(sys.argv[1:]))["reply"])

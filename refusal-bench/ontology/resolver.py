@@ -13,6 +13,8 @@ If any check fails the answer is "no record" (or a labelled stand-in) naming the
 When two readings of a question both compile, they must give the same number; otherwise the question is refused as ambiguous.
 """
 import csv
+import os
+import random
 import re
 import sqlite3
 import sys
@@ -22,7 +24,7 @@ from rdflib import RDF, RDFS, SKOS, Graph, Namespace
 
 ROOT = Path(__file__).resolve().parents[2]
 ONT = ROOT / "public" / "data" / "ontology"
-DATA = ROOT / "public" / "data" / "india-grocery"
+DATA = Path(os.environ.get("STORE_DATA_DIR") or ROOT / "public" / "data" / "india-grocery")   # STORE_DATA_DIR: run on another copy of the records
 sys.path.insert(0, str(ROOT / "refusal-bench" / "guards"))
 D = Namespace("https://kvinayakpai.github.io/domain-series/ontology/store-014-data#")
 S14 = Namespace("https://kvinayakpai.github.io/domain-series/ontology/store-014#")
@@ -96,16 +98,31 @@ class Onto:
         self.products = [(str(g.value(p, D.value)), [x.split() for x in L(p, D.cueSet)], str(g.value(p, RDFS.label))) for p in sorted(g.subjects(RDF.type, D.Product))]
         self.flags = [(str(f).split("#")[-1], by_iri[g.value(f, D.forTable)], str(g.value(f, D.sql)), [x.split() for x in L(f, D.cueSet)], str(g.value(f, RDFS.label)))
                       for f in sorted(g.subjects(RDF.type, D.Flag))]
-        self.distincts = [(by_iri[g.value(m, D.forTable)], str(g.value(m, D.columnName)), [x.split() for x in L(m, D.cueSet)], str(g.value(m, RDFS.label)))
+        self.distincts = [(by_iri[g.value(m, D.forTable)], str(g.value(m, D.columnName)), [x.split() for x in L(m, D.cueSet)], str(g.value(m, RDFS.label)), bool(g.value(m, D.needsProduct)))
                           for m in sorted(g.subjects(D.forTable, None)) if (m, RDF.type, D.Measure) in g]
         self.unrecorded = [(str(u).split("unrecorded_")[-1], str(g.value(u, D.status)), str(g.value(u, D.gap)), str(g.value(u, RDFS.comment)), L(u, D.pattern),
                             [str(r).split("#")[-1] for r in g.objects(u, D.governedBy)]) for u in sorted(set(g.subjects(RDF.type, D.UnrecordedConcept)) | set(g.subjects(RDF.type, D.StandIn)))]
         self.packs = {r["sku"]: re.sub(r"\s", "", r["pack"].lower()) for r in csv.DictReader(open(DATA / "products.csv"))}
         self.glue = {stem(str(g.value(x, SKOS.prefLabel))) for x in g.subjects(RDF.type, SKOS.Concept)}
+        # the dates each record kind covers are a fact of the records, so they are read from the records themselves (the ontology file
+        # carries the dates it was built on); a new copy of the records brings its own dates
+        for stem_, T in self.tables.items():
+            if T["date"]:
+                days = sorted({(r[T["date"]] or "")[:10] for r in load_rows(stem_)} - {""})
+                if days:
+                    T["start"], T["end"] = days[0], days[-1]
 
 
 ONTO = None
 _DB = None
+
+
+def load_rows(stem_):
+    """The rows of one record file. STORE_SHUFFLE_SEED shuffles them, to test that no answer depends on the order rows were stored in."""
+    rows = list(csv.DictReader(open(DATA / f"{stem_}.csv")))
+    if os.environ.get("STORE_SHUFFLE_SEED"):
+        random.Random(f'{os.environ["STORE_SHUFFLE_SEED"]}:{stem_}').shuffle(rows)
+    return rows
 
 
 def onto():
@@ -120,7 +137,7 @@ def db():
     if _DB is None:
         _DB = sqlite3.connect(":memory:")
         for stem_, t in onto().tables.items():
-            rows = list(csv.DictReader(open(DATA / f"{stem_}.csv")))
+            rows = load_rows(stem_)
             cols = list(rows[0])
             _DB.execute(f'create table "{stem_}" ({", ".join(chr(34) + c + chr(34) + " " + ("real" if t["cols"][c]["kind"] == "number" else "text") for c in cols)})')
             _DB.executemany(f'insert into "{stem_}" values ({",".join("?" * len(cols))})',
@@ -219,6 +236,8 @@ def read_one(question, subject, toks, stoks):
         for i, x in enumerate(stoks):
             if x in fam and len(fam[x]) > 1 and i not in used:
                 return None, ("ontology", f"'{toks[i]}' names more than one product ({', '.join(sorted(fam[x]))}); say which")
+    if kind == "distinct" and len(subject) > 5 and subject[5] and not sku_hits:
+        return None, ("ontology", f"{T['label']} records hold only the eleven followed items, so a {subject[3]} is counted from them only when a product is named")
     if not sku_hits and T["sku"] and re.search(r"\b(a|any) product\b", question.lower()):     # "a product" with no name: any product
         for i, x in enumerate(stoks):
             if x == "product":
@@ -418,10 +437,10 @@ def answer(question):
         sc = [len(c) for c in T["nouns"] if has_cue(stoks, c)]
         if sc:
             subs.append((max(sc), ("table", tstem, [c for c in T["nouns"] if has_cue(stoks, c)])))
-    for tstem, col, cuesets, label in O.distincts:
+    for tstem, col, cuesets, label, needs in O.distincts:
         sc = [len(c) for c in cuesets if has_cue(stoks, c)]
         if sc:
-            subs.append((max(sc) + 0.5, ("distinct", tstem, [c for c in cuesets if has_cue(stoks, c)], label, col)))
+            subs.append((max(sc) + 0.5, ("distinct", tstem, [c for c in cuesets if has_cue(stoks, c)], label, col, needs)))
     # measure-only readings (no table noun): a numeric column whose cue words are all present
     if True:
         for tstem, T in O.tables.items():
@@ -430,8 +449,6 @@ def answer(question):
                     sc = [len(cs) for cs in c["cues"] if has_cue(stoks, cs)]
                     if sc:
                         subs.append((max(sc), ("table", tstem, [])))
-    bills = [(1, ("bill", "pos-lines-may-june", [["bill"]], "bill", "bill_id"))] if "bill" in stoks else []
-    subs += bills
     hard, proxy = registry_layer(question)
     if not subs:
         layers.update(schema="no table, column or measure of the 21 records is named in the question", ontology="no defined measure or record kind", registry="; ".join(hard + proxy) or "nothing to flag")

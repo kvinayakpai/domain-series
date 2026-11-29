@@ -1,19 +1,18 @@
 import sys, json, statistics
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-import planner as P, resolver as R
+import semantic as S
 from metrics_def import M
-O = R.onto(); db = P.planner_db()
-SHORT = json.load(open("/tmp/moe/dm/data-model.json"))["tables"]
-for stem, T in SHORT.items():
-    db.execute(f'create view if not exists "{T["short"]}" as select * from "{stem}"')
+# The value shown for each metric: no settings (all products, all the dates the records hold). A metric that needs a value from the
+# question (a threshold, a rate) has no value of its own.
 for x in M:
+    if any(k == "number" for k in (x.get("settings") or {}).values()):
+        x["value"] = "set by the question: " + ", ".join(n.replace("_", " ") for n, k in sorted(x["settings"].items()) if k == "number"); continue
     try:
-        cur = db.execute(x["sql"]); rows = cur.fetchall(); names = [c[0] for c in cur.description]
-        if x["agg"] == "median":
-            v = [r[0] for r in rows if r[0] is not None]; x["value"] = dict(median=round(statistics.median(v),2), max=round(max(v),2), n=len(v))
-        elif x["agg"] == "table" or len(rows) > 1 or len(names) > 1: x["value"] = dict(columns=names, rows=[list(r) for r in rows])
-        else: x["value"] = rows[0][0]
+        r = S.run(x)
+        if x["agg"] == "median": x["value"] = dict(zip(r["columns"], r["rows"][0]))
+        elif x["agg"] == "table" or len(r["rows"]) > 1 or len(r["columns"]) > 1: x["value"] = dict(columns=r["columns"], rows=r["rows"])
+        else: x["value"] = r["rows"][0][0]
     except Exception as e: x["value"] = f"ERROR {e}"
 json.dump(M, open(sys.argv[1], "w"), indent=1, default=str)
 for x in M: print(x["id"], "=>", json.dumps(x["value"], default=str)[:230])
