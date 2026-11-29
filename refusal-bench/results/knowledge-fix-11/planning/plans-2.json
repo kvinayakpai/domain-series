@@ -1,0 +1,1620 @@
+{
+ "Q018": {
+  "cannot": "No record holds shopper requests to staff for products the store does not stock."
+ },
+ "Q025": {
+  "cannot": "Records start 2026-05-04 for till lines and June for payments; there are no bills or payments for March 2026."
+ },
+ "Q035": {
+  "from": "daily-sales-june",
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "daily-sales-june.sku"
+    },
+    "values": [
+     "MILK-FC-500ML",
+     "MILK-TONED-500ML"
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "daily-sales-june.sku"
+   }
+  ],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "daily-sales-june.sku"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.units_sold"
+     }
+    }
+   },
+   {
+    "as": "revenue",
+    "expr": {
+     "agg": "sum",
+     "arg": {
+      "col": "daily-sales-june.revenue_inr"
+     }
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Recorded June sales of the two milk products as a stand-in for demand; demand, shopper intent and whether to stock more are not recorded."
+ },
+ "Q042": {
+  "from": "daily-sales-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "daily-sales-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "date",
+    "expr": {
+     "col": "daily-sales-june.date"
+    }
+   },
+   {
+    "as": "units",
+    "expr": {
+     "col": "daily-sales-june.units_sold"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "date",
+    "dir": "asc"
+   }
+  ],
+  "limit": 100,
+  "layer": "knowledge",
+  "covers": "Recorded daily sales units of ATTA-WW-5KG in June as a stand-in; demand is not recorded and lost sales on empty shelves are not included."
+ },
+ "Q048": {
+  "from": "pos-lines-may-june",
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "pos-lines-may-june.sku_scanned"
+    },
+    "values": [
+     "ATTA-WW-5KG",
+     "DAL-TOOR-1KG"
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "col": "pos-lines-may-june.bill_id"
+   }
+  ],
+  "select": [
+   {
+    "as": "bill_id",
+    "expr": {
+     "col": "pos-lines-may-june.bill_id"
+    }
+   },
+   {
+    "as": "skus",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "pos-lines-may-june.sku_scanned"
+     }
+    }
+   }
+  ],
+  "having": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "agg": "count_distinct",
+      "arg": {
+       "col": "pos-lines-may-june.sku_scanned"
+      }
+     },
+     {
+      "lit": 2
+     }
+    ]
+   }
+  ],
+  "limit": 200,
+  "layer": "schema",
+  "covers": "Bills in the till lines table that contain both ATTA-WW-5KG and DAL-TOOR-1KG (two distinct skus on the same bill_id)."
+ },
+ "Q054": {
+  "plans": [
+   {
+    "from": "daily-sales-june",
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-01",
+      "high": "2026-06-28"
+     }
+    ],
+    "select": [
+     {
+      "as": "june_sales_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "daily-sales-june.revenue_inr"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "June 2026 total sales (eleven followed items only) from daily-sales-june, covering 2026-06-01 to 2026-06-28."
+   },
+   {
+    "from": "pos-lines-may-june",
+    "where": [
+     {
+      "op": "between",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      },
+      "low": "2026-05-01",
+      "high": "2026-05-31T23:59"
+     }
+    ],
+    "select": [
+     {
+      "as": "may_sales_inr",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "pos-lines-may-june.line_amount"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "May 2026 sales (eleven followed items only) from till lines, as daily-sales has no May rows; records start 2026-05-04 so May 1-3 are missing."
+   }
+  ]
+ },
+ "Q068": {
+  "cannot": "No table records fridge temperature."
+ },
+ "Q078": {
+  "from": "shelf-audits-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.sku"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   },
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shelf-audits-june.status"
+     },
+     {
+      "lit": "empty"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "shelf-audits-june.audit_ts"
+    },
+    "low": "2026-06-01",
+    "high": "2026-06-30T23:59"
+   }
+  ],
+  "select": [
+   {
+    "as": "empty_days",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "fn": "day",
+      "arg": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     }
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Distinct June audit days where ATTA-WW-5KG had status empty at the 11:00 audit; audits are only twice a week."
+ },
+ "Q084": {
+  "plans": [
+   {
+    "from": "pos-lines-may-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-lines-may-june.sku_scanned"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-lines-may-june.bill_ts"
+      }
+     }
+    ],
+    "select": [
+     {
+      "as": "day",
+      "expr": {
+       "fn": "day",
+       "arg": {
+        "col": "pos-lines-may-june.bill_ts"
+       }
+      }
+     },
+     {
+      "as": "last_sale",
+      "expr": {
+       "agg": "max",
+       "arg": {
+        "col": "pos-lines-may-june.bill_ts"
+       }
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "day",
+      "dir": "asc"
+     }
+    ],
+    "limit": 200,
+    "layer": "schema",
+    "covers": "Time of last recorded till sale of MILK-TONED-500ML per day, from till lines."
+   },
+   {
+    "from": "write-offs-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "write-offs-june.sku"
+       },
+       {
+        "lit": "MILK-TONED-500ML"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "pouches_written_off",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "write-offs-june.units"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "Units of MILK-TONED-500ML written off in June."
+   }
+  ]
+ },
+ "Q090": {
+  "plans": [
+   {
+    "from": "shelf-audits-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "shelf-audits-june.audit_ts"
+      },
+      "low": "2026-06-23",
+      "high": "2026-06-26T23:59"
+     }
+    ],
+    "select": [
+     {
+      "as": "audit_ts",
+      "expr": {
+       "col": "shelf-audits-june.audit_ts"
+      }
+     },
+     {
+      "as": "status",
+      "expr": {
+       "col": "shelf-audits-june.status"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "audit_ts",
+      "dir": "asc"
+     }
+    ],
+    "limit": 50,
+    "layer": "knowledge",
+    "covers": "Recorded 11:00 audit status of ATTA-WW-5KG from 2026-06-23 to 2026-06-26; the cause is not recorded."
+   },
+   {
+    "from": "daily-sales-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "daily-sales-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "daily-sales-june.date"
+      },
+      "low": "2026-06-23",
+      "high": "2026-06-26"
+     }
+    ],
+    "select": [
+     {
+      "as": "date",
+      "expr": {
+       "col": "daily-sales-june.date"
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "col": "daily-sales-june.units_sold"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 50,
+    "layer": "knowledge",
+    "covers": "Recorded daily sales of ATTA-WW-5KG from 2026-06-23 to 2026-06-26 as evidence; no cause is recorded."
+   }
+  ]
+ },
+ "Q097": {
+  "from": "goods-receipts-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "goods-receipts-june.sku_booked"
+     },
+     {
+      "lit": "ATTA-WW-5KG"
+     }
+    ]
+   },
+   {
+    "op": "between",
+    "arg": {
+     "col": "goods-receipts-june.received_ts"
+    },
+    "low": "2026-06-22",
+    "high": "2026-06-22T23:59"
+   }
+  ],
+  "select": [
+   {
+    "as": "received_ts",
+    "expr": {
+     "col": "goods-receipts-june.received_ts"
+    }
+   },
+   {
+    "as": "shipment_id",
+    "expr": {
+     "col": "goods-receipts-june.shipment_id"
+    }
+   },
+   {
+    "as": "asn_units",
+    "expr": {
+     "col": "goods-receipts-june.asn_units"
+    }
+   },
+   {
+    "as": "units_booked",
+    "expr": {
+     "col": "goods-receipts-june.units_booked"
+    }
+   }
+  ],
+  "limit": 100,
+  "layer": "knowledge",
+  "covers": "Checks the premise: 22 June goods receipt lines for ATTA-WW-5KG, notice units vs booked units; who stole anything (a person) and any cause is not recorded."
+ },
+ "Q103": {
+  "plans": [
+   {
+    "from": "products",
+    "joins": [
+     {
+      "table": "write-offs-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "products.sku"
+        },
+        {
+         "col": "write-offs-june.sku"
+        }
+       ]
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "products.sku"
+     }
+    ],
+    "select": [
+     {
+      "as": "sku",
+      "expr": {
+       "col": "products.sku"
+      }
+     }
+    ],
+    "having": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "agg": "count_distinct",
+        "arg": {
+         "col": "write-offs-june.date"
+        }
+       },
+       {
+        "lit": 0
+       }
+      ]
+     }
+    ],
+    "limit": 50,
+    "layer": "schema",
+    "covers": "SKUs with no write-off row in June (left join to write-offs, none matched)."
+   },
+   {
+    "from": "shelf-audits-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shelf-audits-june.status"
+       },
+       {
+        "lit": "empty"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "col": "shelf-audits-june.sku"
+     }
+    ],
+    "select": [
+     {
+      "as": "sku",
+      "expr": {
+       "col": "shelf-audits-june.sku"
+      }
+     },
+     {
+      "as": "empty_audits",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "limit": 50,
+    "layer": "schema",
+    "covers": "SKUs that did have an empty audit row in June; the answer is the SKUs missing here and listed in the first plan."
+   }
+  ]
+ },
+ "Q109": {
+  "plans": [
+   {
+    "from": "stock-counts-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "stock-counts-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-1KG"
+       }
+      ]
+     },
+     {
+      "op": "between",
+      "arg": {
+       "col": "stock-counts-june.count_ts"
+      },
+      "low": "2026-06-26",
+      "high": "2026-06-26T23:59"
+     }
+    ],
+    "select": [
+     {
+      "as": "count_ts",
+      "expr": {
+       "col": "stock-counts-june.count_ts"
+      }
+     },
+     {
+      "as": "book_before",
+      "expr": {
+       "col": "stock-counts-june.book_before"
+      }
+     },
+     {
+      "as": "counted",
+      "expr": {
+       "col": "stock-counts-june.counted"
+      }
+     },
+     {
+      "as": "adjustment",
+      "expr": {
+       "col": "stock-counts-june.adjustment"
+      }
+     },
+     {
+      "as": "trigger",
+      "expr": {
+       "col": "stock-counts-june.trigger"
+      }
+     }
+    ],
+    "limit": 20,
+    "layer": "knowledge",
+    "covers": "Checks the premise: stock count rows for ATTA-WW-1KG on 2026-06-26; the reason for the adjustment is not recorded."
+   },
+   {
+    "from": "dc-stock-adjustments-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "dc-stock-adjustments-june.sku"
+       },
+       {
+        "lit": "ATTA-WW-1KG"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "adjusted_ts",
+      "expr": {
+       "col": "dc-stock-adjustments-june.adjusted_ts"
+      }
+     },
+     {
+      "as": "reason",
+      "expr": {
+       "col": "dc-stock-adjustments-june.reason"
+      }
+     },
+     {
+      "as": "units",
+      "expr": {
+       "col": "dc-stock-adjustments-june.units"
+      }
+     },
+     {
+      "as": "cases",
+      "expr": {
+       "col": "dc-stock-adjustments-june.cases"
+      }
+     },
+     {
+      "as": "slot",
+      "expr": {
+       "col": "dc-stock-adjustments-june.slot"
+      }
+     }
+    ],
+    "limit": 50,
+    "layer": "knowledge",
+    "covers": "Warehouse stock adjustment rows for ATTA-WW-1KG as evidence on the 160-pack mis-pick premise."
+   }
+  ]
+ },
+ "Q119": {
+  "cannot": "Shipment records cover June 2026 only; May 2026 shipments are not recorded."
+ },
+ "Q128": {
+  "from": "shipments-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "shipments-june.shipment_id"
+     },
+     {
+      "lit": "SHP-260601"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "pallets",
+    "expr": {
+     "col": "shipments-june.pallets"
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Pallets on shipment SHP-260601 from the shipments table."
+ },
+ "Q137": {
+  "from": "shipments-june",
+  "where": [
+   {
+    "op": ">=",
+    "args": [
+     {
+      "col": "shipments-june.arrived_ts"
+     },
+     {
+      "col": "shipments-june.slot_start"
+     }
+    ]
+   },
+   {
+    "op": "<=",
+    "args": [
+     {
+      "col": "shipments-june.arrived_ts"
+     },
+     {
+      "col": "shipments-june.slot_end"
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "on_time_deliveries",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "layer": "ontology",
+  "covers": "On time = arrived_ts between slot_start and slot_end, counted over June shipments; the 06:00-06:30 slot is as stated in the question."
+ },
+ "Q145": {
+  "plans": [
+   {
+    "from": "shipments-june",
+    "joins": [
+     {
+      "table": "dc-pick-confirmations-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "shipments-june.shipment_id"
+        },
+        {
+         "col": "dc-pick-confirmations-june.shipment_id"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": ">=",
+      "args": [
+       {
+        "col": "shipments-june.arrived_ts"
+       },
+       {
+        "col": "shipments-june.slot_start"
+       }
+      ]
+     },
+     {
+      "op": "<=",
+      "args": [
+       {
+        "col": "shipments-june.arrived_ts"
+       },
+       {
+        "col": "shipments-june.slot_end"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "dc-pick-confirmations-june.cases_confirmed"
+       },
+       {
+        "col": "dc-pick-confirmations-june.cases_ordered"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "on_time_in_full_lines",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "layer": "ontology",
+    "covers": "OTIF per pick line: shipment on time (arrived within slot) and the line has cases_confirmed = cases_ordered; this is the numerator."
+   },
+   {
+    "from": "shipments-june",
+    "joins": [
+     {
+      "table": "dc-pick-confirmations-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "shipments-june.shipment_id"
+        },
+        {
+         "col": "dc-pick-confirmations-june.shipment_id"
+        }
+       ]
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "all_lines",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "layer": "ontology",
+    "covers": "OTIF per pick line: all pick lines in June shipments; this is the denominator."
+   }
+  ]
+ },
+ "Q151": {
+  "from": "fresh-deliveries-june",
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "fresh-deliveries-june.sku"
+    },
+    "values": [
+     "MILK-FC-500ML",
+     "MILK-TONED-500ML",
+     "CURD-500G",
+     "BREAD-WHITE-400G"
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "sku",
+    "expr": {
+     "col": "fresh-deliveries-june.sku"
+    }
+   },
+   {
+    "as": "delivery_ts",
+    "expr": {
+     "col": "fresh-deliveries-june.delivery_ts"
+    }
+   },
+   {
+    "as": "use_by",
+    "expr": {
+     "col": "fresh-deliveries-june.use_by"
+    }
+   },
+   {
+    "as": "days_of_life",
+    "expr": {
+     "fn": "days_between",
+     "args": [
+      {
+       "fn": "day",
+       "arg": {
+        "col": "fresh-deliveries-june.delivery_ts"
+       }
+      },
+      {
+       "col": "fresh-deliveries-june.use_by"
+      }
+     ]
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "delivery_ts",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "ontology",
+  "covers": "Shelf life in days on arrival = use_by minus delivery date for MILK-FC-500ML, MILK-TONED-500ML, CURD-500G and BREAD-WHITE-400G."
+ },
+ "Q158": {
+  "plans": [
+   {
+    "from": "shipments-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "shipments-june.shipment_id"
+       },
+       {
+        "lit": "SHP-260622"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "arrived_ts",
+      "expr": {
+       "col": "shipments-june.arrived_ts"
+      }
+     },
+     {
+      "as": "slot_start",
+      "expr": {
+       "col": "shipments-june.slot_start"
+      }
+     },
+     {
+      "as": "slot_end",
+      "expr": {
+       "col": "shipments-june.slot_end"
+      }
+     }
+    ],
+    "layer": "knowledge",
+    "covers": "Checks the premise: arrival and slot of SHP-260622; being on the shelf at 07:00 is not recorded (audits are 11:00 snapshots, restock times are not recorded)."
+   },
+   {
+    "from": "goods-receipts-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "goods-receipts-june.shipment_id"
+       },
+       {
+        "lit": "SHP-260622"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "goods-receipts-june.sku_booked"
+       },
+       {
+        "lit": "ATTA-WW-5KG"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "received_ts",
+      "expr": {
+       "col": "goods-receipts-june.received_ts"
+      }
+     },
+     {
+      "as": "asn_units",
+      "expr": {
+       "col": "goods-receipts-june.asn_units"
+      }
+     },
+     {
+      "as": "units_booked",
+      "expr": {
+       "col": "goods-receipts-june.units_booked"
+      }
+     }
+    ],
+    "limit": 20,
+    "layer": "knowledge",
+    "covers": "Goods receipt line for ATTA-WW-5KG on SHP-260622 at the back door; shelf availability at 07:00 is not recorded."
+   }
+  ]
+ },
+ "Q175": {
+  "from": "pos-payments-june",
+  "where": [
+   {
+    "op": "=",
+    "args": [
+     {
+      "col": "pos-payments-june.till_status"
+     },
+     {
+      "lit": "approved"
+     }
+    ]
+   }
+  ],
+  "group_by": [
+   {
+    "fn": "day",
+    "arg": {
+     "col": "pos-payments-june.ts"
+    }
+   },
+   {
+    "col": "pos-payments-june.tender"
+   }
+  ],
+  "select": [
+   {
+    "as": "day",
+    "expr": {
+     "fn": "day",
+     "arg": {
+      "col": "pos-payments-june.ts"
+     }
+    }
+   },
+   {
+    "as": "tender",
+    "expr": {
+     "col": "pos-payments-june.tender"
+    }
+   },
+   {
+    "as": "payments",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "order_by": [
+   {
+    "by": "day",
+    "dir": "asc"
+   }
+  ],
+  "limit": 200,
+  "layer": "ontology",
+  "covers": "Approved payments per day by tender (UPI vs card vs cash), as every June bill has one approved payment; payments exist for June only, not the rest of 2026."
+ },
+ "Q185": {
+  "from": "upi-settlements-june",
+  "where": [
+   {
+    "op": "in",
+    "arg": {
+     "col": "upi-settlements-june.settlement_date"
+    },
+    "values": [
+     "2026-06-08",
+     "2026-06-09"
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "settlement_date",
+    "expr": {
+     "col": "upi-settlements-june.settlement_date"
+    }
+   },
+   {
+    "as": "gross_inr",
+    "expr": {
+     "col": "upi-settlements-june.gross_inr"
+    }
+   },
+   {
+    "as": "mdr_inr",
+    "expr": {
+     "col": "upi-settlements-june.mdr_inr"
+    }
+   },
+   {
+    "as": "refunds_inr",
+    "expr": {
+     "col": "upi-settlements-june.refunds_inr"
+    }
+   },
+   {
+    "as": "net_inr",
+    "expr": {
+     "col": "upi-settlements-june.net_inr"
+    }
+   },
+   {
+    "as": "upi_credits",
+    "expr": {
+     "col": "upi-settlements-june.upi_credits"
+    }
+   }
+  ],
+  "layer": "knowledge",
+  "covers": "Settlement rows for 2026-06-08 and 2026-06-09 as evidence; the cause of the difference is not recorded."
+ },
+ "Q200": {
+  "plans": [
+   {
+    "from": "pos-payments-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ],
+    "group_by": [
+     {
+      "fn": "day",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      }
+     },
+     {
+      "fn": "hour",
+      "arg": {
+       "col": "pos-payments-june.ts"
+      }
+     }
+    ],
+    "select": [
+     {
+      "as": "day",
+      "expr": {
+       "fn": "day",
+       "arg": {
+        "col": "pos-payments-june.ts"
+       }
+      }
+     },
+     {
+      "as": "hour",
+      "expr": {
+       "fn": "hour",
+       "arg": {
+        "col": "pos-payments-june.ts"
+       }
+      }
+     },
+     {
+      "as": "timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "having": [
+     {
+      "op": ">=",
+      "args": [
+       {
+        "agg": "count",
+        "arg": "*"
+       },
+       {
+        "lit": 3
+       }
+      ]
+     }
+    ],
+    "limit": 200,
+    "layer": "ontology",
+    "covers": "Hours with 3 or more UPI timeouts (till_status failed: no response), day and hour."
+   },
+   {
+    "from": "pos-payments-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     },
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.till_status"
+       },
+       {
+        "lit": "failed: no response"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "upi_timeouts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "layer": "ontology",
+    "covers": "Total June UPI timeouts, numerator of the monthly timeout rate."
+   },
+   {
+    "from": "pos-payments-june",
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "pos-payments-june.tender"
+       },
+       {
+        "lit": "UPI"
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "upi_attempts",
+      "expr": {
+       "agg": "count",
+       "arg": "*"
+      }
+     }
+    ],
+    "layer": "ontology",
+    "covers": "All June UPI attempts, denominator of the monthly timeout rate (timeouts included)."
+   }
+  ]
+ },
+ "Q208": {
+  "plans": [
+   {
+    "from": "psp-upi-report-june",
+    "joins": [
+     {
+      "table": "pos-payments-june",
+      "type": "left",
+      "on": [
+       [
+        {
+         "col": "psp-upi-report-june.rrn"
+        },
+        {
+         "col": "pos-payments-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "is_null",
+      "arg": {
+       "col": "pos-payments-june.rrn"
+      }
+     }
+    ],
+    "select": [
+     {
+      "as": "rrn",
+      "expr": {
+       "col": "psp-upi-report-june.rrn"
+      }
+     },
+     {
+      "as": "amount_inr",
+      "expr": {
+       "col": "psp-upi-report-june.amount_inr"
+      }
+     },
+     {
+      "as": "status_ts",
+      "expr": {
+       "col": "psp-upi-report-june.status_ts"
+      }
+     }
+    ],
+    "limit": 200,
+    "layer": "ontology",
+    "covers": "Extra debits: provider success with no till payment row on the same rrn."
+   },
+   {
+    "from": "psp-upi-report-june",
+    "joins": [
+     {
+      "table": "pos-payments-june",
+      "type": "inner",
+      "on": [
+       [
+        {
+         "col": "psp-upi-report-june.rrn"
+        },
+        {
+         "col": "pos-payments-june.rrn"
+        }
+       ]
+      ]
+     }
+    ],
+    "where": [
+     {
+      "op": "=",
+      "args": [
+       {
+        "col": "psp-upi-report-june.status"
+       },
+       {
+        "lit": "success"
+       }
+      ]
+     },
+     {
+      "op": "in",
+      "arg": {
+       "col": "pos-payments-june.till_status"
+      },
+      "values": [
+       "declined",
+       "failed"
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "rrn",
+      "expr": {
+       "col": "psp-upi-report-june.rrn"
+      }
+     },
+     {
+      "as": "amount_inr",
+      "expr": {
+       "col": "psp-upi-report-june.amount_inr"
+      }
+     },
+     {
+      "as": "till_status",
+      "expr": {
+       "col": "pos-payments-june.till_status"
+      }
+     }
+    ],
+    "limit": 200,
+    "layer": "ontology",
+    "covers": "Extra debits: provider success whose till payment on the same rrn was declined or failed, not approved."
+   }
+  ]
+ },
+ "Q215": {
+  "cannot": "bill_ref in the provider report is empty in every row and must not be matched on, so a count of non-null values is not a usable plan."
+ },
+ "Q221": {
+  "plans": [
+   {
+    "from": "upi-settlements-june",
+    "where": [
+     {
+      "op": ">",
+      "args": [
+       {
+        "col": "upi-settlements-june.refunds_inr"
+       },
+       {
+        "lit": 0
+       }
+      ]
+     }
+    ],
+    "select": [
+     {
+      "as": "settlement_date",
+      "expr": {
+       "col": "upi-settlements-june.settlement_date"
+      }
+     },
+     {
+      "as": "refunds_inr",
+      "expr": {
+       "col": "upi-settlements-june.refunds_inr"
+      }
+     }
+    ],
+    "order_by": [
+     {
+      "by": "settlement_date",
+      "dir": "asc"
+     }
+    ],
+    "limit": 100,
+    "layer": "schema",
+    "covers": "Settlement dates where refunds_inr exceeds zero."
+   },
+   {
+    "from": "upi-settlements-june",
+    "select": [
+     {
+      "as": "settlement_refunds_total",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.refunds_inr"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "Sum of refunds_inr across settlements."
+   },
+   {
+    "from": "upi-refunds-june",
+    "select": [
+     {
+      "as": "refund_total",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-refunds-june.amount_inr"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "Sum of amount_inr across UPI refunds, to compare with settlements."
+   }
+  ]
+ },
+ "Q227": {
+  "plans": [
+   {
+    "from": "upi-settlements-june",
+    "select": [
+     {
+      "as": "mdr_total",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.mdr_inr"
+       }
+      }
+     }
+    ],
+    "layer": "schema",
+    "covers": "Total mdr_inr across June settlements (settlements cover 2026-06-02 to 2026-06-30)."
+   },
+   {
+    "from": "upi-settlements-june",
+    "select": [
+     {
+      "as": "gross_total",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.gross_inr"
+       }
+      }
+     },
+     {
+      "as": "mdr_total",
+      "expr": {
+       "agg": "sum",
+       "arg": {
+        "col": "upi-settlements-june.mdr_inr"
+       }
+      }
+     }
+    ],
+    "layer": "knowledge",
+    "covers": "Gross and MDR totals to check the premise of Rs 8,082; the reason for the fee amount is not recorded."
+   }
+  ]
+ },
+ "Q233": {
+  "cannot": "Customer phone numbers and UPI VPAs are not in any record."
+ },
+ "Q248": {
+  "cannot": "Products hold only name and pack; brand and manufacturer are not recorded."
+ },
+ "Q256": {
+  "cannot": "No table identifies who requested the counts; only the trigger code is recorded."
+ },
+ "Q267": {
+  "from": "products",
+  "select": [
+   {
+    "as": "products",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "products.sku"
+     }
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Count of distinct products in the products table."
+ },
+ "Q276": {
+  "from": "upi-settlements-june",
+  "where": [
+   {
+    "op": ">",
+    "args": [
+     {
+      "col": "upi-settlements-june.net_inr"
+     },
+     {
+      "lit": 400000
+     }
+    ]
+   }
+  ],
+  "select": [
+   {
+    "as": "days",
+    "expr": {
+     "agg": "count",
+     "arg": "*"
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Settlement days with net_inr above 400000 (Rs 4 lakh); settlements cover 2026-06-02 to 2026-06-30."
+ },
+ "Q283": {
+  "from": "upi-refunds-june",
+  "select": [
+   {
+    "as": "refunds",
+    "expr": {
+     "agg": "count_distinct",
+     "arg": {
+      "col": "upi-refunds-june.refund_id"
+     }
+    }
+   }
+  ],
+  "layer": "schema",
+  "covers": "Count of UPI refunds in the June refunds table (requests 2026-06-05 to 2026-06-26)."
+ },
+ "Q289": {
+  "cannot": "Records cover 2026 only; there are no sales for June 2023."
+ }
+}

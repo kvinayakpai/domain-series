@@ -62,7 +62,7 @@ t(32, y(1) + 18, 'Information layers: which gave each reply', 12, 400, '#5F5E5A'
 const mid = [
   ['gray', `Business question`, `${S.all.n} benchmark questions`, []],
   ['teal', `Scope check · ${S['scope-check'].n}`, 'a store we hold?', judged(S['scope-check'])],
-  ['teal', `Gap list · ${S['gap-list'].n}`, 'known blind spots', judged(S['gap-list'])],
+  ['teal', `Gap list + learned · ${S['gap-list'].n + S['knowledge-learned'].n}`, `${S['gap-list'].n} refused, ${S['knowledge-learned'].n} answered from checks`, judged(sumJ(S['gap-list'], S['knowledge-learned']))],
   ['teal', `Read the meaning · ${S.meaning.n}`, 'metric, product, dates', judged(S.meaning)],
   ['teal', `Resolver · ${S.resolver.n}`, 'else: ontology rules', judged(S.resolver)],
   ['teal', `Stored plan · ${S.cache.n}`, 'else: this exact wording', judged(S.cache)],
@@ -71,6 +71,9 @@ const mid = [
   ['gray', `All ${S.all.n} replies`, 'checked against the records', judged(S.all)],
 ];
 mid.forEach(([r, ti, sub, nums], i) => { box(X, y(i), MW, BH, r, ti, sub, nums); if (i < mid.length - 1) line(X + MW / 2, y(i) + BH, X + MW / 2, y(i + 1) - 2); });
+
+// the two knowledge-layer steps counted together
+function sumJ(a, b) { const o = {}; for (const k of ['n', 'answered', 'refused', 'correct', 'partly', 'wrong', 'correct_refusal', 'wrongly_refused', 'unverified']) o[k] = a[k] + b[k]; return o; }
 
 // the layers are read at these steps (dashed)
 const mids = [2, 3, 4, 6].map((i) => y(i) + BH / 2);

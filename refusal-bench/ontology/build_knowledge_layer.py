@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]; OUT = ROOT / "refusal-bench" / "know
 D = json.load(open(OUT / "kpis-from-kpis-ts.json")); GAPS = json.load(open(ROOT / "src/data/store014-gaps.json")); MAP = json.load(open(ROOT / "public/data/india-grocery/store-014-map.json"))
 SL = {m["id"]: m for m in json.load(open(ROOT / "refusal-bench/semantic-layer/store-014-semantic-layer.json"))}
 BM = {m["gap_n"]: m for m in json.load(open(ROOT / "refusal-bench/knowledge-layer/gap-questions-in-benchmark.json"))}
-LEARNED = json.load(open(OUT / "learned.json")); LB = {e["was"]["gap_n"]: e["benchmark_id"] for e in LEARNED["entries"]}
+LEARNED = json.load(open(OUT / "learned.json")); LB = {e["was"]["gap_n"]: e["benchmark_id"] for e in LEARNED["entries"] if "gap_n" in e["was"]}
 CM = json.load(open(ROOT / "refusal-bench/concept-map/store-014-concept-map.json"))["concepts"]
 METRICS = {"lfl": ["units_sold", "revenue"], "osa": ["osa", "osa_by_sku"], "lost-sales": [], "ira": ["count_accuracy", "count_variance_pct"], "shrink": ["count_adjust_units", "write_off_units"],
  "forecast": ["forecast_wmape", "forecast_bias"], "days-of-supply": ["days_cover"], "fresh-waste": ["write_off_rate", "write_off_by_reason", "fresh_units"], "pick-accuracy": ["pick_accuracy"],
@@ -65,10 +65,10 @@ L += ["", "## Part 5: how to refuse", "", "When nothing in the four layers answe
 L += ["## Part 6: learned from checks", "", LEARNED["note"], ""]
 for e in LEARNED["entries"]:
     lim = e["records_do_not_show"]; gi = {i["n"]: i for g in GAPS["list"] for i in g["items"]}
-    L += [f"### {e['id']}: {e['benchmark_id']}", "", f"- **Question:** {e['question']}", f"- **Was:** gap {e['was']['gap_n']} ({e['was']['kind']}): {e['was']['why_not']}",
+    L += [f"### {e['id']}: {e['benchmark_id']}", "", f"- **Question:** {e['question']}", (f"- **Was:** gap {e['was']['gap_n']} ({e['was']['kind']}): {e['was']['why_not']}" if "gap_n" in e["was"] else f"- **Was:** {e['was']['verdict']}: {e['was']['note']}"),
           f"- **Found by:** {e['found_by']}; {e['verified']}", f"- **Decided by:** {e['decided_by']}", f"- **What changed:** {e['what_changed']}",
           "- **What the records show:** " + "; ".join(f"`{x['metric']}`" + (f" with {json.dumps(x['settings'], ensure_ascii=False)}" if x['settings'] else "") for x in e["records_show"]),
-          "- **What they do not hold:** " + (f"gap {lim['gap_n']}: {gi[lim['gap_n']]['why_not']}" if lim else "nothing the question needs"),
+          "- **What they do not hold:** " + ((f"gap {lim['gap_n']}: {gi[lim['gap_n']]['why_not']}" if "gap_n" in lim else lim["why_not"]) if lim else "nothing the question needs"),
           f"- **Reply reviewed by a person:** {'yes' if e['reply_reviewed_by_a_person'] else 'not yet'}"] + ([f"- **Open:** {e['open']}"] if e.get("open") else []) + [""]
 (OUT / "store-014-knowledge-layer.md").write_text("\n".join(L), encoding="utf-8")
 json.dump(dict(kpis=[dict(n=i, domain=dom, **k, metrics=METRICS[k["id"]], concepts=CONCEPTS[k["id"]], post=POST.get(k["id"])) for i, dom, k in allk], records=MAP["records"], joins=MAP["joins"], unanswerable=GAPS, registry=reg, learned=LEARNED), open(OUT / "store-014-knowledge-layer.json", "w"), indent=1, ensure_ascii=False)
