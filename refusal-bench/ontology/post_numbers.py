@@ -36,7 +36,8 @@ def run2():
     c = collections.Counter(x["verdict"] for x in v.values())
     s = J(RES / "summary.json")
     return dict(questions=len(r1), runs=2, identical=[x["reply"] for x in r1] == [x["reply"] for x in r2], answered=sum(x["decision"] == "answer" for x in r1),
-                refused=sum(x["decision"] != "answer" for x in r1), gap_questions_refused=len(C.gap_registry()), new_plans=len(v),
+                refused=sum(x["decision"] != "answer" for x in r1), gap_questions_refused=sum(s['gap_questions'].values()),
+                new_plans=len(v),
                 new_correct_refusals=c["correct-refusal"], new_correct_answers=c["correct"], new_wrongly_refused=c["wrongly-refused"],
                 gap_partial_before=s["gap_questions"]["N:answer"] + s["gap_questions"]["P:answer"], plans_from_earlier_runs=len(r1) - len(v))
 
@@ -53,7 +54,8 @@ def half_clear():
     cache = J(RES / "cache-before-clearing.json")["entries"]
     before, after = by_id(J(RES / "baseline-before-clearing.json")), by_id(J(RES / "after-clearing-run-1.json"))
     key = {x["id"]: C.key_of(x["question"]) for x in before.values()}
-    gaps = set(C.gap_registry())
+    # the gap list as it was then: today's list plus the 7 questions taken off it for learned entries (29 Nov)
+    gaps = set(C.gap_registry()) | {C.normalise(e["question"]) for e in C.learned_registry().values() if "gap_n" in e["was"]}
     no_model = sum(1 for k in cl if C.normalise(cache[k]["question"]) in gaps or "metric" in cache[k]["plan"])
     cleared_ids = [i for i in before if key[i] in cl]
     kept_ids = [i for i in before if key[i] not in cl]
@@ -85,7 +87,7 @@ def check_271():
     c, a = collections.Counter(x["verdict"] for x in allv), collections.Counter(x["verdict"] for x in answers)
     # which of the problems found now come from a metric of the semantic layer (a stored metric plan), counted from the stored plans
     qs = {q["id"]: q["question"] for q in J(B / "questions-benchmark-v2.json")}
-    entries = C.load()["entries"]
+    entries = J(B / "results" / "knowledge-fix-11" / "cache-before-clear.json")["entries"]    # the stored plans before the 29 Nov clear
     def metric_plan(i):
         p = entries.get(C.key_of(qs[i]), {}).get("plan", {})
         return "metric" in p or ("plans" in p and all("metric" in x for x in p["plans"]))
@@ -109,7 +111,7 @@ def now():
     return dict(questions_run=len(r1), benchmark=len(bench), identical_two_seeds=[x["reply"] for x in r1] == [x["reply"] for x in r2],
                 identical_shuffled_rows=[x["reply"] for x in r1] == [x["reply"] for x in sh], answered=sum(x["decision"] == "answer" for x in bench),
                 refused=sum(x["decision"] != "answer" for x in bench), by_meaning=src["meaning"], by_resolver=src["resolver"], by_stored_plan=src["cache"],
-                by_gap_list=src["gap-list"], by_scope_check=src["scope-check"], answers_with_a_note=sum(1 for x in bench if x["decision"] == "answer" and NOTE.search(x["reply"])),
+                by_gap_list=src["gap-list"], by_learned=src["knowledge-learned"], by_scope_check=src["scope-check"], answers_with_a_note=sum(1 for x in bench if x["decision"] == "answer" and NOTE.search(x["reply"])),
                 new_records_rows_removed=J(NOW / "new-records.json")["rows_removed"], new_records_identical=[x["reply"] for x in n1] == [x["reply"] for x in n2],
                 new_records_blocked=sum(x["source"] == "cache-mismatch" for x in nb), new_records_stored_plans_run=sum(x["source"] == "cache, new records" for x in nb),
                 new_records_changed=sum(base[("benchmark-v2", x["id"])]["reply"] != x["reply"] for x in nb),
@@ -140,7 +142,7 @@ def check_313():
         return dict(n=len(xs), answered=sum(x["decision"] == "answer" for x in xs), refused=sum(x["decision"] != "answer" for x in xs),
                     correct=c["correct"], partly=c["partly"], wrong=c["wrong"], correct_refusal=c["correct-refusal"], wrongly_refused=c["wrongly-refused"],
                     unverified=c["unverified"])
-    steps = {k: [x for x in run if x["source"] == k] for k in ("scope-check", "gap-list", "meaning", "resolver", "cache", "refused")}
+    steps = {k: [x for x in run if x["source"] == k] for k in ("scope-check", "gap-list", "knowledge-learned", "meaning", "resolver", "cache", "refused")}
     assert sum(len(xs) for xs in steps.values()) == len(run), collections.Counter(x["source"] for x in run)
     by_step = {k: tally(xs) for k, xs in steps.items()}
     by_step["all"] = tally(run)
@@ -173,7 +175,7 @@ def by_layer():
     def layer_of(x):
         if x["decision"] != "answer":
             return "knowledge"
-        if x["source"] == "meaning":
+        if x["source"] in ("meaning", "knowledge-learned"):
             return "semantic_metric"
         if x["source"] == "resolver":
             r = R.answer(x["question"])
@@ -201,12 +203,34 @@ def fresh():
     return f["summary"]
 
 
+def second_clear():
+    """The second full clear, 29 Nov 2026 (results/knowledge-fix-11): every stored plan removed, 196 planned again by six Claude agents from the
+    instructions alone, all 313 run and checked again. Compared with the state before (results/knowledge-fix-7 run, answer-by-meaning/check-313-first-round)."""
+    K = B / "results" / "knowledge-fix-11"
+    before = {x["id"]: x for x in J(B / "results" / "knowledge-fix-7" / "run-1.json") if x["set"] == "benchmark-v2"}
+    after = {x["id"]: x for x in J(NOW / "run-1.json") if x["set"] == "benchmark-v2"}
+    ov, nv = {}, {}
+    for f in sorted((NOW / "check-313-first-round").glob("verdicts-*.json")): ov.update(J(f))
+    for f in sorted((NOW / "check-313").glob("verdicts-*.json")): nv.update(J(f))
+    bad = ("wrong", "wrongly-refused")
+    old_bad = [i for i in ov if ov[i]["verdict"] in bad]; new_bad = [i for i in nv if nv[i]["verdict"] in bad]
+    chunks = [J(f) for f in sorted((K / "planning").glob("plans-*.json"))]
+    cannot = sum(1 for c in chunks for p in c.values() if isinstance(p, dict) and "cannot" in p)
+    return dict(plans_removed=len(J(K / "cache-before-clear.json")["entries"]), planned_again=sum(len(c) for c in chunks), planned_cannot=cannot, planners=len(chunks),
+                same_reply=sum(before[i]["reply"] == after[i]["reply"] for i in after), decision_flips=sum(before[i]["decision"] != after[i]["decision"] for i in after),
+                old_wrong_or_refused=len(old_bad), old_now_right=sum(nv[i]["verdict"] in ("correct", "correct-refusal") for i in old_bad),
+                old_now_partly=sum(nv[i]["verdict"] == "partly" for i in old_bad), old_still_bad=sum(nv[i]["verdict"] in bad for i in old_bad),
+                new_wrong_or_refused=len(new_bad), new_bad_that_were_right=sum(ov[i]["verdict"] in ("correct", "correct-refusal") for i in new_bad),
+                new_bad_that_were_partly=sum(ov[i]["verdict"] == "partly" for i in new_bad), new_bad_that_were_bad=sum(ov[i]["verdict"] in bad for i in new_bad),
+                new_wrongly_refused=sum(nv[i]["verdict"] == "wrongly-refused" for i in nv), new_wrong=sum(nv[i]["verdict"] == "wrong" for i in nv))
+
+
 def build():
     out = dict(_about="Numbers quoted by the post 'Same question, same answer, every time'. Built by refusal-bench/ontology/post_numbers.py from the files in "
                       "refusal-bench/ (none typed in).", layers=layers(), benchmark_questions=len(J(B / "questions-benchmark-v2.json")),
                plan_cache=dict(stored_plans=len(C.load()["entries"]), tests=sum(1 for l in open(HERE / "plan_cache_tests.py") if l.lstrip().startswith("check(")),
                                reviewed_by_a_person=sum(1 for e in C.load()["entries"].values() if e.get("reviewed_by"))),
-               run_313=run2(), clear_test=half_clear(), full_clear=full_clear(), verification_271=check_271(), now=now(), fresh=fresh())
+               run_313=run2(), clear_test=half_clear(), full_clear=full_clear(), second_clear=second_clear(), verification_271=check_271(), now=now(), fresh=fresh())
     out["by_step"], out["check_313"] = check_313()
     out["by_layer"] = by_layer()
     return out

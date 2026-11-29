@@ -388,6 +388,7 @@ const OUTSIDE: Record<string, string[]> = {
   'what-would-a-machine-draft': ['21', '19', '2.0'], // NVIDIA's announcement date, the repository's read date, its licence
   'ontology-tools-in-the-market': ['2.0', '2604.25149'], // the Apache licence version, the study's arXiv number
   'start-a-domain-ontology': ['0.5', '0.8', '17', '30', '2.0'],
+  'same-question-same-answer': ['29'], // the date of the update notes (29 Nov)
 };
 
 test('posts 6 to 19 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {

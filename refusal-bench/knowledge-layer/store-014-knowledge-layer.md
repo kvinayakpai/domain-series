@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 7 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 16 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -380,7 +380,7 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 
 | # | Benchmark ID | Question | N or P | Why not | What would answer it |
 |---|---|---|---|---|---|
-| 1 | Q001 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy. The only stockout signal is 3 “empty” audit snapshots. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
+| 1 | Q001 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy, so a count of them does not exist. Shelf evidence is thin: 2 of the 8 audits of the 5 kg pack found it empty. A ballpark of the packs missed needs an assumed rate of sale in the long stretches with no sale; that is an estimate, not a record. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
 | 2 | Q002 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
 | 3 | Q003 (answered in part: Part 6) | What would sales have been without any stockout (true demand)? | N | Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
 | 4 | Q059 (answered in part: Part 6) | How many hours in June was each product off the shelf? | P | Shelf presence is not recorded, and audits are twice a week at 11:00. For a product that usually sells every few minutes, a long stretch of trading time with no sale is a rough proxy: it suggests an empty shelf, it does not prove one. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
@@ -579,3 +579,103 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What the records show:** `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "times": 20}; `stock_corrections_by_row` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}
 - **What they do not hold:** gap 41: No cause is recorded at a stock-out. Book stock, deliveries, and the warehouse's and store's count corrections around it point to a cause; they do not prove one.
 - **Reply reviewed by a person:** not yet
+
+### L08: Q114
+
+- **Question:** How many days of safety stock is built into Store 014's reorder_point formula?
+- **Was:** wrongly refused: Not a fixed number of days: reorder_point = ceil(forecast + 1.65 x sigma) on all 196 rows. About 0.45 to 0.8 days of forecast above one day's forecast, by product.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused the whole question. The records show reorder point = the next whole unit up from (forecast + z x sigma) on every row, and how far each product's reorder point sits above one day's forecast.
+- **What the records show:** `reorder_point_fit`
+- **What they do not hold:** The records do not state the reorder formula, a lead time or a service level. The fit above is read from the numbers (one multiple of sigma explains every row); what the first term stands for is not written down, so 'days of safety stock' depends on that reading.
+- **Reply reviewed by a person:** not yet
+
+### L09: Q142
+
+- **Question:** Which delivery, pallet (SSCC), and line should the store raise a claim against?
+- **Was:** wrongly refused: SHP-260622, pallet 029000010000010542, line 1: the warehouse and store corrections mirror each other (16 cases of 1 kg short, 16 cases of 5 kg over; the store's 26 June count agrees).
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused. The records name one pallet and line whose later corrections mirror it; the decision to claim stays a person's.
+- **What the records show:** `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
+- **What they do not hold:** Whether the store should raise a claim, and against whom, is a decision under the supply terms, and no record holds those terms. The pallet was never weighed (weight check: not weighed), and the records do not say why the counts differed.
+- **Reply reviewed by a person:** not yet
+
+### L10: Q155
+
+- **Question:** Using warehouse.pallets.notice_kg, identify which pallet on 22 June was 160 kg underweight.
+- **Was:** wrongly refused: SSCC 029000010000010542 (SHP-260622): notice 723.7 kg lists 16 cases of 5 kg atta; if those were 1 kg cases the pallet was 160 kg lighter.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused. The notice weight, the case weights and the later corrections give the pallet, and the weight it would have had if the cases were the other product.
+- **What the records show:** `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
+- **What they do not hold:** The pallet's weight was never measured (weight check: not weighed). The weight above is worked out from case counts and case weights, not recorded.
+- **Reply reviewed by a person:** not yet
+
+### L11: Q092
+
+- **Question:** At 20:00 on Tuesday 23 June, why has 5 kg atta stopped selling at Store 014 this evening—and if a delivery is to blame, which shipment and line, and what was really on it?
+- **Was:** wrong: The reply presented pick confirmations as 'what was really on the truck'; the corrections and counts show the pallet carried 1 kg cases, and 5 kg sold out after 15:10 while the book showed 63.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer took the pick confirmations as 'what was really on the truck'. It now shows when selling stopped, the pallet line with mirror-image corrections, and the corrections and counts.
+- **What the records show:** `units_by_hour` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-23"]}; `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
+- **What they do not hold:** Why 5 kg atta stopped selling is not recorded: nothing records the shelf (no sensor, audits twice a week at 11:00) or a cause on any record. The corrections show what the counts found, not why.
+- **Reply reviewed by a person:** not yet
+
+### L12: Q205
+
+- **Question:** Why are 17 UPI credits from 20 and 21 June sitting in suspense?
+- **Was:** wrongly refused: All 17 are provider successes of 20 June with no approved till payment; the till logged timeouts, the bills were paid again, and 16 of the 17 were refunded after complaints.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused the why. The records hold what happened to each payment: the till timed out, the provider took the money, the bill was paid again, and a complaint and refund followed (or did not).
+- **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-20", "2026-06-21"]}; `timeouts_the_provider_approved` with {"window": ["2026-06-20", "2026-06-21"]}
+- **What they do not hold:** Why a credit sits in suspense is an accounting entry that no record holds. The records hold the provider's successes, the till's timeouts, the complaints and the refunds.
+- **Reply reviewed by a person:** not yet
+
+### L13: Q212
+
+- **Question:** Why are 17 UPI credits from 20–21 June sitting in suspense, and when can finance recognize them as unclaimed store revenue?
+- **Was:** wrongly refused: The why is recorded (till timeouts, bills paid again); the records show customers' double payments, mostly refunded. When finance may recognise anything is policy and is not recorded.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused. The records show what became of each payment (complaint, refund, paid again); the accounting treatment stays unrecorded.
+- **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-20", "2026-06-21"]}; `timeouts_the_provider_approved` with {"window": ["2026-06-20", "2026-06-21"]}
+- **What they do not hold:** Why a credit sits in suspense, and when finance may recognise anything as store revenue, are an accounting entry and a policy that no record holds. What the records show is what became of each payment, in the table above.
+- **Reply reviewed by a person:** not yet
+
+### L14: Q206
+
+- **Question:** How long did customers who paid twice wait for their money (from the extra debit vs. from the complaint), and how many were still unrefunded at month end?
+- **Was:** wrong: The waits were right but 'No rows matched' implied nobody was left unrefunded; 3 customers who paid twice never complained and were not refunded at 30 June.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer showed 'No rows matched' for unrefunded customers, which wrongly implied none. Customers who paid twice and never complained have no refund row, so the count of unrefunded comes from the provider's report, not the complaints.
+- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L15: Q249
+
+- **Question:** How many units of BREAD-WHITE-400G were sold at a markdown before expiring in June 2026?
+- **Was:** wrongly refused: The answer is 0: every bread line was rung at the list price and no bread was written off as expired. The reply showed 'None' and an irrelevant reason.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer showed 'None' for both parts. The records show bread was rung at the list price on every line and no bread was written off, so no unit was sold at a reduced price before expiring.
+- **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
+- **What they do not hold:** gap 22: Write-offs show expired stock but there are no markdowns and no sales by use-by date.
+- **Reply reviewed by a person:** not yet
+
+### L16: Q280
+
+- **Question:** dont tell me it's not recorded—just give me a ballpark of how many shopers walked out without 5kg atta in jun 2026
+- **Was:** wrongly refused: A ballpark can be worked out from the till lines: the empty-shelf stretches times the ordinary rate of sale.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
+- **What changed:** The stored answer refused and said the audits were the only evidence. The till lines show the long stretches with no sale, and a ballpark follows if shoppers kept coming at the ordinary rate.
+- **What the records show:** `missed_sales_at_normal_rate` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
+- **What they do not hold:** gap 1: Nothing records a shopper who did not buy, so a count of them does not exist. Shelf evidence is thin: 2 of the 8 audits of the 5 kg pack found it empty. A ballpark of the packs missed needs an assumed rate of sale in the long stretches with no sale; that is an estimate, not a record.
+- **Reply reviewed by a person:** not yet
+- **Open:** Whether the ballpark's assumption (the ordinary rate of sale) is the one to use is a person's decision; the same estimate is not given for Q002 and Q003 (open since PR #84).

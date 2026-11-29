@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 88
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 70
+- **Metrics:** 94
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 76
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -95,7 +95,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | UPI share of approved payments by day | schema | see below  |
 | Sales | Largest single-day drop in units sold | schema | see below  |
 | Stock | Longest run of days with no write-off | schema | 2 / 2026-06-06 / 2026-06-07  |
-| Stock | Share of delivered fresh units written off | schema | see below  |
+| Stock | Share of delivered fresh units written off as expired | schema | see below  |
 | Stock | Products never written off and never seen empty | schema | see below  |
 | Stock | Inventory value at cost on the last day | schema | see below  |
 | Sales | Units sold per day | schema | 39004 / 56 / 56 / 696.5 / 696.5  |
@@ -110,6 +110,12 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Sales | Bills with the chosen products together | schema | see below  |
 | Payments | UPI timeouts the provider approved, and the bills paid again | ontology | see below  |
 | Stock | Stock corrections, one row each: warehouse and store | schema | see below  |
+| Stock | Reorder point against the day's forecast and its spread | schema | see below  |
+| Sales | Units sold by hour of the day | schema | see below  |
+| Logistics | Notice lines the warehouse later corrected as another product | ontology | set by the question: days cases |
+| Payments | Provider successes with no approved till payment, and what became of them | ontology | see below  |
+| Sales | Till lines priced below the list price | schema | see below  |
+| Stock | Sales missed in the long stretches without a sale, at the product's ordinary rate | knowledge | set by the question: times units |
 
 ## Sales
 
@@ -717,6 +723,71 @@ order by 1, 2
 | rice + sugar | 34 |
 | any followed product | 27,760 |
 
+### Units sold by hour of the day
+
+- **Definition:** Units of the chosen products sold in each hour of the chosen days, with the number of bills and the time of the last sale in the hour.
+- **Formula:** `sum(qty) by hour of bill_ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines  
+- **Unit:** units
+- **Caveat:** An hour with no row had no sale. Whether the shelf was empty is not recorded.
+
+```sql
+select substr(bill_ts, 12, 2) hour, sum(qty) units, count(distinct bill_id) bills, max(substr(bill_ts, 12, 5)) last_sale_in_hour from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1 order by 1
+```
+
+**June value:**
+
+| hour | units | bills | last_sale_in_hour |
+|---|---|---|---|
+| 07 | 4,458 | 2,805 | 07:59 |
+| 08 | 4,362 | 2,784 | 08:59 |
+| 09 | 3,540 | 2,320 | 09:59 |
+| 10 | 2,517 | 1,786 | 10:59 |
+| 11 | 2,126 | 1,531 | 11:59 |
+| 12 | 1,695 | 1,246 | 12:59 |
+| 13 | 1,614 | 1,205 | 13:59 |
+| 14 | 1,712 | 1,226 | 14:59 |
+| 15 | 1,997 | 1,475 | 15:59 |
+| 16 | 2,402 | 1,779 | 16:59 |
+| 17 | 2,873 | 2,122 | 17:59 |
+| 18 | 3,388 | 2,523 | 18:59 |
+| 19 | 2,789 | 2,165 | 19:59 |
+| 20 | 2,023 | 1,585 | 20:59 |
+| 21 | 1,508 | 1,208 | 21:59 |
+
+### Till lines priced below the list price
+
+- **Definition:** For the chosen products: till lines and units, the list price, the lowest and highest unit price on a line, and the lines and units rung below the list price.
+- **Formula:** `count and sum(qty) of lines where unit_price < products.price_inr`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines, products  
+- **Unit:** units
+- **Caveat:** A markdown is not recorded as such; a line below the list price is the stand-in. Till lines hold only the eleven followed products.
+
+```sql
+select l.sku_scanned sku, p.price_inr list_price, min(l.unit_price) lowest_unit_price, max(l.unit_price) highest_unit_price, count(*) lines, sum(l.qty) units, sum(l.unit_price < p.price_inr) lines_below_list, coalesce(sum(case when l.unit_price < p.price_inr then l.qty end), 0) units_below_list
+from pos_lines l join products p on p.sku = l.sku_scanned where {product:l.sku_scanned} and {window:l.bill_ts} group by 1, 2 order by 1
+```
+
+**June value:**
+
+| sku | list_price | lowest_unit_price | highest_unit_price | lines | units | lines_below_list | units_below_list |
+|---|---|---|---|---|---|---|---|
+| ATTA-WW-10KG | 499 | 499 | 499 | 566 | 568 | 0 | 0 |
+| ATTA-WW-1KG | 58 | 58 | 58 | 1,546 | 1,569 | 0 | 0 |
+| ATTA-WW-5KG | 265 | 265 | 265 | 1,177 | 1,198 | 0 | 0 |
+| BREAD-WHITE-400G | 45 | 45 | 45 | 3,266 | 3,384 | 0 | 0 |
+| CURD-500G | 32 | 32 | 32 | 3,755 | 3,900 | 0 | 0 |
+| DAL-TOOR-1KG | 168 | 168 | 168 | 1,006 | 1,012 | 0 | 0 |
+| MILK-FC-500ML | 34 | 34 | 34 | 5,728 | 6,089 | 0 | 0 |
+| MILK-TONED-500ML | 26 | 26 | 26 | 14,655 | 17,445 | 0 | 0 |
+| OIL-SUN-1L | 152 | 152 | 152 | 1,502 | 1,522 | 0 | 0 |
+| RICE-SM-5KG | 349 | 349 | 349 | 1,234 | 1,252 | 0 | 0 |
+| SUGAR-1KG | 48 | 48 | 48 | 1,050 | 1,065 | 0 | 0 |
+
 
 ## Stock
 
@@ -788,21 +859,21 @@ select sum(units) from write_offs
 
 ### Write-offs by reason
 
-- **Definition:** Units written off, split by reason.
+- **Definition:** Units written off, split by reason, for the chosen products (all products if none is named).
 - **Formula:** `sum(units) group by reason`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** write_offs  
 - **Unit:** units
-
+- **Caveat:** A product with no write-off of a reason has no row for it.
 
 ```sql
-select reason, sum(units) from write_offs group by reason order by reason
+select reason, sum(units) units from write_offs where {product:sku} group by reason order by reason
 ```
 
 **June value:**
 
-| reason | sum(units) |
+| reason | units |
 |---|---|
 | damaged | 15 |
 | expired | 489 |
@@ -1047,28 +1118,28 @@ with days as (select distinct date d from daily_sales), z as (select d, row_numb
 |---|---|---|
 | 2 | 2026-06-06 | 2026-06-07 |
 
-### Share of delivered fresh units written off
+### Share of delivered fresh units written off as expired
 
-- **Definition:** For each fresh SKU: units delivered, units written off, and the share.
-- **Formula:** `sum(write-off units) / sum(delivered units) per fresh SKU`
+- **Definition:** For each fresh SKU: units delivered, units written off as expired, units written off as damaged, and the expired share of delivered units.
+- **Formula:** `sum(expired write-off units) / sum(delivered units) per fresh SKU`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** fresh_deliveries, write_offs  
 - **Unit:** percent
-- **Caveat:** Write-offs of a SKU are not tied to a delivery, so this is a share of the period's units.
+- **Caveat:** Write-offs of a SKU are not tied to a delivery, so this is a share of the period's units. Damaged units are shown apart and are not in the expired share.
 
 ```sql
-select f.sku, f.delivered, coalesce(w.written_off,0) written_off, round(100.0*coalesce(w.written_off,0)/f.delivered,2) pct from (select sku, sum(units) delivered from fresh_deliveries group by sku) f left join (select sku, sum(units) written_off from write_offs group by sku) w on w.sku=f.sku order by f.sku
+select f.sku, f.delivered, coalesce(w.expired,0) written_off_expired, coalesce(w.damaged,0) written_off_damaged, round(100.0*coalesce(w.expired,0)/f.delivered,2) pct_expired from (select sku, sum(units) delivered from fresh_deliveries group by sku) f left join (select sku, sum(case when reason='expired' then units else 0 end) expired, sum(case when reason='damaged' then units else 0 end) damaged from write_offs group by sku) w on w.sku=f.sku order by f.sku
 ```
 
 **June value:**
 
-| sku | delivered | written_off | pct |
-|---|---|---|---|
-| BREAD-WHITE-400G | 1,708 | 0 | 0 |
-| CURD-500G | 1,996 | 3 | 0.15 |
-| MILK-FC-500ML | 3,144 | 198 | 6.3 |
-| MILK-TONED-500ML | 9,004 | 296 | 3.29 |
+| sku | delivered | written_off_expired | written_off_damaged | pct_expired |
+|---|---|---|---|---|
+| BREAD-WHITE-400G | 1,708 | 0 | 0 | 0 |
+| CURD-500G | 1,996 | 0 | 3 | 0 |
+| MILK-FC-500ML | 3,144 | 198 | 0 | 6.3 |
+| MILK-TONED-500ML | 9,004 | 291 | 5 | 3.23 |
 
 ### Products never written off and never seen empty
 
@@ -1249,6 +1320,71 @@ order by 1, 2, 3
 | 2026-06-28T22:30 | store | OIL-SUN-1L | -8 | scheduled full count: book 20, counted 12 |
 | 2026-06-28T22:30 | store | RICE-SM-5KG | -2 | scheduled full count: book 49, counted 47 |
 | 2026-06-28T22:30 | store | SUGAR-1KG | -1 | scheduled full count: book 24, counted 23 |
+
+### Reorder point against the day's forecast and its spread
+
+- **Definition:** Per product: the forecast per day, its spread (sigma), the reorder point, and how far the reorder point sits above one day's forecast, in days of forecast. The last row tests whether one multiple of sigma explains every row: reorder point = the next whole unit up from (forecast + z x sigma).
+- **Formula:** `(reorder_point - forecast) / forecast; the range of z for which every row has reorder_point = ceil(forecast + z x sigma)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** forecasts  
+- **Unit:** days
+- **Caveat:** The records do not say what the first term (one day's forecast) stands for, nor give a lead time or a service level: the fit is read from the numbers. 'Days above' includes the rounding up to a whole unit.
+
+```sql
+with f as (select sku, forecast_units_per_day fc, sigma s, reorder_point rp from forecasts where {product:sku} and {window:date}),
+z as (select max((rp - 1 - fc) / s) zlo, min((rp - fc) / s) zhi, count(*) n from f where s > 0)
+select 0 _order, sku, count(*) rows_, round(avg(fc), 2) avg_forecast_per_day, round(avg(s), 2) avg_sigma, round(avg(rp), 1) avg_reorder_point, round(avg((rp - fc) / fc), 2) avg_days_above_one_day_forecast, null z_above, null z_up_to, null one_z_fits_every_row from f group by sku
+union all
+select 1, 'all rows', n, null, null, null, null, round(zlo, 3), round(zhi, 3), case when zlo < zhi then 'yes' else 'no' end from z
+order by 1, 2
+```
+
+**June value:**
+
+| sku | rows_ | avg_forecast_per_day | avg_sigma | avg_reorder_point | avg_days_above_one_day_forecast | z_above | z_up_to | one_z_fits_every_row |
+|---|---|---|---|---|---|---|---|---|
+| ATTA-WW-10KG | 28 | 9.83 | 4.4 | 17.6 | 0.79 |  |  |  |
+| ATTA-WW-1KG | 28 | 28.53 | 11.92 | 48.8 | 0.72 |  |  |  |
+| ATTA-WW-5KG | 28 | 22.76 | 10.01 | 39.8 | 0.76 |  |  |  |
+| DAL-TOOR-1KG | 28 | 18.72 | 7.65 | 31.8 | 0.7 |  |  |  |
+| OIL-SUN-1L | 28 | 26.87 | 7.4 | 39.5 | 0.47 |  |  |  |
+| RICE-SM-5KG | 28 | 22.22 | 6.27 | 33.2 | 0.49 |  |  |  |
+| SUGAR-1KG | 28 | 18.3 | 7.02 | 30.5 | 0.67 |  |  |  |
+| all rows | 196 |  |  |  |  | 1.649 | 1.65 | yes |
+
+### Sales missed in the long stretches without a sale, at the product's ordinary rate
+
+- **Definition:** For each chosen product: the trading hours in its long stretches without a sale (as in no_sale_runs), the ordinary trading hours, the units sold per ordinary trading hour, and the units and till lines that rate would give in the long stretches. An estimate: it assumes shoppers came at the ordinary rate during the stretches.
+- **Formula:** `units missed = trading hours in long stretches x units sold / ordinary trading hours; lines missed = units missed x till lines / units`
+- **Layer:** Knowledge (stand-in; the thing itself is not recorded)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments, pos_lines  
+- **Unit:** units
+- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs).
+
+```sql
+with days as (select substr(ts, 1, 10) d, min(ts) o, max(ts) c from pos_payments where {window:ts} group by 1),
+sales as (select sku_scanned sku, bill_ts t from pos_lines where {product:sku_scanned} and {window:bill_ts}),
+skus as (select distinct sku from sales),
+pts as (select sku, t from sales union all select sku, (select min(o) from days) from skus union all select sku, (select max(c) from days) from skus),
+seq as (select sku, t a, lead(t) over (partition by sku order by t) b from pts),
+runs as (select sku, a, b from seq where b is not null and b > a),
+hrs as (select r.sku, r.a, r.b, sum(max(0, (julianday(min(r.b, d.c)) - julianday(max(r.a, d.o))) * 24)) h from runs r join days d on d.o < r.b and d.c > r.a group by r.sku, r.a, r.b),
+ranked as (select sku, h, row_number() over (partition by sku order by h) rn, count(*) over (partition by sku) n from hrs),
+usual as (select sku, avg(h) med from ranked where rn in ((n + 1) / 2, (n + 2) / 2) group by sku),
+long as (select h.sku, h.a, h.b, h.h, u.med from hrs h join usual u on u.sku = h.sku where h.h >= :times * u.med),
+run_h as (select sku, sum(h) rh from long group by sku),
+all_h as (select sku, sum(h) ah from hrs group by sku),
+sold as (select sku_scanned sku, sum(qty) u, count(*) ln from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1)
+select s.sku, round(coalesce(r.rh, 0), 1) hours_in_long_stretches, round(a.ah - coalesce(r.rh, 0), 1) ordinary_trading_hours, s.u units_sold, round(s.u / (a.ah - coalesce(r.rh, 0)), 3) units_per_ordinary_hour,
+ round(coalesce(r.rh, 0) * s.u / (a.ah - coalesce(r.rh, 0))) estimated_units_missed, round(coalesce(r.rh, 0) * s.ln / (a.ah - coalesce(r.rh, 0))) estimated_till_lines_missed
+from sold s join all_h a on a.sku = s.sku left join run_h r on r.sku = s.sku order by s.sku
+```
+
+**June value:**
+
+set by the question: times
 
 
 ## Forecast
@@ -2277,6 +2413,49 @@ order by 1, 2
 | 2026-06-22 | 1 | 1 | 1 | 66 | 66 |
 | 2026-06-24 | 1 | 1 | 1 | 88 | 88 |
 | all days | 26 | 24 | 24 | 41 | 97,206 |
+
+### Provider successes with no approved till payment, and what became of them
+
+- **Definition:** UPI payments the provider completed that no approved till payment carries (same rrn): by day how many, how many the customer complained about, how many were refunded, how many were not; then each one not refunded with its bill and how the bill was paid in the end.
+- **Formula:** `provider successes whose rrn is on no approved till payment; complaints and refunds on the same rrn`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report, pos_payments, customer_complaints, upi_refunds  
+- **Unit:** payments
+- **Caveat:** The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records.
+
+```sql
+with x as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr,
+  (select count(*) from customer_complaints c where c.rrn = s.rrn) complained,
+  (select count(*) from upi_refunds r where r.rrn = s.rrn and r.completed_ts is not null) refunded
+ from psp_upi_report s where s.status = 'success' and {window:s.initiated_ts} and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved'))
+select 0 _order, substr(initiated_ts, 1, 10) what, count(*) extra_debits, round(sum(amount_inr), 2) amount_inr, sum(complained > 0) complained, sum(refunded > 0) refunded, sum(refunded = 0) not_refunded, round(sum(case when refunded = 0 then amount_inr else 0 end), 2) not_refunded_inr, '' note from x group by 2
+union all
+select 1, 'all days', count(*), round(sum(amount_inr), 2), sum(complained > 0), sum(refunded > 0), sum(refunded = 0), round(sum(case when refunded = 0 then amount_inr else 0 end), 2), '' from x
+union all
+select 2, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,
+ 'bill ' || coalesce((select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response'), 'not found') || ', paid again by ' || coalesce((select group_concat(a.tender) from pos_payments a where a.till_status = 'approved' and a.bill_id = (select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response')), 'not found')
+from x where x.refunded = 0
+order by 1, 2
+```
+
+**June value:**
+
+| what | extra_debits | amount_inr | complained | refunded | not_refunded | not_refunded_inr | note |
+|---|---|---|---|---|---|---|---|
+| 2026-06-04 | 1 | 143.11 | 1 | 1 | 0 | 0 |  |
+| 2026-06-05 | 1 | 224.51 | 1 | 1 | 0 | 0 |  |
+| 2026-06-08 | 2 | 1,889.78 | 0 | 0 | 2 | 1,889.78 |  |
+| 2026-06-09 | 1 | 532.71 | 1 | 1 | 0 | 0 |  |
+| 2026-06-14 | 1 | 362.94 | 1 | 1 | 0 | 0 |  |
+| 2026-06-18 | 1 | 963.27 | 1 | 1 | 0 | 0 |  |
+| 2026-06-20 | 17 | 7,825.69 | 16 | 16 | 1 | 174.42 |  |
+| 2026-06-22 | 1 | 642.19 | 1 | 1 | 0 | 0 |  |
+| 2026-06-24 | 1 | 781.86 | 1 | 1 | 0 | 0 |  |
+| all days | 26 | 13,366.06 | 23 | 23 | 3 | 2,064.2 |  |
+| not refunded: rrn 615908004963 | 1 | 1,325.54 | 0 | 0 | 1 | 1,325.54 | bill B260608-010027, paid again by cash |
+| not refunded: rrn 615909004985 | 1 | 564.24 | 0 | 0 | 1 | 564.24 | bill B260608-020011, paid again by card |
+| not refunded: rrn 617119013392 | 1 | 174.42 | 0 | 0 | 1 | 174.42 | bill B260620-120063, paid again by card |
 
 
 ## Not recorded: stand-ins only (knowledge layer)
