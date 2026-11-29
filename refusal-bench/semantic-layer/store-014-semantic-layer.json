@@ -1161,7 +1161,7 @@
   "src": "derived",
   "definition": "Share of pick lines where cases confirmed equal cases ordered.",
   "formula": "count(cases_confirmed = cases_ordered) / count(pick lines)",
-  "sql": "select round(100.0*avg(cases_confirmed=cases_ordered),1), count(*) from pick_confirmations",
+  "sql": "select round(100.0*avg(cases_confirmed=cases_ordered),1) pct, count(*) lines from pick_confirmations",
   "sources": [
    "pick_confirmations"
   ],
@@ -1175,8 +1175,8 @@
   ],
   "value": {
    "columns": [
-    "round(100.0*avg(cases_confirmed=cases_ordered),1)",
-    "count(*)"
+    "pct",
+    "lines"
    ],
    "rows": [
     [
@@ -1306,7 +1306,7 @@
   "src": "derived",
   "definition": "Share of goods-receipt lines booked as the right item and the units on the notice.",
   "formula": "count(asn_sku = sku_booked and asn_units = units_booked) / count(lines)",
-  "sql": "select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1), count(*) from goods_receipts",
+  "sql": "select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) pct, count(*) lines from goods_receipts",
   "sources": [
    "goods_receipts"
   ],
@@ -1320,8 +1320,8 @@
   ],
   "value": {
    "columns": [
-    "round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1)",
-    "count(*)"
+    "pct",
+    "lines"
    ],
    "rows": [
     [
@@ -5344,7 +5344,7 @@
    "products",
    "dc_stock_adjustments"
   ],
-  "caveats": "A matching pair of corrections says the counts differed from the book, not why; the pallet was not weighed ('not weighed' in the weight check). The number of days is a rule chosen here, for a person to review.",
+  "caveats": "A matching pair of corrections says the counts differed from the book, not why; the pallet was not weighed ('not weighed' in the weight check). The 7 days is a rule approved in the 30 Nov 2026 review.",
   "unit": "cases",
   "agg": "table",
   "settings": {
@@ -5954,7 +5954,7 @@
    "pos_payments",
    "pos_lines"
   ],
-  "caveats": "An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs).",
+  "caveats": "An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked, which can include hours before a shelf was empty. For milk, which sells mostly in the morning, a flat rate is less reliable for evening sell-outs.",
   "unit": "units",
   "agg": "table",
   "settings": {
@@ -12974,6 +12974,297 @@
     [
      "found in count corrections (not a loss)",
      222.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "unrefunded_at_review",
+  "name": "Extra debits not yet refunded at the 29 June review",
+  "area": "Payments",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "Provider successes with no approved till payment that had no completed refund by 29 June 2026, 09:00 (the review time the posts use).",
+  "formula": "count(extra debits with no refund completed by 2026-06-29 09:00)",
+  "sql": "select count(*) not_refunded, round(sum(s.amount_inr),2) rupees from psp_upi_report s where s.status='success' and not exists (select 1 from pos_payments p where p.rrn=s.rrn and p.till_status='approved')\nand not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts<'2026-06-29T09:00')",
+  "sources": [
+   "psp_upi_report",
+   "pos_payments",
+   "upi_refunds"
+  ],
+  "caveats": "At the 29 June review. The full records also hold a refund completed later on 29 June.",
+  "unit": "payments",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "not_refunded",
+    "rupees"
+   ],
+   "rows": [
+    [
+     4,
+     2846.06
+    ]
+   ]
+  }
+ },
+ {
+  "id": "delivery_on_time_in_full",
+  "name": "Deliveries on a date: on time and in full",
+  "area": "Supply",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.",
+  "formula": "arrived within slot; count(lines where cases_confirmed <> cases_ordered)",
+  "sql": "select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full\nfrom shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2",
+  "sources": [
+   "shipments",
+   "pick_confirmations"
+  ],
+  "caveats": "In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.",
+  "unit": "shipments",
+  "agg": "table",
+  "settings": {
+   "window": "s.dispatched_ts"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "shipment_id",
+    "arrived_ts",
+    "slot_start",
+    "slot_end",
+    "on_time",
+    "lines",
+    "lines_not_in_full"
+   ],
+   "rows": [
+    [
+     "SHP-260601",
+     "2026-06-01T06:20",
+     "2026-06-01T06:00",
+     "2026-06-01T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260602",
+     "2026-06-02T06:00",
+     "2026-06-02T06:00",
+     "2026-06-02T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260603",
+     "2026-06-03T06:16",
+     "2026-06-03T06:00",
+     "2026-06-03T06:30",
+     1,
+     5,
+     0
+    ],
+    [
+     "SHP-260604",
+     "2026-06-04T06:00",
+     "2026-06-04T06:00",
+     "2026-06-04T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260605",
+     "2026-06-05T06:21",
+     "2026-06-05T06:00",
+     "2026-06-05T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260606",
+     "2026-06-06T06:12",
+     "2026-06-06T06:00",
+     "2026-06-06T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260607",
+     "2026-06-07T06:10",
+     "2026-06-07T06:00",
+     "2026-06-07T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260608",
+     "2026-06-08T06:06",
+     "2026-06-08T06:00",
+     "2026-06-08T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260609",
+     "2026-06-09T06:17",
+     "2026-06-09T06:00",
+     "2026-06-09T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260611",
+     "2026-06-11T08:21",
+     "2026-06-11T06:00",
+     "2026-06-11T06:30",
+     0,
+     5,
+     1
+    ],
+    [
+     "SHP-260613",
+     "2026-06-13T06:16",
+     "2026-06-13T06:00",
+     "2026-06-13T06:30",
+     1,
+     4,
+     1
+    ],
+    [
+     "SHP-260614",
+     "2026-06-14T06:16",
+     "2026-06-14T06:00",
+     "2026-06-14T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260615",
+     "2026-06-15T08:08",
+     "2026-06-15T06:00",
+     "2026-06-15T06:30",
+     0,
+     1,
+     0
+    ],
+    [
+     "SHP-260616",
+     "2026-06-16T06:09",
+     "2026-06-16T06:00",
+     "2026-06-16T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260617",
+     "2026-06-17T06:03",
+     "2026-06-17T06:00",
+     "2026-06-17T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260618",
+     "2026-06-18T06:02",
+     "2026-06-18T06:00",
+     "2026-06-18T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260619",
+     "2026-06-19T06:03",
+     "2026-06-19T06:00",
+     "2026-06-19T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260620",
+     "2026-06-20T06:22",
+     "2026-06-20T06:00",
+     "2026-06-20T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260622",
+     "2026-06-22T06:12",
+     "2026-06-22T06:00",
+     "2026-06-22T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260623",
+     "2026-06-23T06:18",
+     "2026-06-23T06:00",
+     "2026-06-23T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260624",
+     "2026-06-24T06:07",
+     "2026-06-24T06:00",
+     "2026-06-24T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260625",
+     "2026-06-25T06:13",
+     "2026-06-25T06:00",
+     "2026-06-25T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260626",
+     "2026-06-26T06:20",
+     "2026-06-26T06:00",
+     "2026-06-26T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260627",
+     "2026-06-27T06:05",
+     "2026-06-27T06:00",
+     "2026-06-27T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260628",
+     "2026-06-28T06:07",
+     "2026-06-28T06:00",
+     "2026-06-28T06:30",
+     1,
+     2,
+     0
     ]
    ]
   }

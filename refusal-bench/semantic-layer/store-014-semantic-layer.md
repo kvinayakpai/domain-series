@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 136
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 118
+- **Metrics:** 138
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 120
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -158,6 +158,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Stock | Write-offs by reason with the total | schema | see below  |
 | Supply | How often the tables agree where they join | schema | see below  |
 | Stock | Units lost together | schema | see below  |
+| Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
+| Supply | Deliveries on a date: on time and in full | ontology | see below  |
 
 ## Sales
 
@@ -2016,7 +2018,7 @@ order by 1, 2
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments, pos_lines  
 - **Unit:** units
-- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs).
+- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked, which can include hours before a shelf was empty. For milk, which sells mostly in the morning, a flat rate is less reliable for evening sell-outs.
 
 ```sql
 with days as (select substr(ts, 1, 10) d, min(ts) o, max(ts) c from pos_payments where {window:ts} group by 1),
@@ -2735,12 +2737,12 @@ select round(100.0*sum(n.cases)/sum(o.cases),2) from store_orders o join shippin
 - **Caveat:** Confirmation is by a scan of the slot label: it shows where the picker stood, not what they took (rule 7).
 
 ```sql
-select round(100.0*avg(cases_confirmed=cases_ordered),1), count(*) from pick_confirmations
+select round(100.0*avg(cases_confirmed=cases_ordered),1) pct, count(*) lines from pick_confirmations
 ```
 
 **June value:**
 
-| round(100.0*avg(cases_confirmed=cases_ordered),1) | count(*) |
+| pct | lines |
 |---|---|
 | 97.1 | 70 |
 
@@ -2815,12 +2817,12 @@ select sum(ontime and p.cases_confirmed=p.cases_ordered) good, count(*) lines, r
 - **Caveat:** Booked by pallet-label scan against the notice: a copy of the notice, so agreement is expected. Check it against the next count (rule 8).
 
 ```sql
-select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1), count(*) from goods_receipts
+select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) pct, count(*) lines from goods_receipts
 ```
 
 **June value:**
 
-| round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) | count(*) |
+| pct | lines |
 |---|---|
 | 100 | 70 |
 
@@ -3108,6 +3110,51 @@ union all select 12, 'provider and refunds', 'rrn: each refund names a success f
 | UPI timeouts and the provider | start time and amount: the provider also shows a failure | 48 | 16 | disagrees on some rows (an observation) |
 | provider and settlements | each settlement against the previous day's successes | 29 | 29 | agrees on every row (a copy) |
 | provider and refunds | rrn: each refund names a success for the same amount | 23 | 23 | agrees on every row (a copy) |
+
+### Deliveries on a date: on time and in full
+
+- **Definition:** For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.
+- **Formula:** `arrived within slot; count(lines where cases_confirmed <> cases_ordered)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shipments, pick_confirmations  
+- **Unit:** shipments
+- **Caveat:** In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.
+
+```sql
+select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full
+from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2
+```
+
+**June value:**
+
+| shipment_id | arrived_ts | slot_start | slot_end | on_time | lines | lines_not_in_full |
+|---|---|---|---|---|---|---|
+| SHP-260601 | 2026-06-01T06:20 | 2026-06-01T06:00 | 2026-06-01T06:30 | 1 | 2 | 0 |
+| SHP-260602 | 2026-06-02T06:00 | 2026-06-02T06:00 | 2026-06-02T06:30 | 1 | 1 | 0 |
+| SHP-260603 | 2026-06-03T06:16 | 2026-06-03T06:00 | 2026-06-03T06:30 | 1 | 5 | 0 |
+| SHP-260604 | 2026-06-04T06:00 | 2026-06-04T06:00 | 2026-06-04T06:30 | 1 | 1 | 0 |
+| SHP-260605 | 2026-06-05T06:21 | 2026-06-05T06:00 | 2026-06-05T06:30 | 1 | 3 | 0 |
+| SHP-260606 | 2026-06-06T06:12 | 2026-06-06T06:00 | 2026-06-06T06:30 | 1 | 4 | 0 |
+| SHP-260607 | 2026-06-07T06:10 | 2026-06-07T06:00 | 2026-06-07T06:30 | 1 | 2 | 0 |
+| SHP-260608 | 2026-06-08T06:06 | 2026-06-08T06:00 | 2026-06-08T06:30 | 1 | 4 | 0 |
+| SHP-260609 | 2026-06-09T06:17 | 2026-06-09T06:00 | 2026-06-09T06:30 | 1 | 3 | 0 |
+| SHP-260611 | 2026-06-11T08:21 | 2026-06-11T06:00 | 2026-06-11T06:30 | 0 | 5 | 1 |
+| SHP-260613 | 2026-06-13T06:16 | 2026-06-13T06:00 | 2026-06-13T06:30 | 1 | 4 | 1 |
+| SHP-260614 | 2026-06-14T06:16 | 2026-06-14T06:00 | 2026-06-14T06:30 | 1 | 3 | 0 |
+| SHP-260615 | 2026-06-15T08:08 | 2026-06-15T06:00 | 2026-06-15T06:30 | 0 | 1 | 0 |
+| SHP-260616 | 2026-06-16T06:09 | 2026-06-16T06:00 | 2026-06-16T06:30 | 1 | 3 | 0 |
+| SHP-260617 | 2026-06-17T06:03 | 2026-06-17T06:00 | 2026-06-17T06:30 | 1 | 3 | 0 |
+| SHP-260618 | 2026-06-18T06:02 | 2026-06-18T06:00 | 2026-06-18T06:30 | 1 | 1 | 0 |
+| SHP-260619 | 2026-06-19T06:03 | 2026-06-19T06:00 | 2026-06-19T06:30 | 1 | 3 | 0 |
+| SHP-260620 | 2026-06-20T06:22 | 2026-06-20T06:00 | 2026-06-20T06:30 | 1 | 4 | 0 |
+| SHP-260622 | 2026-06-22T06:12 | 2026-06-22T06:00 | 2026-06-22T06:30 | 1 | 4 | 0 |
+| SHP-260623 | 2026-06-23T06:18 | 2026-06-23T06:00 | 2026-06-23T06:30 | 1 | 3 | 0 |
+| SHP-260624 | 2026-06-24T06:07 | 2026-06-24T06:00 | 2026-06-24T06:30 | 1 | 1 | 0 |
+| SHP-260625 | 2026-06-25T06:13 | 2026-06-25T06:00 | 2026-06-25T06:30 | 1 | 2 | 0 |
+| SHP-260626 | 2026-06-26T06:20 | 2026-06-26T06:00 | 2026-06-26T06:30 | 1 | 3 | 0 |
+| SHP-260627 | 2026-06-27T06:05 | 2026-06-27T06:00 | 2026-06-27T06:30 | 1 | 3 | 0 |
+| SHP-260628 | 2026-06-28T06:07 | 2026-06-28T06:00 | 2026-06-28T06:30 | 1 | 2 | 0 |
 
 
 ## Payments
@@ -4332,6 +4379,27 @@ select round(sum(mdr_inr),2) mdr_total_inr, round(sum(gross_inr),2) gross_inr, s
 | mdr_total_inr | gross_inr | days_with_a_fee | settlement_days |
 |---|---|---|---|
 | 0 | 10,798,593.78 | 0 | 29 |
+
+### Extra debits not yet refunded at the 29 June review
+
+- **Definition:** Provider successes with no approved till payment that had no completed refund by 29 June 2026, 09:00 (the review time the posts use).
+- **Formula:** `count(extra debits with no refund completed by 2026-06-29 09:00)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report, pos_payments, upi_refunds  
+- **Unit:** payments
+- **Caveat:** At the 29 June review. The full records also hold a refund completed later on 29 June.
+
+```sql
+select count(*) not_refunded, round(sum(s.amount_inr),2) rupees from psp_upi_report s where s.status='success' and not exists (select 1 from pos_payments p where p.rrn=s.rrn and p.till_status='approved')
+and not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts<'2026-06-29T09:00')
+```
+
+**June value:**
+
+| not_refunded | rupees |
+|---|---|
+| 4 | 2,846.06 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)
