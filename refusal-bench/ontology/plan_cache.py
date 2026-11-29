@@ -240,6 +240,15 @@ def answer(question, plan_fn=None, cache=None, save_new=True):
     return dict(reply=reply, source="planned", key=k, status=new["status"], decision=r["decision"], layer=new["layer"])
 
 
+def clear_unreviewed(c):
+    """A clear that keeps what a person approved: every stored plan without a reviewer is removed; a plan with `reviewed_by` stays, with its accepted
+    reply. Returns (kept, removed). Learned entries and the gap list are not plans and are never touched."""
+    kept = {k: e for k, e in c["entries"].items() if e.get("reviewed_by")}
+    removed = len(c["entries"]) - len(kept)
+    c["entries"] = kept
+    return len(kept), removed
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "seed":
@@ -252,6 +261,12 @@ if __name__ == "__main__":
             e = put(c, p["question"], plan, status="checked", source=f"panel:{p['expert']}")
             if e: n += 1; same += (e["decision"] == p["decision"])
         save(c); print(n, "plans stored;", same, "give the same decision as the panel run")
+    if cmd == "review":   # a person approves one stored plan: python3 plan_cache.py review "<question>" "<name>"   (only a person's approval may be recorded)
+        c = load(); e = c["entries"].get(key_of(sys.argv[2])); name = sys.argv[3]
+        if not e: print("no stored plan for that question"); sys.exit(1)
+        e["reviewed_by"] = name; e["reviewed_on"] = __import__("datetime").date.today().isoformat(); save(c); print("recorded: reviewed by", name)
+    if cmd == "clear":   # remove the plans nobody has reviewed; keep the reviewed ones
+        c = load(); kept, removed = clear_unreviewed(c); save(c); print(kept, "reviewed plans kept;", removed, "unreviewed plans removed")
     if cmd == "refresh":   # after the logic changed, on the same records: keep a plan only if it gives exactly its accepted reply
         c = load(); kept = moved = 0; moved_ids = []
         for k, e in list(c["entries"].items()):

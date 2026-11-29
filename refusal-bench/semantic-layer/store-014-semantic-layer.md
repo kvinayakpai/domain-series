@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 94
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 76
+- **Metrics:** 96
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 78
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -114,6 +114,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Sales | Units sold by hour of the day | schema | see below  |
 | Logistics | Notice lines the warehouse later corrected as another product | ontology | set by the question: days cases |
 | Payments | Provider successes with no approved till payment, and what became of them | ontology | see below  |
+| Payments | Settlement days that tie to the previous day's provider successes | schema | all settlement days asked about / 18410 / 18410 / 10798593.78 / 10798593.78 / 29 of 29 days tie  |
+| Payments | Provider rows with a bill reference | schema | 19166 / 0 / 19166  |
 | Sales | Till lines priced below the list price | schema | see below  |
 | Stock | Sales missed in the long stretches without a sale, at the product's ordinary rate | knowledge | set by the question: times units |
 
@@ -2416,24 +2418,28 @@ order by 1, 2
 
 ### Provider successes with no approved till payment, and what became of them
 
-- **Definition:** UPI payments the provider completed that no approved till payment carries (same rrn): by day how many, how many the customer complained about, how many were refunded, how many were not; then each one not refunded with its bill and how the bill was paid in the end.
+- **Definition:** UPI payments the provider completed that no approved till payment carries (same rrn): for each day asked about (a day with none shows 0), how many, how many the customer complained about, how many were refunded, how many were not; the total for the dates asked and for all the records; then each one not refunded with its bill and how the bill was paid in the end.
 - **Formula:** `provider successes whose rrn is on no approved till payment; complaints and refunds on the same rrn`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** psp_upi_report, pos_payments, customer_complaints, upi_refunds  
 - **Unit:** payments
-- **Caveat:** The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records.
+- **Caveat:** The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records. A day with 0 had no such payment.
 
 ```sql
-with x as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr,
+with recursive d(day) as (select :w_from union all select date(day, '+1 day') from d where day < :w_to),
+y as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr, substr(s.initiated_ts, 1, 10) day,
   (select count(*) from customer_complaints c where c.rrn = s.rrn) complained,
   (select count(*) from upi_refunds r where r.rrn = s.rrn and r.completed_ts is not null) refunded
- from psp_upi_report s where s.status = 'success' and {window:s.initiated_ts} and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved'))
-select 0 _order, substr(initiated_ts, 1, 10) what, count(*) extra_debits, round(sum(amount_inr), 2) amount_inr, sum(complained > 0) complained, sum(refunded > 0) refunded, sum(refunded = 0) not_refunded, round(sum(case when refunded = 0 then amount_inr else 0 end), 2) not_refunded_inr, '' note from x group by 2
+ from psp_upi_report s where s.status = 'success' and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved')),
+x as (select * from y where day between :w_from and :w_to)
+select 0 _order, d.day what, count(x.rrn) extra_debits, round(coalesce(sum(x.amount_inr), 0), 2) amount_inr, coalesce(sum(x.complained > 0), 0) complained, coalesce(sum(x.refunded > 0), 0) refunded, coalesce(sum(x.refunded = 0), 0) not_refunded, round(coalesce(sum(case when x.refunded = 0 then x.amount_inr else 0 end), 0), 2) not_refunded_inr, '' note from d left join x on x.day = d.day group by d.day
 union all
-select 1, 'all days', count(*), round(sum(amount_inr), 2), sum(complained > 0), sum(refunded > 0), sum(refunded = 0), round(sum(case when refunded = 0 then amount_inr else 0 end), 2), '' from x
+select 1, 'all days asked about', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from x
 union all
-select 2, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,
+select 2, 'all days in the records', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from y
+union all
+select 3, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,
  'bill ' || coalesce((select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response'), 'not found') || ', paid again by ' || coalesce((select group_concat(a.tender) from pos_payments a where a.till_status = 'approved' and a.bill_id = (select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response')), 'not found')
 from x where x.refunded = 0
 order by 1, 2
@@ -2443,19 +2449,86 @@ order by 1, 2
 
 | what | extra_debits | amount_inr | complained | refunded | not_refunded | not_refunded_inr | note |
 |---|---|---|---|---|---|---|---|
+| 2026-06-01 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-02 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-03 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-04 | 1 | 143.11 | 1 | 1 | 0 | 0 |  |
 | 2026-06-05 | 1 | 224.51 | 1 | 1 | 0 | 0 |  |
+| 2026-06-06 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-07 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-08 | 2 | 1,889.78 | 0 | 0 | 2 | 1,889.78 |  |
 | 2026-06-09 | 1 | 532.71 | 1 | 1 | 0 | 0 |  |
+| 2026-06-10 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-11 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-12 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-13 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-14 | 1 | 362.94 | 1 | 1 | 0 | 0 |  |
+| 2026-06-15 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-16 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-17 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-18 | 1 | 963.27 | 1 | 1 | 0 | 0 |  |
+| 2026-06-19 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-20 | 17 | 7,825.69 | 16 | 16 | 1 | 174.42 |  |
+| 2026-06-21 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-22 | 1 | 642.19 | 1 | 1 | 0 | 0 |  |
+| 2026-06-23 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | 2026-06-24 | 1 | 781.86 | 1 | 1 | 0 | 0 |  |
-| all days | 26 | 13,366.06 | 23 | 23 | 3 | 2,064.2 |  |
+| 2026-06-25 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-26 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-27 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 2026-06-28 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| all days asked about | 26 | 13,366.06 | 23 | 23 | 3 | 2,064.2 |  |
+| all days in the records | 26 | 13,366.06 | 23 | 23 | 3 | 2,064.2 |  |
 | not refunded: rrn 615908004963 | 1 | 1,325.54 | 0 | 0 | 1 | 1,325.54 | bill B260608-010027, paid again by cash |
 | not refunded: rrn 615909004985 | 1 | 564.24 | 0 | 0 | 1 | 564.24 | bill B260608-020011, paid again by card |
 | not refunded: rrn 617119013392 | 1 | 174.42 | 0 | 0 | 1 | 174.42 | bill B260620-120063, paid again by card |
+
+### Settlement days that tie to the previous day's provider successes
+
+- **Definition:** For each settlement day: the credits and gross in the settlement against the provider's successes of the day before (count and rupees); then how many days tie exactly. The settlement files hold daily totals with no rrn, so individual payments cannot be matched to them.
+- **Formula:** `settlement credits and gross = provider successes of the previous day`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements, psp_upi_report  
+- **Unit:** payments
+- **Caveat:** Days that tie are not listed one by one; only days that differ are. The previous-day rule was found by trying the same day (1 of 29 days tie) and the previous day (29 of 29). A settlement day's provider successes may be missing at the edge of the records.
+
+```sql
+with t as (select s.settlement_date d, s.upi_credits c, s.gross_inr g,
+ (select count(*) from psp_upi_report p where p.status = 'success' and substr(p.status_ts, 1, 10) = date(s.settlement_date, '-1 day')) pc,
+ (select coalesce(sum(amount_inr), 0) from psp_upi_report p where p.status = 'success' and substr(p.status_ts, 1, 10) = date(s.settlement_date, '-1 day')) pg
+ from upi_settlements s where {window:s.settlement_date})
+select 0 _order, d what, cast(c as int) credits_settled, pc provider_successes_day_before, round(g, 2) gross_settled, round(pg, 2) provider_gross_day_before, case when c = pc and abs(g - pg) < 0.01 then 'ties' else 'differs' end result from t where c <> pc or abs(g - pg) >= 0.01
+union all
+select 1, 'all settlement days asked about', sum(c), sum(pc), round(sum(g), 2), round(sum(pg), 2), sum(c = pc and abs(g - pg) < 0.01) || ' of ' || count(*) || ' days tie' from t
+order by 1, 2
+```
+
+**June value:**
+
+| what | credits_settled | provider_successes_day_before | gross_settled | provider_gross_day_before | result |
+|---|---|---|---|---|---|
+| all settlement days asked about | 18,410 | 18,410 | 10,798,593.78 | 10,798,593.78 | 29 of 29 days tie |
+
+### Provider rows with a bill reference
+
+- **Definition:** How many rows the provider's report holds, and how many have a bill reference (bill_ref).
+- **Formula:** `count(*); count(bill_ref)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report  
+- **Unit:** rows
+- **Caveat:** An empty bill reference means a provider row cannot be matched to a bill on it; the till's rrn is the join key.
+
+```sql
+select count(*) rows_, count(bill_ref) with_bill_ref, count(*) - count(bill_ref) without_bill_ref from psp_upi_report
+```
+
+**June value:**
+
+| rows_ | with_bill_ref | without_bill_ref |
+|---|---|---|
+| 19,166 | 0 | 19,166 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)
