@@ -2,7 +2,7 @@
 // that applies answers), the two refusal exits, and the offline path of a plan: a model drafts it, code checks it, a person reviews it. Draws an SVG and saves it as public/images/same-question-same-answer/path.png.
 // Run: node scripts/images/flow-path.mjs
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -32,7 +32,7 @@ const line = (x1, y1, x2, y2, dash = false) => (s += `<line x1="${x1}" y1="${y1}
 // left: the four layers
 s += `<rect x="30" y="110" width="225" height="330" rx="8" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
 s += `<text ${F} x="42" y="130" font-size="12" fill="#5F5E5A">Information layers, read only</text>`;
-[['Data model', 'what is recorded'], ['Semantic layer', 'KPIs and metrics'], ['Ontology', 'concepts, links, rules'], ['Knowledge layer', 'blind spots, gaps']].forEach(([t, sub], i) => box(42, 144 + i * 70, 201, 56, 'gray', t, sub));
+[['Data model', 'what is recorded'], ['Semantic layer', 'KPIs, metrics and BI'], ['Ontology', 'concepts, links, rules'], ['Knowledge layer', 'blind spots, gaps']].forEach(([t, sub], i) => box(42, 144 + i * 70, 201, 56, 'gray', t, sub));
 
 // middle: the question, the checks, the three ways to answer (the first that applies), run, write, answer
 const mid = [
@@ -65,7 +65,6 @@ key.forEach(([x, r, t]) => {
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="730" viewBox="0 0 680 730"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect width="680" height="730" fill="#FBFBF7"/>${s}</svg>`;
 mkdirSync(out, { recursive: true });
-writeFileSync(path.join(out, 'path.svg'), svg);
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const page = await browser.newPage({ viewport: { width: 680, height: 730 }, deviceScaleFactor: 2 });
 await page.setContent(`<body style="margin:0">${svg}</body>`);

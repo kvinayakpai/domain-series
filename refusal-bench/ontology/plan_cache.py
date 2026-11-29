@@ -97,7 +97,7 @@ def render_metric(r):
     cols, rows = r["columns"], r["rows"]
     cols = [c if re.fullmatch(r"[a-z_0-9]+", c) else "value" for c in cols]
     body = "; ".join(f"{c} = {_cell(v)}" for c, v in zip(cols, rows[0])) if len(rows) == 1 else "\n".join("  " + " | ".join(_cell(v) for v in row) for row in rows)
-    head = f"Answered from the {r['layer']} layer, metric {r['metric']} (the semantic layer's fixed definition).\n{r['message']}\n"
+    head = f"Answered from the semantic layer, metric {r['metric']} (its fixed definition).\n{r['message']}\n"
     sets = ("Settings: " + "; ".join(r["setting_lines"]) + ".\n") if r.get("setting_lines") else ""
     return head + sets + (body if len(rows) == 1 else f"{len(rows)} rows (columns: {', '.join(cols)}):\n{body}") + (f"\nUnit: {r['unit']}." if r["unit"] else "") + (f"\nCaveat: {r['caveat']}" if r["caveat"] else "")
 

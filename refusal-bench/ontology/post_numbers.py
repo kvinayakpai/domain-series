@@ -145,8 +145,9 @@ def check_313():
     by_step = {k: tally(xs) for k, xs in steps.items()}
     by_step["all"] = tally(run)
     first_replies = {x["id"]: x["reply"] for x in J(RES / "verification-of-271" / "checked-replies.json")}
+    second_replies = {x["id"]: x["reply"] for f in sorted((NOW / "check-313").glob("replies-*.json")) for x in J(f)}
     first = {x["id"]: x["verdict"] for f in ["out0", "out1", "out2", "out3", "out4", "outR"] for x in J(RES / "verification-of-271" / f"{f}.json")}
-    same = [x["id"] for x in run if first_replies.get(x["id"]) == x["reply"]]
+    same = [i for i, t in second_replies.items() if first_replies.get(i) == t]   # replies that did not change between the two checks
     a = by_step["all"]
     not_refusals = [x for x in run if v[x["id"]]["verdict"] in ("correct", "partly", "wrong")]
     summary = dict(checked=len(v), **{k: a[k] for k in ("correct", "partly", "wrong", "correct_refusal", "wrongly_refused", "unverified")},
@@ -157,9 +158,11 @@ def check_313():
 
 
 def by_layer():
-    """Which of the four layers gave each of the 313 current replies, by the owner's definition (planner.plan_layer, 28 Nov 2026):
-    data model = tables, columns and joins along keys; ontology = arithmetic between columns, a day count, or a join by day;
-    semantic layer = a metric of the semantic layer; knowledge layer = a refusal with the reason. With the full check's verdicts."""
+    """Which layer gave each of the 313 current replies. data model = tables, columns and joins along keys. semantic layer = a metric, or a
+    calculation on top of it (arithmetic between columns, a day count, a join by day: BI work, which needs no ontology; Vinayak's
+    correction of 29 Nov 2026, planner.plan_layer). knowledge layer = a refusal with its reason. The ontology gives no reply of its own: it
+    is used to read the question (what the words, products and codes mean) in the meaning and resolver steps, and it holds the rules.
+    With the full check's verdicts."""
     import planner as P
     import resolver as R
     run = [x for x in J(NOW / "run-1.json") if x["set"] == "benchmark-v2"]
@@ -171,23 +174,25 @@ def by_layer():
         if x["decision"] != "answer":
             return "knowledge"
         if x["source"] == "meaning":
-            return "semantic"
+            return "semantic_metric"
         if x["source"] == "resolver":
             r = R.answer(x["question"])
             day_count = "count(distinct substr(" in r.get("sql", "")
             flag = any(str(t[1]).startswith("flag ") for t in r.get("trace", []))
-            return "ontology" if day_count or flag else "data_model"
+            return "semantic_calculation" if day_count or flag else "data_model"
         p = entries[C.key_of(x["question"])]["plan"]
         if "metric" in p or ("plans" in p and all("metric" in q for q in p["plans"])):
-            return "semantic"
+            return "semantic_metric"
         parts = p["plans"] if "plans" in p else [p]
-        return "ontology" if any(P.plan_layer(q) == "ontology" for q in parts if isinstance(q, dict) and "from" in q) else "data_model"
-    out = {k: collections.Counter() for k in ("data_model", "semantic", "ontology", "knowledge")}
+        return "semantic_calculation" if any(P.plan_layer(q) == "semantic" for q in parts if isinstance(q, dict) and "from" in q) else "data_model"
+    out = {k: collections.Counter() for k in ("data_model", "semantic_metric", "semantic_calculation", "knowledge")}
     for x in run:
         out[layer_of(x)][v[x["id"]]["verdict"]] += 1
     res = {k: dict(n=sum(c.values()), correct=c["correct"], partly=c["partly"], wrong=c["wrong"], correct_refusal=c["correct-refusal"],
                    wrongly_refused=c["wrongly-refused"], unverified=c["unverified"]) for k, c in out.items()}
-    assert sum(x["n"] for x in res.values()) == len(run)
+    res["semantic"] = {k: res["semantic_metric"][k] + res["semantic_calculation"][k] for k in res["semantic_metric"]}
+    res["ontology"] = dict(n=0, read_through_ontology=sum(1 for x in run if x["source"] in ("meaning", "resolver")))
+    assert res["data_model"]["n"] + res["semantic"]["n"] + res["knowledge"]["n"] == len(run)
     return res
 
 

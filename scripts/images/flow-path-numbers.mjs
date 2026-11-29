@@ -46,13 +46,17 @@ const W = 910, LW = 300, X = 352, MW = 296, RX = 680, RW = 210, H0 = 40, P = 98,
 const y = (i) => H0 + i * P;
 t(20, 18, `The ${S.all.n} benchmark questions: the layer that gave each reply, where each ends, and how it was judged`, 14, 700, '#2C2C2A', 'start');
 
-// left: the four layers, each with how many of the replies it gave and how they were judged (by the owner's definition of the layers)
-s += `<rect x="20" y="${y(1)}" width="${LW}" height="${4 * 106 + 40}" rx="8" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
+// left: the four layers, each with how many of the replies it gave and how they were judged. The ontology gives no reply of its own:
+// it reads the words of the questions and holds the rules (calculations are BI work on the semantic layer)
+s += `<rect x="20" y="${y(1)}" width="${LW}" height="${4 * 112 + 40}" rx="8" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
 t(32, y(1) + 18, 'Information layers: which gave each reply', 12, 400, '#5F5E5A', 'start');
-[[`Data model · ${BL.data_model.n} replies`, `${L.tables} tables`, BL.data_model], [`Semantic layer · ${BL.semantic.n} replies`, `${L.metrics} metrics`, BL.semantic],
- [`Ontology · ${BL.ontology.n} replies`, `${L.concepts} concepts, ${L.rules} rules`, BL.ontology],
- [`Knowledge layer · ${BL.knowledge.n} refusals`, `${L.kpis_with_blind_spots} KPIs, ${L.questions_records_cannot_answer} gaps`, BL.knowledge]]
-  .forEach(([ti, sub, x], i) => box(32, y(1) + 34 + i * 106, LW - 24, 92, 'gray', ti, sub, judged(x)));
+[[`Data model · ${BL.data_model.n} replies`, `${L.tables} tables`, judged(BL.data_model)],
+ [`Semantic layer and BI · ${BL.semantic.n} replies`, `${L.metrics} metrics, and calculations on them`,
+  [`${BL.semantic_metric.n} from metrics, ${BL.semantic_calculation.n} calculations`, ...judged(BL.semantic)]],
+ [`Ontology · no replies of its own`, `${L.concepts} concepts, ${L.rules} rules`,
+  [`read the words of ${BL.ontology.read_through_ontology} questions`, 'gives meaning and rules, not numbers']],
+ [`Knowledge layer · ${BL.knowledge.n} refusals`, `${L.kpis_with_blind_spots} KPIs, ${L.questions_records_cannot_answer} gaps`, judged(BL.knowledge)]]
+  .forEach(([ti, sub, nums], i) => box(32, y(1) + 34 + i * 112, LW - 24, 100, 'gray', ti, sub, nums));
 
 // middle: the steps, each with its count and how its replies were judged
 const mid = [

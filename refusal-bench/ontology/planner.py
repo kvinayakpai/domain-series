@@ -473,9 +473,11 @@ def coverage_error(question, ctxs):
 
 
 def plan_layer(plan):
-    """Owner's definition (28 Nov 2026): schema = the data model: tables, columns, and joins along its keys (a plain column = column match inside one join group).
-    ontology = a business definition on top: arithmetic between columns, a day count, or a join that aligns by time (a day function) instead of a key.
-    (Until 28 Nov 18:25 this was: any join = ontology, one table = schema.)"""
+    """Which layer a plan's reply comes from. schema = the data model: tables, columns, and joins along its keys (a plain column = column
+    match inside one join group). semantic = a calculation on top: arithmetic between columns, a day count, or a join that aligns by time
+    (a day function) instead of a key. That is BI work on the semantic layer; an ontology is not needed for it (Vinayak's correction, 29 Nov
+    2026; before that these were counted as the ontology). The ontology gives meaning and rules (what words mean, which calculation is
+    valid), not numbers."""
     def has(x):
         if isinstance(x, dict):
             if x.get("op") in ("+", "-", "*", "/") and "args" in x: return True
@@ -484,8 +486,8 @@ def plan_layer(plan):
         return any(has(v) for v in x) if isinstance(x, list) else False
     for j in plan.get("joins", []):
         for pair in j.get("on", []):
-            if not all(isinstance(n, dict) and set(n) == {"col"} for n in pair): return "ontology"   # joined by a function (a day), not by a key
-    return "ontology" if any(has(plan.get(k)) for k in ("select", "having", "where", "group_by")) else "schema"
+            if not all(isinstance(n, dict) and set(n) == {"col"} for n in pair): return "semantic"   # joined by a function (a day), not by a key
+    return "semantic" if any(has(plan.get(k)) for k in ("select", "having", "where", "group_by")) else "schema"
 
 
 def group_of(n, info):
@@ -668,7 +670,7 @@ def run_parts(question, parts):
     for r in out: r.pop("_ctx", None)
     if err:
         return dict(decision="no_record", layers=["ontology"], failed_layer="ontology", message=PREFIX + f"the ontology layer refused the plan ({err}).", trace=[])
-    layer = "ontology" if any(r["layer"] == "ontology" for r in ok) else "schema"
+    layer = "semantic" if any(r["layer"] == "semantic" for r in ok) else "schema"
     return dict(decision="answer", layers=[layer], layer=layer, parts=out, answered_parts=len(ok), total_parts=len(out), columns=ok[0]["columns"], rows=ok[0]["rows"], row_count=ok[0]["row_count"], message=f"{len(ok)} of {len(out)} part(s) answered.", trace=[])
 
 
