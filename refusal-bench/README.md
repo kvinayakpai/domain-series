@@ -8,3 +8,7 @@ Does a model say "no record" when Store 014's records cannot answer, and still a
 - `.github/workflows/refusal-bench.yml`: runs the matrix on GitHub's machines with the `NVIDIA_API_KEY` secret and commits the results to `results/run-N` with the key scrubbed out.
 
 Limits: the answer format offers `no_record` as a choice, which makes refusing easier than in free text. One run per cell, so small gaps are noise. The hand-written pack was written around four atta questions, so on the other 59 it is a test of whether its habits carry over.
+
+## Follow-up conversations
+
+`ontology/conversation.py` keeps the state of a conversation in code: what was calculated, which results are stand-ins, their limits, and what the user said (never used as a record). It can show the working again, reject a shortcut listed in `knowledge-layer/conversation-rules.json`, and check a sentence before it is published (numbers, stated basis, confidence words). No confidence level is accepted, because no rule for one has been agreed. Without a planner, only "show me how" and `can I publish "..."` are read as follow-ups; other follow-ups need a planner to propose the step. The tests (`ontology/conversation_tests.py`) use hand-written steps; no model has been run on this yet. The rules file has not been reviewed by a person.
