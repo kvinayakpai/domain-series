@@ -156,6 +156,41 @@ def check_313():
     return by_step, summary
 
 
+def by_layer():
+    """Which of the four layers gave each of the 313 current replies, by the owner's definition (planner.plan_layer, 28 Nov 2026):
+    data model = tables, columns and joins along keys; ontology = arithmetic between columns, a day count, or a join by day;
+    semantic layer = a metric of the semantic layer; knowledge layer = a refusal with the reason. With the full check's verdicts."""
+    import planner as P
+    import resolver as R
+    run = [x for x in J(NOW / "run-1.json") if x["set"] == "benchmark-v2"]
+    v = {}
+    for f in sorted((NOW / "check-313").glob("verdicts-*.json")):
+        v.update(J(f))
+    entries = C.load()["entries"]
+    def layer_of(x):
+        if x["decision"] != "answer":
+            return "knowledge"
+        if x["source"] == "meaning":
+            return "semantic"
+        if x["source"] == "resolver":
+            r = R.answer(x["question"])
+            day_count = "count(distinct substr(" in r.get("sql", "")
+            flag = any(str(t[1]).startswith("flag ") for t in r.get("trace", []))
+            return "ontology" if day_count or flag else "data_model"
+        p = entries[C.key_of(x["question"])]["plan"]
+        if "metric" in p or ("plans" in p and all("metric" in q for q in p["plans"])):
+            return "semantic"
+        parts = p["plans"] if "plans" in p else [p]
+        return "ontology" if any(P.plan_layer(q) == "ontology" for q in parts if isinstance(q, dict) and "from" in q) else "data_model"
+    out = {k: collections.Counter() for k in ("data_model", "semantic", "ontology", "knowledge")}
+    for x in run:
+        out[layer_of(x)][v[x["id"]]["verdict"]] += 1
+    res = {k: dict(n=sum(c.values()), correct=c["correct"], partly=c["partly"], wrong=c["wrong"], correct_refusal=c["correct-refusal"],
+                   wrongly_refused=c["wrongly-refused"], unverified=c["unverified"]) for k, c in out.items()}
+    assert sum(x["n"] for x in res.values()) == len(run)
+    return res
+
+
 def fresh():
     f = J(NOW / "fresh-test.json")
     return f["summary"]
@@ -168,6 +203,7 @@ def build():
                                reviewed_by_a_person=sum(1 for e in C.load()["entries"].values() if e.get("reviewed_by"))),
                run_313=run2(), clear_test=half_clear(), full_clear=full_clear(), verification_271=check_271(), now=now(), fresh=fresh())
     out["by_step"], out["check_313"] = check_313()
+    out["by_layer"] = by_layer()
     return out
 
 
