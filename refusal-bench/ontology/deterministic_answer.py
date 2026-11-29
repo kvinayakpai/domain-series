@@ -39,7 +39,7 @@ def refusal_text(why):
     return PREFIX + why
 
 
-def answer(question, cache=None):
+def _answer(question, cache=None):
     c = cache if cache is not None else C.load()
     k = C.key_of(question)
     why = C.scope_check(question)
@@ -68,6 +68,16 @@ def answer(question, cache=None):
         return dict(reply=hit["reply"], source=hit["source"], key=k, decision=hit["decision"])
     best = mr["why"] if mr.get("why", "").startswith("the question could mean more than one metric") else (rr or {}).get("message")
     return dict(reply=refusal_text(best), source="refused", key=k, decision="no_record")
+
+
+def answer(question, cache=None):
+    """The answer path, then the knowledge layer's reading for the question if it has one (readings.json): extra figures it names, and what
+    the figures show. A reading is added only to a reply that answered, never to a refusal, and may hold no number the reply does not print."""
+    res = _answer(question, cache)
+    e = C.reading_registry().get(C.normalise(question))
+    if e is not None and res["decision"] == "answer":
+        res["reply"], res["reading"] = C.apply_reading(question, e, res["reply"]), e["id"]
+    return res
 
 
 if __name__ == "__main__":
