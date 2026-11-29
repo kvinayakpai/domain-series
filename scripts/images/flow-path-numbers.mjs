@@ -1,5 +1,5 @@
 // The numbers version of the path of one question, for post 220 (same-question-same-answer): the same steps as path.png, with how many of
-// the 313 benchmark questions end at each step and how the checkers judged those replies against the records. Every number is read from
+// the 313 benchmark replies each layer gave, how many questions end at each step, and how the checkers judged those replies. Every number is read from
 // src/data/plan-cache.json (built by refusal-bench/ontology/post_numbers.py); none is typed here. Saves public/images/same-question-same-answer/path-numbers.png.
 // Run: node scripts/images/flow-path-numbers.mjs
 import { chromium } from '@playwright/test';
@@ -10,7 +10,7 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = path.join(root, 'public', 'images', 'same-question-same-answer');
 const pc = JSON.parse(readFileSync(path.join(root, 'src', 'data', 'plan-cache.json'), 'utf8'));
-const S = pc.by_step, L = pc.layers;
+const S = pc.by_step, L = pc.layers, BL = pc.by_layer;
 const RAMP = {
   teal: { fill: '#E1F5EE', stroke: '#0F6E56', title: '#085041', sub: '#0F6E56' },
   coral: { fill: '#FAECE7', stroke: '#993C1D', title: '#712B13', sub: '#993C1D' },
@@ -42,15 +42,17 @@ const judged = (x) => {
   return out;
 };
 
-const W = 820, X = 262, MW = 296, RX = 590, RW = 210, H0 = 40, P = 98, BH = 82;
+const W = 910, LW = 300, X = 352, MW = 296, RX = 680, RW = 210, H0 = 40, P = 98, BH = 82;
 const y = (i) => H0 + i * P;
-t(20, 18, `The ${S.all.n} benchmark questions: where each ends, and how its reply was judged against the records`, 14, 700, '#2C2C2A', 'start');
+t(20, 18, `The ${S.all.n} benchmark questions: the layer that gave each reply, where each ends, and how it was judged`, 14, 700, '#2C2C2A', 'start');
 
-// left: the four layers, with their sizes
-s += `<rect x="20" y="${y(1)}" width="212" height="${4 * 80 + 40}" rx="8" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
-t(32, y(1) + 18, 'Information layers, read only', 12, 400, '#5F5E5A', 'start');
-[['Data model', `${L.tables} tables`], ['Semantic layer', `${L.metrics} metrics`], ['Ontology', `${L.concepts} concepts, ${L.rules} rules`],
- ['Knowledge layer', `${L.kpis_with_blind_spots} KPIs, ${L.questions_records_cannot_answer} gaps`]].forEach(([ti, sub], i) => box(32, y(1) + 34 + i * 80, 188, 64, 'gray', ti, sub));
+// left: the four layers, each with how many of the replies it gave and how they were judged (by the owner's definition of the layers)
+s += `<rect x="20" y="${y(1)}" width="${LW}" height="${4 * 106 + 40}" rx="8" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
+t(32, y(1) + 18, 'Information layers: which gave each reply', 12, 400, '#5F5E5A', 'start');
+[[`Data model · ${BL.data_model.n} replies`, `${L.tables} tables`, BL.data_model], [`Semantic layer · ${BL.semantic.n} replies`, `${L.metrics} metrics`, BL.semantic],
+ [`Ontology · ${BL.ontology.n} replies`, `${L.concepts} concepts, ${L.rules} rules`, BL.ontology],
+ [`Knowledge layer · ${BL.knowledge.n} refusals`, `${L.kpis_with_blind_spots} KPIs, ${L.questions_records_cannot_answer} gaps`, BL.knowledge]]
+  .forEach(([ti, sub, x], i) => box(32, y(1) + 34 + i * 106, LW - 24, 92, 'gray', ti, sub, judged(x)));
 
 // middle: the steps, each with its count and how its replies were judged
 const mid = [
@@ -68,8 +70,8 @@ mid.forEach(([r, ti, sub, nums], i) => { box(X, y(i), MW, BH, r, ti, sub, nums);
 
 // the layers are read at these steps (dashed)
 const mids = [2, 3, 4, 6].map((i) => y(i) + BH / 2);
-s += `<path d="M232 ${y(3) + BH / 2} L246 ${y(3) + BH / 2} M246 ${mids[0]} L246 ${mids[3]}" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
-mids.forEach((v) => line(246, v, X - 2, v, true));
+s += `<path d="M${20 + LW} ${y(3) + BH / 2} L${20 + LW + 16} ${y(3) + BH / 2} M${20 + LW + 16} ${mids[0]} L${20 + LW + 16} ${mids[3]}" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
+mids.forEach((v) => line(20 + LW + 16, v, X - 2, v, true));
 
 // right: the refusals, and the offline path a plan takes: a model drafts it, code checks it, a person reviews it
 box(RX, y(1), RW, y(2) + BH - y(1), 'gray', 'Polite refusal', 'names the gap', [`${S['scope-check'].n + S['gap-list'].n} of ${S.all.n} stop here`]);
@@ -84,7 +86,7 @@ s += `<path d="M${X + MW} ${y(5) + 62} L${X + MW + 14} ${y(5) + 62} L${X + MW + 
 
 // legend
 const HH = y(8) + BH + 60;
-[[40, 'teal', 'code decides'], [170, 'coral', 'model drafts plans, offline only'], [400, 'purple', 'a person decides'], [560, 'gray', 'start, end, refusal']].forEach(([x, r, txt]) => {
+[[60, 'teal', 'code decides'], [220, 'coral', 'model drafts plans, offline only'], [480, 'purple', 'a person decides'], [660, 'gray', 'start, end, refusal']].forEach(([x, r, txt]) => {
   s += `<rect x="${x}" y="${HH - 37}" width="14" height="14" rx="3" fill="${RAMP[r].fill}" stroke="${RAMP[r].stroke}" stroke-width="1"/>`;
   t(x + 22, HH - 30, txt, 12, 400, '#444441', 'start');
 });
@@ -94,12 +96,14 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const page = await browser.newPage({ viewport: { width: W, height: HH }, deviceScaleFactor: 2 });
 await page.setContent(`<body style="margin:0">${svg}</body>`);
-// fail if any text runs past its box (296, 210 or 188 px wide, less padding)
+// fail if any text runs past its box (296, 210 or 276 px wide, less padding)
 const wide = await page.evaluate(([mx, rx, lx]) => [...document.querySelectorAll('text[text-anchor="middle"]')].map((e) => {
   const x = +e.getAttribute('x'), w = e.getBBox().width;
-  const room = Math.abs(x - mx) < 2 ? 280 : Math.abs(x - rx) < 2 ? 196 : Math.abs(x - lx) < 2 ? 176 : 9999;
+  const room = Math.abs(x - mx) < 2 ? 280 : Math.abs(x - rx) < 2 ? 196 : Math.abs(x - lx) < 2 ? 262 : 9999;
   return [e.textContent, Math.round(w), room];
-}).filter(([, w, room]) => w > room), [X + MW / 2, RX + RW / 2, 32 + 94]);
+}).filter(([, w, room]) => w > room), [X + MW / 2, RX + RW / 2, 32 + (LW - 24) / 2]);
+const head = await page.evaluate((w) => [...document.querySelectorAll('text[text-anchor="start"]')].filter((e) => +e.getAttribute('x') === 20 && e.getBBox().width > w - 40).map((e) => e.textContent), W);
+wide.push(...head.map((h) => [h, 'heading', W - 40]));
 if (wide.length) { console.error('text too wide:', wide); process.exit(1); }
 await page.screenshot({ path: path.join(out, 'path-numbers.png') });
 await browser.close();
