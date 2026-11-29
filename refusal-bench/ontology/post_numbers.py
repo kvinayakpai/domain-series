@@ -125,6 +125,37 @@ def bill_counts():
                 bills_on_till_lines=con.execute("select count(distinct bill_id) from pos_lines where substr(bill_ts,1,7)='2026-06'").fetchone()[0])
 
 
+def check_313():
+    """Every current benchmark reply checked against the records (results/answer-by-meaning/check-313): where each question ends (the
+    step that gave its reply) and how the checkers judged the reply; and, for replies unchanged since the first check, how often the two
+    checks agree."""
+    run = [x for x in J(NOW / "run-1.json") if x["set"] == "benchmark-v2"]
+    v = {}
+    for f in sorted((NOW / "check-313").glob("verdicts-*.json")):
+        v.update(J(f))
+    missing = [x["id"] for x in run if x["id"] not in v]
+    assert not missing, f"replies not checked: {missing}"
+    def tally(xs):
+        c = collections.Counter(v[x["id"]]["verdict"] for x in xs)
+        return dict(n=len(xs), answered=sum(x["decision"] == "answer" for x in xs), refused=sum(x["decision"] != "answer" for x in xs),
+                    correct=c["correct"], partly=c["partly"], wrong=c["wrong"], correct_refusal=c["correct-refusal"], wrongly_refused=c["wrongly-refused"],
+                    unverified=c["unverified"])
+    steps = {k: [x for x in run if x["source"] == k] for k in ("scope-check", "gap-list", "meaning", "resolver", "cache", "refused")}
+    assert sum(len(xs) for xs in steps.values()) == len(run), collections.Counter(x["source"] for x in run)
+    by_step = {k: tally(xs) for k, xs in steps.items()}
+    by_step["all"] = tally(run)
+    first_replies = {x["id"]: x["reply"] for x in J(RES / "verification-of-271" / "checked-replies.json")}
+    first = {x["id"]: x["verdict"] for f in ["out0", "out1", "out2", "out3", "out4", "outR"] for x in J(RES / "verification-of-271" / f"{f}.json")}
+    same = [x["id"] for x in run if first_replies.get(x["id"]) == x["reply"]]
+    a = by_step["all"]
+    not_refusals = [x for x in run if v[x["id"]]["verdict"] in ("correct", "partly", "wrong")]
+    summary = dict(checked=len(v), **{k: a[k] for k in ("correct", "partly", "wrong", "correct_refusal", "wrongly_refused", "unverified")},
+                   share_right_pct=round(100 * (a["correct"] + a["correct_refusal"]) / len(run)), judged_as_answers=len(not_refusals),
+                   answers_fully_right_pct=round(100 * a["correct"] / len(not_refusals)) if not_refusals else 0,
+                   same_as_first_check=len(same), agree_with_first_check=sum(first.get(i) == v[i]["verdict"] for i in same))
+    return by_step, summary
+
+
 def fresh():
     f = J(NOW / "fresh-test.json")
     return f["summary"]
@@ -133,8 +164,10 @@ def fresh():
 def build():
     out = dict(_about="Numbers quoted by the post 'Same question, same answer, every time'. Built by refusal-bench/ontology/post_numbers.py from the files in "
                       "refusal-bench/ (none typed in).", layers=layers(), benchmark_questions=len(J(B / "questions-benchmark-v2.json")),
-               plan_cache=dict(stored_plans=len(C.load()["entries"]), tests=sum(1 for l in open(HERE / "plan_cache_tests.py") if l.lstrip().startswith("check("))),
+               plan_cache=dict(stored_plans=len(C.load()["entries"]), tests=sum(1 for l in open(HERE / "plan_cache_tests.py") if l.lstrip().startswith("check(")),
+                               reviewed_by_a_person=sum(1 for e in C.load()["entries"].values() if e.get("reviewed_by"))),
                run_313=run2(), clear_test=half_clear(), full_clear=full_clear(), verification_271=check_271(), now=now(), fresh=fresh())
+    out["by_step"], out["check_313"] = check_313()
     return out
 
 
