@@ -556,7 +556,7 @@ export const CARDS = [
         { label: 'From the complaint', sub: `median ${median(fromComplaint)} days`, values: fromComplaint, kind: 'rec', median: median(fromComplaint) },
         { label: 'From the debit', sub: `median ${median(fromDebit).toFixed(1)} days`, values: fromDebit, kind: 'real', median: median(fromDebit) },
       ],
-      note: `${pai.find.not_refunded} extra charges were still unrefunded when June closed. ${pai.find.never_complained} of those customers never complained.`,
+      note: `${pai.find.not_refunded} extra charges were still unrefunded at the 29 June review. ${pai.find.never_complained} of those customers never complained.`,
     },
     lesson: 'Measure the wait from the customer’s side',
     checks: ['Start the clock at the debit.', 'Count refunds made without a complaint.', 'Find extra charges before customers do.'],

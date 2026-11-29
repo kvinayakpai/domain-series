@@ -352,7 +352,7 @@ def incidents(retail: dict, rai: dict, logistics: dict, lai: dict, payments: dic
                    "never": f["never_complained"]},
          "cost": f"₹{m['extra_inr']:,.2f} taken twice", "cost_inr": m["extra_inr"],
          "ledger": (f"UPI credits like any other. ₹{m['extra_inr'] - f['not_refunded_inr']:,.2f} went back after complaints; "
-                    f"₹{f['not_refunded_inr']:,.2f} was still in suspense when June closed."),
+                    f"₹{f['not_refunded_inr']:,.2f} was still in suspense at the 29 June review."),
          "hours_joined": round(f["matcher_median_days"] * 24, 1), "hours_found": round(median(complaint_days) * 24, 1)},
     ]
 
