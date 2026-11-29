@@ -72,4 +72,12 @@ if full["entries"]:
     h1 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]
     h2 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]
     check(f"all {len(h1)} stored questions replay to identical answers, twice", h1 == h2 and all(C.stored(v["question"], full)["source"] == "cache" for v in full["entries"].values()))
+LQ = list(C.learned_registry().values())
+empty = [D.answer(e["question"], cache={"entries": {}}) for e in LQ]
+withcache = [D.answer(e["question"]) for e in LQ]
+check(f"the {len(LQ)} questions the knowledge layer learned from checks are answered from it with an empty plan cache, the same as with the full one",
+      len(LQ) > 0 and all(x["source"] == "knowledge-learned" and x["decision"] == "answer" for x in empty) and [x["reply"] for x in empty] == [x["reply"] for x in withcache])
+check("a learned question never reaches the planner", all(C.answer(e["question"], plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"entries": {}})["source"] == "knowledge-layer learned" for e in LQ))
+check("no question is both on the gap list and learned", not set(C.gap_registry()) & set(C.learned_registry()))
+check("every gap a learned entry points to is in the knowledge layer", all(C.gap_entry(e["records_do_not_show"]["gap_n"]) for e in LQ if e["records_do_not_show"]))
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)

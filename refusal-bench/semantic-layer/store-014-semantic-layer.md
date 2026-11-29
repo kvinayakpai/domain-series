@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 83
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 65
+- **Metrics:** 88
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 70
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -105,6 +105,11 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | UPI timeouts matched to provider rows within a number of seconds | ontology | set by the question: seconds timeouts |
 | Payments | UPI payments started and not finished: till and provider views | ontology | 145 / 48 / 26 / 750 / 6  |
 | Payments | Bills with at least a given number of payment attempts, with the sequence | schema | set by the question: min attempts bills |
+| Stock | Runs of trading time with no sale of a product | knowledge | set by the question: times trading hours |
+| Sales | Units sold by week, per product | schema | see below  |
+| Sales | Bills with the chosen products together | schema | see below  |
+| Payments | UPI timeouts the provider approved, and the bills paid again | ontology | see below  |
+| Stock | Stock corrections, one row each: warehouse and store | schema | see below  |
 
 ## Sales
 
@@ -547,6 +552,170 @@ select 0 _order, cast((julianday(date)-julianday(:w_from))/7 as int)+1 week, min
 | 3 | 2026-06-15 | 2026-06-21 | 4,916 |
 | 4 | 2026-06-22 | 2026-06-28 | 4,633 |
 |  | 2026-06-01 | 2026-06-28 | 19,265 |
+
+### Units sold by week, per product
+
+- **Definition:** Units of each chosen product sold in each 7-day week, counted from the first day asked about, from the till lines.
+- **Formula:** `sum(qty) by product and 7-day week`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines  
+- **Unit:** units
+- **Caveat:** Till lines hold only the eleven followed products. A last week shorter than 7 days is shown with its own dates.
+
+```sql
+select sku_scanned sku, cast((julianday(substr(bill_ts, 1, 10)) - julianday(:w_from)) / 7 as int) + 1 week, min(substr(bill_ts, 1, 10)) from_day, max(substr(bill_ts, 1, 10)) to_day, sum(qty) units
+from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1, 2 order by 1, 2
+```
+
+**June value:**
+
+| sku | week | from_day | to_day | units |
+|---|---|---|---|---|
+| ATTA-WW-10KG | 1 | 2026-05-04 | 2026-05-10 | 82 |
+| ATTA-WW-10KG | 2 | 2026-05-11 | 2026-05-17 | 78 |
+| ATTA-WW-10KG | 3 | 2026-05-18 | 2026-05-24 | 70 |
+| ATTA-WW-10KG | 4 | 2026-05-25 | 2026-05-31 | 51 |
+| ATTA-WW-10KG | 5 | 2026-06-01 | 2026-06-07 | 87 |
+| ATTA-WW-10KG | 6 | 2026-06-08 | 2026-06-14 | 61 |
+| ATTA-WW-10KG | 7 | 2026-06-15 | 2026-06-21 | 66 |
+| ATTA-WW-10KG | 8 | 2026-06-22 | 2026-06-28 | 73 |
+| ATTA-WW-1KG | 1 | 2026-05-04 | 2026-05-10 | 261 |
+| ATTA-WW-1KG | 2 | 2026-05-11 | 2026-05-17 | 80 |
+| ATTA-WW-1KG | 3 | 2026-05-18 | 2026-05-24 | 209 |
+| ATTA-WW-1KG | 4 | 2026-05-25 | 2026-05-31 | 193 |
+| ATTA-WW-1KG | 5 | 2026-06-01 | 2026-06-07 | 238 |
+| ATTA-WW-1KG | 6 | 2026-06-08 | 2026-06-14 | 207 |
+| ATTA-WW-1KG | 7 | 2026-06-15 | 2026-06-21 | 204 |
+| ATTA-WW-1KG | 8 | 2026-06-22 | 2026-06-28 | 177 |
+| ATTA-WW-5KG | 1 | 2026-05-04 | 2026-05-10 | 140 |
+| ATTA-WW-5KG | 2 | 2026-05-11 | 2026-05-17 | 136 |
+| ATTA-WW-5KG | 3 | 2026-05-18 | 2026-05-24 | 186 |
+| ATTA-WW-5KG | 4 | 2026-05-25 | 2026-05-31 | 169 |
+| ATTA-WW-5KG | 5 | 2026-06-01 | 2026-06-07 | 217 |
+| ATTA-WW-5KG | 6 | 2026-06-08 | 2026-06-14 | 88 |
+| ATTA-WW-5KG | 7 | 2026-06-15 | 2026-06-21 | 172 |
+| ATTA-WW-5KG | 8 | 2026-06-22 | 2026-06-28 | 90 |
+| BREAD-WHITE-400G | 1 | 2026-05-04 | 2026-05-10 | 411 |
+| BREAD-WHITE-400G | 2 | 2026-05-11 | 2026-05-17 | 422 |
+| BREAD-WHITE-400G | 3 | 2026-05-18 | 2026-05-24 | 353 |
+| BREAD-WHITE-400G | 4 | 2026-05-25 | 2026-05-31 | 524 |
+| BREAD-WHITE-400G | 5 | 2026-06-01 | 2026-06-07 | 350 |
+| BREAD-WHITE-400G | 6 | 2026-06-08 | 2026-06-14 | 441 |
+| BREAD-WHITE-400G | 7 | 2026-06-15 | 2026-06-21 | 464 |
+| BREAD-WHITE-400G | 8 | 2026-06-22 | 2026-06-28 | 419 |
+| CURD-500G | 1 | 2026-05-04 | 2026-05-10 | 445 |
+| CURD-500G | 2 | 2026-05-11 | 2026-05-17 | 552 |
+| CURD-500G | 3 | 2026-05-18 | 2026-05-24 | 453 |
+| CURD-500G | 4 | 2026-05-25 | 2026-05-31 | 508 |
+| CURD-500G | 5 | 2026-06-01 | 2026-06-07 | 542 |
+| CURD-500G | 6 | 2026-06-08 | 2026-06-14 | 454 |
+| CURD-500G | 7 | 2026-06-15 | 2026-06-21 | 475 |
+| CURD-500G | 8 | 2026-06-22 | 2026-06-28 | 471 |
+| DAL-TOOR-1KG | 1 | 2026-05-04 | 2026-05-10 | 118 |
+| DAL-TOOR-1KG | 2 | 2026-05-11 | 2026-05-17 | 119 |
+| DAL-TOOR-1KG | 3 | 2026-05-18 | 2026-05-24 | 112 |
+| DAL-TOOR-1KG | 4 | 2026-05-25 | 2026-05-31 | 124 |
+| DAL-TOOR-1KG | 5 | 2026-06-01 | 2026-06-07 | 158 |
+| DAL-TOOR-1KG | 6 | 2026-06-08 | 2026-06-14 | 139 |
+| DAL-TOOR-1KG | 7 | 2026-06-15 | 2026-06-21 | 120 |
+| DAL-TOOR-1KG | 8 | 2026-06-22 | 2026-06-28 | 122 |
+| MILK-FC-500ML | 1 | 2026-05-04 | 2026-05-10 | 781 |
+| MILK-FC-500ML | 2 | 2026-05-11 | 2026-05-17 | 803 |
+| MILK-FC-500ML | 3 | 2026-05-18 | 2026-05-24 | 759 |
+| MILK-FC-500ML | 4 | 2026-05-25 | 2026-05-31 | 830 |
+| MILK-FC-500ML | 5 | 2026-06-01 | 2026-06-07 | 728 |
+| MILK-FC-500ML | 6 | 2026-06-08 | 2026-06-14 | 829 |
+| MILK-FC-500ML | 7 | 2026-06-15 | 2026-06-21 | 702 |
+| MILK-FC-500ML | 8 | 2026-06-22 | 2026-06-28 | 657 |
+| MILK-TONED-500ML | 1 | 2026-05-04 | 2026-05-10 | 2,164 |
+| MILK-TONED-500ML | 2 | 2026-05-11 | 2026-05-17 | 1,976 |
+| MILK-TONED-500ML | 3 | 2026-05-18 | 2026-05-24 | 2,332 |
+| MILK-TONED-500ML | 4 | 2026-05-25 | 2026-05-31 | 2,324 |
+| MILK-TONED-500ML | 5 | 2026-06-01 | 2026-06-07 | 2,094 |
+| MILK-TONED-500ML | 6 | 2026-06-08 | 2026-06-14 | 2,064 |
+| MILK-TONED-500ML | 7 | 2026-06-15 | 2026-06-21 | 2,316 |
+| MILK-TONED-500ML | 8 | 2026-06-22 | 2026-06-28 | 2,175 |
+| OIL-SUN-1L | 1 | 2026-05-04 | 2026-05-10 | 225 |
+| OIL-SUN-1L | 2 | 2026-05-11 | 2026-05-17 | 194 |
+| OIL-SUN-1L | 3 | 2026-05-18 | 2026-05-24 | 203 |
+| OIL-SUN-1L | 4 | 2026-05-25 | 2026-05-31 | 153 |
+| OIL-SUN-1L | 5 | 2026-06-01 | 2026-06-07 | 210 |
+| OIL-SUN-1L | 6 | 2026-06-08 | 2026-06-14 | 195 |
+| OIL-SUN-1L | 7 | 2026-06-15 | 2026-06-21 | 166 |
+| OIL-SUN-1L | 8 | 2026-06-22 | 2026-06-28 | 176 |
+| RICE-SM-5KG | 1 | 2026-05-04 | 2026-05-10 | 217 |
+| RICE-SM-5KG | 2 | 2026-05-11 | 2026-05-17 | 112 |
+| RICE-SM-5KG | 3 | 2026-05-18 | 2026-05-24 | 156 |
+| RICE-SM-5KG | 4 | 2026-05-25 | 2026-05-31 | 158 |
+| RICE-SM-5KG | 5 | 2026-06-01 | 2026-06-07 | 180 |
+| RICE-SM-5KG | 6 | 2026-06-08 | 2026-06-14 | 153 |
+| RICE-SM-5KG | 7 | 2026-06-15 | 2026-06-21 | 129 |
+| RICE-SM-5KG | 8 | 2026-06-22 | 2026-06-28 | 147 |
+| SUGAR-1KG | 1 | 2026-05-04 | 2026-05-10 | 189 |
+| SUGAR-1KG | 2 | 2026-05-11 | 2026-05-17 | 136 |
+| SUGAR-1KG | 3 | 2026-05-18 | 2026-05-24 | 123 |
+| SUGAR-1KG | 4 | 2026-05-25 | 2026-05-31 | 108 |
+| SUGAR-1KG | 5 | 2026-06-01 | 2026-06-07 | 164 |
+| SUGAR-1KG | 6 | 2026-06-08 | 2026-06-14 | 117 |
+| SUGAR-1KG | 7 | 2026-06-15 | 2026-06-21 | 102 |
+| SUGAR-1KG | 8 | 2026-06-22 | 2026-06-28 | 126 |
+
+### Bills with the chosen products together
+
+- **Definition:** Bills that hold at least one pack of every chosen product family (a family is the start of the product code: atta, oil, dal ...), each pair of families, and the bills with any followed product, from the till lines.
+- **Formula:** `count(bills holding every chosen family); count(bills holding each pair)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines, products  
+- **Unit:** bills
+- **Caveat:** A bill is one checkout, not a shopper: who bought is not recorded. Till lines hold only the eleven followed products.
+
+```sql
+with b as (select bill_id, lower(substr(sku_scanned, 1, instr(sku_scanned, '-') - 1)) fam from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1, 2),
+named as (select distinct lower(substr(sku, 1, instr(sku, '-') - 1)) fam from products where {product:sku})
+select 0 _order, (select group_concat(fam, ' + ' order by fam) from named) || ' (all of them)' items, count(*) bills from (select bill_id from b group by bill_id having count(*) = (select count(*) from named))
+union all
+select 1, x.fam || ' + ' || y.fam, count(*) from b x join b y on x.bill_id = y.bill_id and x.fam < y.fam group by 2
+union all
+select 2, 'any followed product', count(distinct bill_id) from pos_lines where {window:bill_ts}
+order by 1, 2
+```
+
+**June value:**
+
+| items | bills |
+|---|---|
+| atta + bread + curd + dal + milk + oil + rice + sugar (all of them) | 0 |
+| atta + bread | 171 |
+| atta + curd | 196 |
+| atta + dal | 53 |
+| atta + milk | 947 |
+| atta + oil | 105 |
+| atta + rice | 80 |
+| atta + sugar | 89 |
+| bread + curd | 229 |
+| bread + dal | 45 |
+| bread + milk | 1,233 |
+| bread + oil | 64 |
+| bread + rice | 59 |
+| bread + sugar | 44 |
+| curd + dal | 59 |
+| curd + milk | 1,369 |
+| curd + oil | 83 |
+| curd + rice | 57 |
+| curd + sugar | 77 |
+| dal + milk | 304 |
+| dal + oil | 37 |
+| dal + rice | 21 |
+| dal + sugar | 19 |
+| milk + oil | 440 |
+| milk + rice | 352 |
+| milk + sugar | 312 |
+| oil + rice | 38 |
+| oil + sugar | 26 |
+| rice + sugar | 34 |
+| any followed product | 27,760 |
 
 
 ## Stock
@@ -999,6 +1168,87 @@ select 0 _order, 'write-off: '||reason kind, sum(units) units from write_offs gr
 | count correction: losses | -184 |
 | count correction: gains | 222 |
 | count correction: net | 38 |
+
+### Runs of trading time with no sale of a product
+
+- **Definition:** For each chosen product: the stretches of trading time (first to last payment of each day) between two sales that are longer than the given multiple of the product's usual (median) time between sales, with the book stock that day, the units delivered during the stretch and the shelf audits that found it empty; then the total.
+- **Formula:** `trading hours between consecutive sales >= times x median, per product`
+- **Layer:** Knowledge (stand-in; the thing itself is not recorded)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments, pos_lines, inventory_book, goods_receipts, fresh_deliveries, shelf_audits  
+- **Unit:** trading hours
+- **Caveat:** Shelf presence is not recorded. A long stretch with no sale of a product that usually sells every few minutes suggests an empty shelf; it does not prove one. Trading time runs from the first to the last payment of each day.
+
+```sql
+with days as (select substr(ts, 1, 10) d, min(ts) o, max(ts) c from pos_payments where {window:ts} group by 1),
+sales as (select sku_scanned sku, bill_ts t from pos_lines where {product:sku_scanned} and {window:bill_ts}),
+skus as (select distinct sku from sales),
+pts as (select sku, t from sales union all select sku, (select min(o) from days) from skus union all select sku, (select max(c) from days) from skus),
+seq as (select sku, t a, lead(t) over (partition by sku order by t) b from pts),
+runs as (select sku, a, b from seq where b is not null and b > a),
+hrs as (select r.sku, r.a, r.b, sum(max(0, (julianday(min(r.b, d.c)) - julianday(max(r.a, d.o))) * 24)) h from runs r join days d on d.o < r.b and d.c > r.a group by r.sku, r.a, r.b),
+ranked as (select sku, h, row_number() over (partition by sku order by h) rn, count(*) over (partition by sku) n from hrs),
+usual as (select sku, avg(h) med from ranked where rn in ((n + 1) / 2, (n + 2) / 2) group by sku),
+long as (select h.sku, h.a, h.b, h.h, u.med from hrs h join usual u on u.sku = h.sku where h.h >= :times * u.med)
+select 0 _order, l.sku, l.a run_from, l.b run_to, round(l.h, 1) trading_hours, round(l.h / l.med) times_usual_gap,
+ (select book_on_hand_close from inventory_book i where i.sku = l.sku and i.date = substr(l.a, 1, 10)) book_stock_that_day,
+ (select coalesce(sum(units_booked), 0) from goods_receipts g where g.sku_booked = l.sku and g.received_ts > l.a and g.received_ts < l.b)
+  + (select coalesce(sum(units), 0) from fresh_deliveries f where f.sku = l.sku and f.delivery_ts > l.a and f.delivery_ts < l.b) units_delivered_during,
+ (select count(*) from shelf_audits s where s.sku = l.sku and s.audit_ts > l.a and s.audit_ts < l.b and s.status = 'empty') empty_audits_during
+from long l
+union all
+select 1, u.sku, 'total', 'usual gap ' || round(u.med * 60) || ' minutes', round(coalesce((select sum(h) from long where long.sku = u.sku), 0), 1), null, null, null, null from usual u
+order by 2, 1, 5 desc
+```
+
+**June value:**
+
+set by the question: times
+
+### Stock corrections, one row each: warehouse and store
+
+- **Definition:** Each correction of the chosen products' stock, in time order: the warehouse's adjustments with their reason, and the store's count corrections (counted minus book) with what triggered the count.
+- **Formula:** `dc_stock_adjustments rows; stock_counts rows where adjustment <> 0`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** dc_stock_adjustments, stock_counts  
+- **Unit:** units
+- **Caveat:** A correction says the count differed from the book, not why. Mirror-image corrections on lookalike items or neighbouring slots are one event (rule 5).
+
+```sql
+select substr(adjusted_ts, 1, 16) at_time, 'warehouse' side, sku, cast(units as int) units, reason why from dc_stock_adjustments where {product:sku}
+union all
+select substr(count_ts, 1, 16), 'store', sku, cast(adjustment as int), trigger || ': book ' || cast(book_before as int) || ', counted ' || cast(counted as int) from stock_counts where {product:sku} and cast(adjustment as int) <> 0
+order by 1, 2, 3
+```
+
+**June value:**
+
+| at_time | side | sku | units | why |
+|---|---|---|---|---|
+| 2026-06-01T05:45 | store | ATTA-WW-10KG | 1 | scheduled full count: book 28, counted 29 |
+| 2026-06-01T05:45 | store | ATTA-WW-1KG | -5 | scheduled full count: book 92, counted 87 |
+| 2026-06-01T05:45 | store | BREAD-WHITE-400G | -5 | scheduled full count: book 64, counted 59 |
+| 2026-06-01T05:45 | store | CURD-500G | -3 | scheduled full count: book 115, counted 112 |
+| 2026-06-01T05:45 | store | DAL-TOOR-1KG | -2 | scheduled full count: book 15, counted 13 |
+| 2026-06-01T05:45 | store | MILK-FC-500ML | 15 | scheduled full count: book 94, counted 109 |
+| 2026-06-01T05:45 | store | MILK-TONED-500ML | -26 | scheduled full count: book 377, counted 351 |
+| 2026-06-01T05:45 | store | OIL-SUN-1L | -5 | scheduled full count: book 82, counted 77 |
+| 2026-06-01T05:45 | store | RICE-SM-5KG | -2 | scheduled full count: book 66, counted 64 |
+| 2026-06-01T05:45 | store | SUGAR-1KG | -2 | scheduled full count: book 46, counted 44 |
+| 2026-06-23T14:20 | warehouse | ATTA-WW-1KG | -160 | short pick: slot count variance |
+| 2026-06-25T10:00 | warehouse | ATTA-WW-5KG | 64 | cycle count variance |
+| 2026-06-26T09:00 | store | ATTA-WW-10KG | -1 | manager request after complaints: book 24, counted 23 |
+| 2026-06-26T09:00 | store | ATTA-WW-1KG | 157 | manager request after complaints: book 106, counted 263 |
+| 2026-06-26T09:00 | store | ATTA-WW-5KG | -63 | manager request after complaints: book 63, counted 0 |
+| 2026-06-28T22:30 | store | ATTA-WW-1KG | 1 | scheduled full count: book 168, counted 169 |
+| 2026-06-28T22:30 | store | ATTA-WW-5KG | -1 | scheduled full count: book 63, counted 62 |
+| 2026-06-28T22:30 | store | CURD-500G | -3 | scheduled full count: book 94, counted 91 |
+| 2026-06-28T22:30 | store | MILK-FC-500ML | 48 | scheduled full count: book 30, counted 78 |
+| 2026-06-28T22:30 | store | MILK-TONED-500ML | -55 | scheduled full count: book 95, counted 40 |
+| 2026-06-28T22:30 | store | OIL-SUN-1L | -8 | scheduled full count: book 20, counted 12 |
+| 2026-06-28T22:30 | store | RICE-SM-5KG | -2 | scheduled full count: book 49, counted 47 |
+| 2026-06-28T22:30 | store | SUGAR-1KG | -1 | scheduled full count: book 24, counted 23 |
 
 
 ## Forecast
@@ -1673,7 +1923,7 @@ select sum(abs(gross_inr-refunds_inr-mdr_inr-net_inr)<0.01) ok, count(*) days fr
 
 ### Final approved tender after a UPI failure
 
-- **Definition:** For bills where a UPI attempt did not succeed (declined, failed or no response): the tender of the approved payment that ended the bill, counted by tender. Bills with no approved payment would show as none.
+- **Definition:** For bills where a UPI attempt did not succeed (declined, failed or no response): the tender of the approved payment that ended the bill, counted by tender. Bills with no approved payment show as none (gave up), with 0 when there are none.
 - **Formula:** `count(bills with a non-approved UPI attempt) by tender of the approved payment`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -1682,8 +1932,9 @@ select sum(abs(gross_inr-refunds_inr-mdr_inr-net_inr)<0.01) ok, count(*) days fr
 - **Caveat:** Shoppers who left before a bill existed are not recorded. A bill that ends with an approved payment of any tender is not a walk-out.
 
 ```sql
-select coalesce((select a.tender from pos_payments a where a.bill_id=p.bill_id and a.till_status='approved'),'none (gave up)') final_tender, count(*) bills
-from (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved') p group by 1 order by 2 desc, 1
+with p as (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved'),
+e as (select coalesce((select a.tender from pos_payments a where a.bill_id=p.bill_id and a.till_status='approved'),'none (gave up)') final_tender from p)
+select final_tender, count(*) bills from e group by 1 union all select 'none (gave up)', 0 where not exists (select 1 from e where final_tender='none (gave up)') order by 2 desc, 1
 ```
 
 **June value:**
@@ -1693,6 +1944,7 @@ from (select distinct bill_id from pos_payments where tender='UPI' and till_stat
 | UPI | 370 |
 | cash | 268 |
 | card | 118 |
+| none (gave up) | 0 |
 
 ### Bills paid with two different methods
 
@@ -1990,6 +2242,41 @@ select bill_id, count(*) attempts, group_concat(tender||':'||till_status, ' > ' 
 **June value:**
 
 set by the question: min attempts
+
+### UPI timeouts the provider approved, and the bills paid again
+
+- **Definition:** Till attempts marked 'failed: no response' that the provider's report shows as a success (same start time and amount): by day, the bills they were on, how many of those bills then got an approved payment, and how long the provider took to confirm.
+- **Formula:** `count(till timeouts with a provider success) by day; bills with an approved payment after the timeout`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments, psp_upi_report  
+- **Unit:** timeouts
+- **Caveat:** Matched on start time and amount, as the till keeps no rrn for a timeout. A timeout means not known yet; the provider's final status decides (rule 9).
+
+```sql
+with t as (select p.bill_id, p.ts, (julianday(s.status_ts) - julianday(s.initiated_ts)) * 86400 delay from pos_payments p join psp_upi_report s on s.initiated_ts = p.ts and s.amount_inr = p.amount_inr
+ where p.till_status = 'failed: no response' and s.status = 'success' and {window:p.ts}),
+paid as (select t.bill_id, substr(t.ts, 1, 10) d from t where exists (select 1 from pos_payments a where a.bill_id = t.bill_id and a.till_status = 'approved' and a.ts > t.ts))
+select 0 _order, substr(t.ts, 1, 10) day, count(*) approved_by_provider, count(distinct t.bill_id) bills, (select count(distinct bill_id) from paid where paid.d = substr(t.ts, 1, 10)) bills_paid_again, round(min(delay)) min_seconds_to_confirm, round(max(delay)) max_seconds_to_confirm from t group by 2
+union all
+select 1, 'all days', count(*), count(distinct bill_id), (select count(distinct bill_id) from paid), round(min(delay)), round(max(delay)) from t
+order by 1, 2
+```
+
+**June value:**
+
+| day | approved_by_provider | bills | bills_paid_again | min_seconds_to_confirm | max_seconds_to_confirm |
+|---|---|---|---|---|---|
+| 2026-06-04 | 1 | 1 | 1 | 54 | 54 |
+| 2026-06-05 | 1 | 1 | 1 | 47 | 47 |
+| 2026-06-08 | 2 | 2 | 2 | 41 | 54 |
+| 2026-06-09 | 1 | 1 | 1 | 9,024 | 9,024 |
+| 2026-06-14 | 1 | 1 | 1 | 83 | 83 |
+| 2026-06-18 | 1 | 1 | 1 | 64 | 64 |
+| 2026-06-20 | 17 | 15 | 15 | 47 | 97,206 |
+| 2026-06-22 | 1 | 1 | 1 | 66 | 66 |
+| 2026-06-24 | 1 | 1 | 1 | 88 | 88 |
+| all days | 26 | 24 | 24 | 41 | 97,206 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)

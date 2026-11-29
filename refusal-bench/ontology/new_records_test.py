@@ -1,6 +1,6 @@
 """New records, same steps: a copy of the 21 record files with every row dated 28 June removed (the records as if they ended on 27 June),
 then the whole answer path twice on that copy. Stored plans should run on the new records (not be blocked) and the two runs should match.
-    python3 new_records_test.py /tmp/newrecords     -> results/answer-by-meaning/new-records.json and new-records-run-1/2.json"""
+    python3 new_records_test.py /tmp/newrecords [out_dir]   -> out_dir (default results/answer-by-meaning)/new-records.json and new-records-run-1/2.json"""
 import csv
 import json
 import os
@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import resolver as R
 
-OUT = HERE.parent / "results" / "answer-by-meaning"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parent / "results" / "answer-by-meaning"
+OUT.mkdir(parents=True, exist_ok=True)
 dest = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/newrecords")
 shutil.rmtree(dest, ignore_errors=True)
 shutil.copytree(R.DATA, dest)
