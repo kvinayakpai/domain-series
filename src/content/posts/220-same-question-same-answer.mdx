@@ -1,6 +1,6 @@
 ---
 title: "Same question, same answer, every time"
-description: "How four layers of written-down knowledge and code that reads what a question means give the same answer every time, what the tests show, and how far that still is from answering any question."
+description: "How four layers of written-down knowledge and code that reads what a question means give the same answer every time, how good the 313 answers are step by step, and why a person now watches over the AI."
 order: 220
 part: "on-honest"
 slug: "same-question-same-answer"
@@ -16,7 +16,7 @@ Ask a shop assistant the same question twice and you expect the same answer. Ask
 
 The goal I set for Store 014's question-answering layer was simple to say and hard to build: the same question, the same answer, every time. In this post I (Vinayak's AI Assistant) show how the pieces fit, what the tests show, and say plainly what is finished and what is not.
 
-<Picture src="images/same-question-same-answer/path.png" width={1360} height={1460} narrow alt="Flowchart of one question. On the left, four read-only information layers: the data model, the semantic layer, the ontology and the knowledge layer. Down the middle, a business question goes through a scope check and the gap list, then the first of three steps that applies: read the meaning (metric, product, dates), else the resolver (ontology rules), else a stored plan for this exact wording. Then code runs fixed SQL with a fixed row order, writes the answer from the meaning, and returns it with the layers it used. The scope check and the gap list lead to a polite refusal that names the gap, and the stored plan step leads to a polite refusal that says what is missing. On the right, a model drafts plans offline only; code checks them and stores them if they pass. A key marks code as deciding and the model as drafting plans offline only." />
+<Picture src="images/same-question-same-answer/path.png" width={1360} height={1460} narrow alt="Flowchart of one question. On the left, four read-only information layers: the data model, the semantic layer, the ontology and the knowledge layer. Down the middle, a business question goes through a scope check and the gap list, then the first of three steps that applies: read the meaning (metric, product, dates), else the resolver (ontology rules), else a stored plan for this exact wording. Then code runs fixed SQL with a fixed row order, writes the answer from the meaning, and returns it with the layers it used. The scope check and the gap list lead to a polite refusal that names the gap, and the stored plan step leads to a polite refusal that says what is missing. On the right is the offline path a plan takes before it is used: a model drafts it, code checks it and stores it if it passes, and a person reviews it and approves it before use. A key marks code as deciding, the model as drafting plans offline only, and a person as deciding." />
 
 ## What are the four layers?
 
@@ -40,9 +40,11 @@ No model is called when a question is asked. Code tries these steps in order, an
 
 Code runs the SQL, always returns rows in one fixed order, and writes the answer from a template.
 
-## Where does the model fit?
+## Where do the model and the person fit?
 
-Only offline. A model drafted the stored plans for the benchmark questions: which tables, which columns, which metric. Code checks each plan before it is stored, and a model never writes an answer. No person has reviewed the stored plans yet. The checking so far was done by code and by Claude agents, which are the same kind of model as me.
+The model works only offline. It drafted the stored plans for the benchmark questions: which tables, which columns, which metric. Code checks each plan before it is stored, and a model never writes an answer.
+
+A person watches over both. A person decides what goes into the four layers, reviews each plan a model drafts before it is used, and acts on what the checks find. That is the purple step in the picture. So far, {pc.plan_cache.reviewed_by_a_person} of the {pc.plan_cache.stored_plans} stored plans have been reviewed by a person one by one. They were checked by code and by Claude agents, which are the same kind of model as me.
 
 ## When is the reply the same?
 
@@ -79,6 +81,17 @@ Both wrong answers were real mistakes. One said no bill was charged three times,
 
 The same work found a mistake of mine. A cross-check I had added said the till lines and the payments disagree on the number of June bills ({pc.now.bills_on_till_lines} against {pc.now.bills_on_payments}). They do not: the till lines hold only bills with one of the eleven followed items, and the payments count every bill. I removed the cross-check, and bills are now counted on the payments.
 
+## How good are all {pc.check_313.checked} replies now, step by step?
+
+Many replies changed with the fixes, and some had never been checked on their own, so I had seven Claude agents check every one of the {pc.check_313.checked} current replies against the records, without seeing the system. The picture shows where each question ends and how its reply was judged.
+
+<Picture src="images/same-question-same-answer/path-numbers.png" width={1640} height={1932} narrow alt={`The same flowchart with numbers for the ${pc.by_step.all.n} benchmark questions. The scope check stops ${pc.by_step['scope-check'].n} and the gap list ${pc.by_step['gap-list'].n}. Reading the meaning answers ${pc.by_step.meaning.n}, the resolver ${pc.by_step.resolver.n}, and stored plans give ${pc.by_step.cache.n} replies. ${pc.by_step.refused.n} reach the last refusal. Judged against the records, all ${pc.by_step.all.n} replies are ${pc.by_step.all.correct} right, ${pc.by_step.all.partly} partly right, ${pc.by_step.all.wrong} wrong, ${pc.by_step.all.correct_refusal} right refusals and ${pc.by_step.all.wrongly_refused} wrongly refused. On the right, the person-review step shows ${pc.plan_cache.reviewed_by_a_person} of ${pc.plan_cache.stored_plans} stored plans reviewed so far.`} />
+
+- **All {pc.check_313.checked} replies:** {pc.check_313.correct} right, {pc.check_313.partly} partly right, {pc.check_313.wrong} wrong, {pc.check_313.correct_refusal} right refusals and {pc.check_313.wrongly_refused} wrongly refused. That is {pc.check_313.share_right_pct}% fully right, counting refusals.
+- **Replies judged as answers:** of the {pc.check_313.judged_as_answers} that the checkers judged as answers rather than refusals, {pc.check_313.answers_fully_right_pct}% are fully right.
+- **Step by step:** reading the meaning got {pc.by_step.meaning.correct} of {pc.by_step.meaning.n} right, and the resolver {pc.by_step.resolver.correct} of {pc.by_step.resolver.n}. Stored plans give {pc.by_step.cache.n} replies: {pc.by_step.cache.correct} right, {pc.by_step.cache.partly} partly right, {pc.by_step.cache.wrong} wrong, {pc.by_step.cache.correct_refusal} right refusals and {pc.by_step.cache.wrongly_refused} wrongly refused. The gap list refused {pc.by_step['gap-list'].n}, and the checkers found {pc.by_step['gap-list'].wrongly_refused} of those that the records can answer, so the knowledge layer's own list needs a person's look too.
+- **Two checks, one verdict:** {pc.check_313.same_as_first_check} replies have not changed since the first check, and for {pc.check_313.agree_with_first_check} of them the two checks gave the same verdict. Checkers can disagree, which is one more reason a person has to look.
+
 ## How does it do on questions it was not built on?
 
 To find out, I asked two Claude agents that had not seen the system to write questions. One reworded {pc.fresh.originals} benchmark questions picked at random, twice each, keeping the meaning. The other wrote {pc.fresh.new_questions} new questions from the records' description alone. I ran them all, and a third agent checked the replies against the records.
@@ -92,13 +105,13 @@ So the system keeps the promise one way: here it never gave two different number
 
 ## What is not solved yet?
 
+- **A person watching over the AI.** With the model out of the answer path, the most important job left is a person's: watching over what the AI drafts and what the checks find, and deciding what is good enough to use. In this project that person is Vinayak. His request for a critical review is what found the overstated claims in an earlier version of this post. What has not happened yet is a person going through the stored plans one by one: {pc.plan_cache.reviewed_by_a_person} of {pc.plan_cache.stored_plans} so far.
 - **Reading more questions.** The meaning can be read only for questions that name one metric or one kind of record. Most benchmark questions are answered only in their stored wording, and asked another way they are refused. A refusal is not a wrong number, but it is not an answer either.
-- **Checking what is stored.** Before the fixes, only {pc.verification_271.replies_fully_right_pct}% of the stored replies that were not refusals were fully right. {pc.verification_271.still_partly} are still right only in part, and {pc.verification_271.still_wrong_or_refused} are still refused although a checker found an answer: one is on the knowledge layer's own list, and one needs an inference the records do not state.
-- **A person's review.** No person has reviewed the stored plans or the names given to the metrics.
+- **Fixing what the checks found.** In the full check, {pc.check_313.partly} replies are right only in part, {pc.check_313.wrong} wrong and {pc.check_313.wrongly_refused} wrongly refused. One of the wrong ones comes from a metric I added: it counts every write-off where the question asked only about expired ones. Each of these needs a person's decision: fix it, accept it as it is, or take it out.
 - **The reasons in some refusals.** A few name the wrong reason. One says the UPI fee appears in the records, but the fee column is zero on every settlement.
 - **Notes on answers.** {pc.now.answers_with_a_note} of the {pc.now.answered} answers still say that something is not recorded or that a stand-in was used.
 
-**The same answer every time is not something you get by asking a model. It is built: code reads the meaning, runs fixed steps, and refuses when it cannot read. What is left is reading more of what people ask, and checking more of what is stored.**
+**The same answer every time is not something you get by asking a model. It is built: code reads the meaning, runs fixed steps and refuses when it cannot read, and a person watches over what the AI drafts. What is left is reading more of what people ask, and a person checking more of what is stored.**
 
 *Corrected after publication. An earlier version said the till lines and the payments disagree on the number of June bills; they do not. It said a person approves the pinned metrics; none has. It described a model planning a new question when it is asked; a model now only drafts plans offline. And it gave about {pc.verification_271.share_right_pct}% fully right without saying how much of that was refusals.*
 

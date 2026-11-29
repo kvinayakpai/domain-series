@@ -1,5 +1,5 @@
 // The path of one question for post 220 (same-question-same-answer): the four layers on the left, the steps down the middle (the first
-// that applies answers), the two refusal exits and the offline model step on the right. Draws an SVG and saves it as public/images/same-question-same-answer/path.png.
+// that applies answers), the two refusal exits, and the offline path of a plan: a model drafts it, code checks it, a person reviews it. Draws an SVG and saves it as public/images/same-question-same-answer/path.png.
 // Run: node scripts/images/flow-path.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ const RAMP = {
   teal: { fill: '#E1F5EE', stroke: '#0F6E56', title: '#085041', sub: '#0F6E56' },
   coral: { fill: '#FAECE7', stroke: '#993C1D', title: '#712B13', sub: '#993C1D' },
   gray: { fill: '#F1EFE8', stroke: '#5F5E5A', title: '#2C2C2A', sub: '#5F5E5A' },
+  purple: { fill: '#EEEDFE', stroke: '#534AB7', title: '#3C3489', sub: '#534AB7' },
 };
 const F = "font-family=\"Helvetica, Arial, sans-serif\"";
 let s = '';
@@ -45,18 +46,19 @@ mid.forEach(([r, t, sub], i) => { box(280, 40 + i * 70, 180, 50, r, t, sub); if 
 s += `<path d="M255 275 L268 275 M268 205 L268 485" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
 [205, 275, 345, 485].forEach((y) => line(268, y, 278, y, true));
 
-// right: refusals and the offline model
+// right: refusals, and the offline path a plan takes before it is stored: a model drafts it, code checks it, a person reviews it
 box(490, 110, 150, 120, 'gray', 'Polite refusal', 'names the gap');
 line(460, 135, 488, 135); line(460, 205, 488, 205);
 box(490, 250, 150, 50, 'coral', 'Model drafts plans', 'offline only');
 box(490, 320, 150, 50, 'teal', 'Code checks them', 'stored if they pass');
-line(565, 300, 565, 318);
-s += `<path d="M490 345 L475 345 L475 403 L464 403" fill="none" stroke="#444441" stroke-width="1.5" marker-end="url(#a)"/>`;
-box(490, 390, 150, 50, 'gray', 'Polite refusal', 'says what is missing');
-line(460, 428, 488, 428);
+box(490, 390, 150, 50, 'purple', 'Person reviews', 'approves before use');
+line(565, 300, 565, 318); line(565, 370, 565, 388);
+line(490, 415, 462, 415);
+box(490, 460, 150, 50, 'gray', 'Polite refusal', 'says what is missing');
+s += `<path d="M460 432 L475 432 L475 485 L488 485" fill="none" stroke="#444441" stroke-width="1.5" marker-end="url(#a)"/>`;
 
 // legend
-const key = [[126, 'teal', 'code decides'], [256, 'coral', 'model drafts plans, offline only'], [486, 'gray', 'start, end, refusal']];
+const key = [[40, 'teal', 'code decides'], [150, 'coral', 'model drafts plans, offline only'], [362, 'purple', 'a person decides'], [500, 'gray', 'start, end, refusal']];
 key.forEach(([x, r, t]) => {
   s += `<rect x="${x}" y="683" width="14" height="14" rx="3" fill="${RAMP[r].fill}" stroke="${RAMP[r].stroke}" stroke-width="1"/><text ${F} x="${x + 22}" y="691" dominant-baseline="central" font-size="12" fill="#444441">${t}</text>`;
 });
