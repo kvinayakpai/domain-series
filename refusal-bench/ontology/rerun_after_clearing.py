@@ -7,7 +7,7 @@ import plan_cache as C
 R = Path(__file__).resolve().parents[1] / "results" / "benchmark-v2-plan-cache"
 QS = json.load(open(Path(__file__).resolve().parents[1] / "questions-benchmark-v2.json")); ID = {q["question"]: q["id"] for q in QS}
 def plan_fn(question):
-    f = Path("/tmp/mp/plans2") / f"{ID[question]}.json"
+    f = Path(__import__("os").environ.get("PLANS_DIR", "/tmp/mp/plans2")) / f"{ID[question]}.json"
     if not f.exists(): return None
     t = f.read_text().strip()
     if t.startswith("```"): t = t.strip("`").split("\n", 1)[1].rsplit("```", 1)[0]
@@ -25,7 +25,7 @@ elif cmd == "run":
     for q in QS:
         r = C.answer(q["question"], cache=c)
         rows.append(dict(id=q["id"], question=q["question"], source=r["source"], decision=r["decision"], layer=r["layer"], fingerprint=C.fingerprint(r["reply"]), reply=r["reply"]))
-    json.dump(rows, open(R / f"after-clearing-run-{sys.argv[2]}.json", "w"), indent=1, ensure_ascii=False); print(sys.argv[2], len(rows), "from cache:", sum(x["source"] == "cache" for x in rows))
+    json.dump(rows, open(R / f"{__import__("os").environ.get("RUN_PREFIX","after-clearing-run")}-{sys.argv[2]}.json", "w"), indent=1, ensure_ascii=False); print(sys.argv[2], len(rows), "from cache:", sum(x["source"] == "cache" for x in rows))
 elif cmd == "compare":
     base = {x["id"]: x for x in json.load(open(R / "baseline-before-clearing.json"))}
     r1 = json.load(open(R / "after-clearing-run-1.json")); r2 = json.load(open(R / "after-clearing-run-2.json"))
