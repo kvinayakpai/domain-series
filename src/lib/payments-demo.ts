@@ -54,7 +54,7 @@ function renderOutcome(root: HTMLElement) {
     { label: 'Questions the AI assistant answers right', value: `${state.ground === 'domain' ? sc.domain : sc.naive} of ${sc.of}`,
       note: state.ground === 'domain' ? 'given the schema and the domain layer' : 'given the till’s schema only' },
     { label: 'Median days until they got the money back', value: days1(k.refunds.median_days_to_refund),
-      note: [k.refunds.unrefunded_at_month_end ? `${k.refunds.unrefunded_at_month_end} still waiting when June closed` : 'every one refunded by month end',
+      note: [k.refunds.unrefunded_at_month_end ? `${k.refunds.unrefunded_at_month_end} still waiting at the 29 June review` : 'every one refunded by month end',
         s.till === 'retry' ? '' : `till time ${Math.round(extra)} minutes longer on Saturday evening`].filter(Boolean).join('; ') },
   ]));
 }
@@ -129,7 +129,7 @@ const backOffice: Panel = (host, s) => {
   const r = s.kpis.refunds;
   host.append(tiles([
     { label: 'UPI credits in June with no approved payment at the till', value: num(r.extra_charges) },
-    { label: 'Still unmatched when June closed', value: num(r.unrefunded_at_month_end), note: r.unrefunded_at_month_end ? `${inr(r.unrefunded_inr)}, held in suspense` : 'none' },
+    { label: 'Still unmatched at the 29 June review', value: num(r.unrefunded_at_month_end), note: r.unrefunded_at_month_end ? `${inr(r.unrefunded_inr)}, held in suspense` : 'none' },
     { label: 'Refunded within two days of the payment', value: num(s.doubles.filter((x) => x.refunded_ts && daysBetween(x.paid_ts, x.refunded_ts) <= 2).length) },
   ]));
   host.append(says(s.recon === 'manual'

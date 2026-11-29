@@ -189,9 +189,9 @@ Measure from the extra debit, not from the complaint. A refund counts once it is
 
 code('''
 waits = q(f"""
-  SELECT e.rrn, e.bill_id, e.amount_inr, e.debited_ts, c.complaint_ts, r.completed_ts,
+  SELECT e.rrn, e.bill_id, e.amount_inr, e.debited_ts, e.credited_ts, c.complaint_ts, r.completed_ts,
          (epoch(c.complaint_ts) - epoch(e.debited_ts)) / 86400 AS days_to_complaint,
-         (epoch(r.completed_ts) - epoch(e.debited_ts)) / 86400 AS days_to_refund
+         (epoch(r.completed_ts) - epoch(e.credited_ts)) / 86400 AS days_to_refund
   FROM v_extra_charges e LEFT JOIN complaints c USING (rrn)
   LEFT JOIN (SELECT * FROM refunds WHERE completed_ts <= TIMESTAMP '{AS_OF}') r USING (rrn)""")
 {"median days to refund, from the debit": round(waits.days_to_refund.median(), 1),

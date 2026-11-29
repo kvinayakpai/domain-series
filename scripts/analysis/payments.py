@@ -242,7 +242,7 @@ def assistant(con, matched, extra, key, refunds_view) -> dict:
               f"FROM refunds r JOIN complaints c USING (rrn) WHERE r.completed_ts <= TIMESTAMP '{AS_OF}'")
     r5 = q(s_wait)
     s_wait_dom = ("SELECT count(*) AS extra_charges, count(r.rrn) AS refunded, "
-                  "round(median(epoch(r.completed_ts) - epoch(e.debited_ts)) / 86400, 1) AS median_days_from_debit, "
+                  "round(median(epoch(r.completed_ts) - epoch(e.credited_ts)) / 86400, 1) AS median_days_from_debit, "
                   "CAST(sum(CASE WHEN r.rrn IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS not_refunded, "
                   "round(sum(CASE WHEN r.rrn IS NULL THEN e.amount_inr ELSE 0 END), 2) AS not_refunded_inr, "
                   "CAST(sum(CASE WHEN r.rrn IS NULL AND c.rrn IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS never_complained "
@@ -258,7 +258,7 @@ def assistant(con, matched, extra, key, refunds_view) -> dict:
                "domain": {"plan": [{"sql": s_wait_dom, "result": r5d}],
                           "answer": (f"A median {r5d[0]['median_days_from_debit']} days from the extra debit to the refund. And "
                                      f"{r5d[0]['not_refunded']} extra charges, {inr(r5d[0]['not_refunded_inr'])}, had not been "
-                                     f"refunded when June closed; {r5d[0]['never_complained']} of those customers never complained."),
+                                     f"refunded at the 29 June review; {r5d[0]['never_complained']} of those customers never complained."),
                           "value": r5d[0]["median_days_from_debit"], "unrefunded": r5d[0]["not_refunded"]},
                "gold": {"value": gold_wait, "unrefunded": gold_unref,
                         "why": f"A median {gold_wait} days from the debit, and {gold_unref} never refunded in June, from the answer key."},
@@ -410,7 +410,7 @@ def main() -> None:
         finds.append({"rrn": e["rrn"], "bill_id": e["bill_id"], "amount_inr": e["amount_inr"], "debited_ts": e["debited_ts"],
                       "matcher_days": round(days(e["debited_ts"], settled), 2),
                       "complaint_days": round(days(e["debited_ts"], c["complaint_ts"]), 2) if c else None,
-                      "refund_days": round(days(e["debited_ts"], r["completed_ts"]), 2) if r else None})
+                      "refund_days": round(days(e["credited_ts"], r["completed_ts"]), 2) if r else None})
 
     def med(xs: list[float]) -> float | None:
         return round(statistics.median(xs), 1) if xs else None

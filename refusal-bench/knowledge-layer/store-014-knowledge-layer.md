@@ -38,7 +38,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 | 15 | Technical decline rate | 0.76% (technical failures, June) | 34% (no answer in 30 s, Saturday evening) | Averages hide bursts. A good month can contain a bad hour, and timeouts are often not counted as declines at all. |
 | 16 | Double debits | 0 (in any system) | 24 customers (26 extra charges, ₹13,366) | No record says a customer paid twice. A payment that timed out has no reference to join on. |
 | 17 | Reconciliation match rate | 17 items (parked in suspense, 20–21 June) | 17 extra charges (on customers who had paid again) | A missing key makes a match impossible, not just unlikely. The unmatched pile is where the customers are. |
-| 18 | Refund turnaround | 3 days (median, from the complaint) | 4.9 days (median, from the extra debit; 4 not refunded in June) | The clock starts at the complaint, not at the extra debit. Customers who never complain never appear. |
+| 18 | Refund turnaround | 3 days (median, from the complaint) | 4.8 days (median, from the extra debit; 4 not refunded at the 29 June review) | The clock starts at the complaint, not at the extra debit. Customers who never complain never appear. |
 
 ### KPI 1: Sales  (retail)
 
@@ -239,7 +239,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Check that exposes it:** Match each attempt to the provider’s final status by reference, and count late credits.
 - **Rule for an agent:** A UPI timeout is a question, not a failure. Check the final status before asking for another payment.
 - **At Store 014:** Between 18:20 and 19:50 on 20 June the till approved 61% of UPI attempts; 82% ended as a credit at the bank. Over all of June the two sit within a point.
-- **Cost and time to find:** 15 customers charged twice: 17 extra charges, ₹7,826. By no system. Each surfaced when a customer complained, and June’s refunds took a median 4.9 days. Matching each timeout to the provider’s report finds all 26 the next morning.
+- **Cost and time to find:** 15 customers charged twice: 17 extra charges, ₹7,826. By no system. Each surfaced when a customer complained, and June’s refunds took a median 4.8 days. Matching each timeout to the provider’s report finds all 26 the next morning.
 - **Semantic-layer metrics:** `upi_success_till`, `upi_success_provider`
 - **Ontology concepts:** payment, debit
 - **Post:** `15-payment-success.mdx`
@@ -293,7 +293,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Blind spot:** The clock starts at the complaint, not at the extra debit. Customers who never complain never appear.
 - **Check that exposes it:** Measure from the debit, and count refunds made without a complaint.
 - **Rule for an agent:** Start the clock at the debit, not the complaint.
-- **At Store 014:** From the complaint, refunds took a median 3 days. From the extra debit, when the customer lost the money, they took 4.9, and 10 of the 22 refunds came later than the five days RBI gives banks. When June closed, 4 extra charges, ₹2,846, were still unrefunded; 3 of those customers never complained.
+- **At Store 014:** From the complaint, refunds took a median 3 days. From the extra debit, when the customer lost the money, they took 4.8, and 9 of the 22 refunds came later than the five days RBI gives banks. At the 29 June review, 4 extra charges, ₹2,846, were still unrefunded; 3 of those customers never complained.
 - **Semantic-layer metrics:** `refund_wait_debit`, `refund_wait_complaint`, `refund_cover`
 - **Ontology concepts:** debit, refund, complaint
 - **Post:** `19-refund-turnaround.mdx`

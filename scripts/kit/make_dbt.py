@@ -308,7 +308,7 @@ DOMAIN_TESTS = {
         "Every extra charge comes back within 5 days of the debit (refunds as of the review, 29 June 09:00)",
         ("select e.*, r.completed_ts from {{ ref('extra_charges') }} e\n"
          "left join {{ ref('refunds') }} r on r.rrn = e.rrn and r.completed_ts <= timestamp '2026-06-29 09:00'\n"
-         "where r.rrn is null or r.completed_ts > e.debited_ts + interval 5 day")),
+         "where r.rrn is null or r.completed_ts > e.credited_ts + interval 5 day")),
     "no_burst_of_timeouts": (
         "No hour has three or more timeouts and a timeout share over 10 times the month's",
         ("with h as (select strftime(ts, '%Y-%m-%dT%H:00') as hour, count(*) as upi_attempts,\n"

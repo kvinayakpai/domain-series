@@ -306,8 +306,8 @@ export const DOMAINS: Domain[] = [
         check: 'Measure from the debit, and count refunds made without a complaint.',
         agent: 'Start the clock at the debit, not the complaint.',
         reported: { value: `${fromComplaint} days`, how: 'median, from the complaint' },
-        observed: { value: `${pai.find.refund_median_days_from_debit} days`, how: `median, from the extra debit; ${pai.find.not_refunded} not refunded in June` },
-        example: `From the complaint, refunds took a median ${fromComplaint} days. From the extra debit, when the customer lost the money, they took ${pai.find.refund_median_days_from_debit}, and ${pai.find.over_tat} of the ${pai.matcher.extra_charges - pai.find.not_refunded} refunds came later than the five days RBI gives banks. When June closed, ${pai.find.not_refunded} extra charges, ${inr(pai.find.not_refunded_inr)}, were still unrefunded; ${pai.find.never_complained} of those customers never complained.`,
+        observed: { value: `${pai.find.refund_median_days_from_debit} days`, how: `median, from the extra debit; ${pai.find.not_refunded} not refunded at the 29 June review` },
+        example: `From the complaint, refunds took a median ${fromComplaint} days. From the extra debit, when the customer lost the money, they took ${pai.find.refund_median_days_from_debit}, and ${pai.find.over_tat} of the ${pai.matcher.extra_charges - pai.find.not_refunded} refunds came later than the five days RBI gives banks. At the 29 June review, ${pai.find.not_refunded} extra charges, ${inr(pai.find.not_refunded_inr)}, were still unrefunded; ${pai.find.never_complained} of those customers never complained.`,
       },
       {
         id: 'technical-declines',
