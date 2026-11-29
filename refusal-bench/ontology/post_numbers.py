@@ -1,0 +1,153 @@
+"""Build src/data/plan-cache.json: every number post 220 ("Same question, same answer, every time") quotes, counted by this script from
+the files in refusal-bench/. No number is typed in.  python3 refusal-bench/ontology/post_numbers.py [--check]
+--check prints the numbers that differ from the file already there, and writes nothing."""
+import collections
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+B = HERE.parent
+ROOT = B.parent
+sys.path.insert(0, str(HERE))
+import plan_cache as C
+
+RES = B / "results" / "benchmark-v2-plan-cache"
+NOW = B / "results" / "answer-by-meaning"
+J = lambda p: json.load(open(p))
+by_id = lambda rows: {x["id"]: x for x in rows}
+NOTE = re.compile(r"Not recorded|stand-in", re.I)
+
+
+def layers():
+    cm = J(B / "concept-map" / "store-014-concept-map.json")
+    kl = J(B / "knowledge-layer" / "store-014-knowledge-layer.json")
+    sl = J(B / "semantic-layer" / "store-014-semantic-layer.json")
+    return dict(tables=len(J(B / "data-model" / "store-014-data-model.json")["tables"]), metrics=len(sl), metrics_with_settings=sum(1 for m in sl if m.get("settings")),
+                metrics_with_names=sum(1 for m in sl if m.get("terms")), concepts=len(cm["concepts"]), rules=len(cm["rules"]), kpis_with_blind_spots=len(kl["kpis"]),
+                questions_records_cannot_answer=sum(len(g["items"]) for g in kl["unanswerable"]["list"]))
+
+
+def run2():
+    """The run after the gap rule (results/.../previous-run, verification-of-44, summary.json)."""
+    r1, r2 = J(RES / "previous-run" / "run-1.json"), J(RES / "previous-run" / "run-2.json")
+    v = {**J(RES / "verification-of-44" / "verdict-a.json"), **J(RES / "verification-of-44" / "verdict-b.json")}
+    c = collections.Counter(x["verdict"] for x in v.values())
+    s = J(RES / "summary.json")
+    return dict(questions=len(r1), runs=2, identical=[x["reply"] for x in r1] == [x["reply"] for x in r2], answered=sum(x["decision"] == "answer" for x in r1),
+                refused=sum(x["decision"] != "answer" for x in r1), gap_questions_refused=len(C.gap_registry()), new_plans=len(v),
+                new_correct_refusals=c["correct-refusal"], new_correct_answers=c["correct"], new_wrongly_refused=c["wrongly-refused"],
+                gap_partial_before=s["gap_questions"]["N:answer"] + s["gap_questions"]["P:answer"], plans_from_earlier_runs=len(r1) - len(v))
+
+
+def verdicts(folder):
+    v = {}
+    for f in sorted((RES / folder).glob("verdict-*.json")):
+        v.update(J(f))
+    return v
+
+
+def half_clear():
+    cl = set(J(RES / "cleared-half.json")["cleared"])
+    cache = J(RES / "cache-before-clearing.json")["entries"]
+    before, after = by_id(J(RES / "baseline-before-clearing.json")), by_id(J(RES / "after-clearing-run-1.json"))
+    key = {x["id"]: C.key_of(x["question"]) for x in before.values()}
+    gaps = set(C.gap_registry())
+    no_model = sum(1 for k in cl if C.normalise(cache[k]["question"]) in gaps or "metric" in cache[k]["plan"])
+    cleared_ids = [i for i in before if key[i] in cl]
+    kept_ids = [i for i in before if key[i] not in cl]
+    v = verdicts("verification-after-clearing")
+    n, o = collections.Counter(x["new"] for x in v.values()), collections.Counter(x["old"] for x in v.values())
+    return dict(cleared=len(cl), kept=len(kept_ids), kept_same_reply=sum(before[i]["reply"] == after[i]["reply"] for i in kept_ids), served_without_model=no_model,
+                replanned=len(cl) - no_model, cleared_same_decision=sum(before[i]["decision"] == after[i]["decision"] for i in cleared_ids),
+                cleared_same_reply=sum(before[i]["reply"] == after[i]["reply"] for i in cleared_ids),
+                decision_flips=sum(before[i]["decision"] != after[i]["decision"] for i in cleared_ids), checked_after=len(v),
+                new_correct=n["correct"], new_partly=n["partly"], new_correct_refusal=n["correct-refusal"], new_wrongly_refused=n["wrongly-refused"], new_wrong=n["wrong"],
+                old_correct=o["correct"], old_partly=o["partly"], old_wrong=o["wrong"])
+
+
+def full_clear():
+    before, after = by_id(J(RES / "after-clearing-run-3.json")), by_id(J(RES / "after-full-clear-run-1.json"))
+    again = by_id(J(RES / "after-full-clear-run-2.json"))
+    v = verdicts("verification-after-full-clear")
+    n, o = collections.Counter(x["new"] for x in v.values()), collections.Counter(x["old"] for x in v.values())
+    return dict(cleared=len(before), runs_identical=[after[i]["reply"] for i in sorted(after)] == [again[i]["reply"] for i in sorted(again)],
+                same_reply=sum(before[i]["reply"] == after[i]["reply"] for i in before), decision_flips=sum(before[i]["decision"] != after[i]["decision"] for i in before),
+                checked=len(v), new_correct=n["correct"], new_partly=n["partly"], new_correct_refusal=n["correct-refusal"], new_wrongly_refused=n["wrongly-refused"],
+                new_wrong=n["wrong"], old_correct=o["correct"], old_partly=o["partly"], old_correct_refusal=o["correct-refusal"], old_wrongly_refused=o["wrongly-refused"], old_wrong=o["wrong"])
+
+
+def check_271():
+    d = RES / "verification-of-271"
+    allv = [x for f in ["out0", "out1", "out2", "out3", "out4", "outR"] for x in J(d / f"{f}.json")]
+    answers = [x for f in ["out0", "out1", "out2", "out3", "out4"] for x in J(d / f"{f}.json")]
+    c, a = collections.Counter(x["verdict"] for x in allv), collections.Counter(x["verdict"] for x in answers)
+    # which of the problems found now come from a metric of the semantic layer (a stored metric plan), counted from the stored plans
+    qs = {q["id"]: q["question"] for q in J(B / "questions-benchmark-v2.json")}
+    entries = C.load()["entries"]
+    def metric_plan(i):
+        p = entries.get(C.key_of(qs[i]), {}).get("plan", {})
+        return "metric" in p or ("plans" in p and all("metric" in x for x in p["plans"]))
+    bad = [x["id"] for x in allv if x["verdict"] in ("wrong", "wrongly-refused")]
+    part = [x["id"] for x in allv if x["verdict"] == "partly"]
+    extra = dict(fixed_wrong_or_refused=sum(metric_plan(i) for i in bad), still_wrong_or_refused=sum(not metric_plan(i) for i in bad),
+                 fixed_partly=sum(metric_plan(i) for i in part), still_partly=sum(not metric_plan(i) for i in part))
+    return dict(**extra, checked=len(allv), correct=c["correct"], correct_refusal=c["correct-refusal"], partly=c["partly"], wrongly_refused=c["wrongly-refused"], wrong=c["wrong"],
+                share_right_pct=round(100 * (c["correct"] + c["correct-refusal"]) / len(allv)), replies_not_refusals=len(answers), replies_fully_right=a["correct"],
+                replies_fully_right_pct=round(100 * a["correct"] / len(answers)))
+
+
+def now():
+    """The answer path as it is now (results/answer-by-meaning)."""
+    r1, r2 = J(NOW / "run-1.json"), J(NOW / "run-2.json")
+    sh, n1, n2 = J(NOW / "shuffled-rows.json"), J(NOW / "new-records-run-1.json"), J(NOW / "new-records-run-2.json")
+    bench = [x for x in r1 if x["set"] == "benchmark-v2"]
+    src = collections.Counter(x["source"] for x in bench)
+    nb = [x for x in n1 if x["set"] == "benchmark-v2"]
+    base = {(x["set"], x["id"]): x for x in r1}
+    return dict(questions_run=len(r1), benchmark=len(bench), identical_two_seeds=[x["reply"] for x in r1] == [x["reply"] for x in r2],
+                identical_shuffled_rows=[x["reply"] for x in r1] == [x["reply"] for x in sh], answered=sum(x["decision"] == "answer" for x in bench),
+                refused=sum(x["decision"] != "answer" for x in bench), by_meaning=src["meaning"], by_resolver=src["resolver"], by_stored_plan=src["cache"],
+                by_gap_list=src["gap-list"], by_scope_check=src["scope-check"], answers_with_a_note=sum(1 for x in bench if x["decision"] == "answer" and NOTE.search(x["reply"])),
+                new_records_rows_removed=J(NOW / "new-records.json")["rows_removed"], new_records_identical=[x["reply"] for x in n1] == [x["reply"] for x in n2],
+                new_records_blocked=sum(x["source"] == "cache-mismatch" for x in nb), new_records_stored_plans_run=sum(x["source"] == "cache, new records" for x in nb),
+                new_records_changed=sum(base[("benchmark-v2", x["id"])]["reply"] != x["reply"] for x in nb),
+                order_dependent_before_fix=len(J(NOW / "order-test-before-fix.json")["changed_when_rows_shuffled"]),
+                **bill_counts())
+
+
+def bill_counts():
+    """June bills where every bill is recorded (payments) and on the till lines (only bills with one of the eleven followed items)."""
+    import semantic as S
+    con = S.db()
+    return dict(bills_on_payments=con.execute("select count(distinct bill_id) from pos_payments where substr(ts,1,7)='2026-06'").fetchone()[0],
+                bills_on_till_lines=con.execute("select count(distinct bill_id) from pos_lines where substr(bill_ts,1,7)='2026-06'").fetchone()[0])
+
+
+def fresh():
+    f = J(NOW / "fresh-test.json")
+    return f["summary"]
+
+
+def build():
+    out = dict(_about="Numbers quoted by the post 'Same question, same answer, every time'. Built by refusal-bench/ontology/post_numbers.py from the files in "
+                      "refusal-bench/ (none typed in).", layers=layers(), benchmark_questions=len(J(B / "questions-benchmark-v2.json")),
+               plan_cache=dict(stored_plans=len(C.load()["entries"]), tests=sum(1 for l in open(HERE / "plan_cache_tests.py") if l.lstrip().startswith("check("))),
+               run_313=run2(), clear_test=half_clear(), full_clear=full_clear(), verification_271=check_271(), now=now(), fresh=fresh())
+    return out
+
+
+if __name__ == "__main__":
+    new = build()
+    path = ROOT / "src" / "data" / "plan-cache.json"
+    if "--check" in sys.argv:
+        old = J(path)
+        for sec, vals in new.items():
+            if isinstance(vals, dict):
+                for k, v in vals.items():
+                    if k in (old.get(sec) or {}) and old[sec][k] != v:
+                        print(f"{sec}.{k}: file {old[sec][k]} -> counted {v}")
+        sys.exit(0)
+    path.write_text(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
+    print("wrote", path)

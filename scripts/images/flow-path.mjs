@@ -1,5 +1,5 @@
-// The path of one question for post 220 (same-question-same-answer): the four layers on the left, the five code checks down the middle,
-// the two refusal exits and the offline model step on the right. Draws an SVG and saves it as public/images/same-question-same-answer/path.png.
+// The path of one question for post 220 (same-question-same-answer): the four layers on the left, the steps down the middle (the first
+// that applies answers), the two refusal exits and the offline model step on the right. Draws an SVG and saves it as public/images/same-question-same-answer/path.png.
 // Run: node scripts/images/flow-path.mjs
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,28 +33,30 @@ s += `<rect x="30" y="110" width="225" height="330" rx="8" fill="none" stroke="#
 s += `<text ${F} x="42" y="130" font-size="12" fill="#5F5E5A">Information layers, read only</text>`;
 [['Data model', 'what is recorded'], ['Semantic layer', 'KPIs and metrics'], ['Ontology', 'concepts, links, rules'], ['Knowledge layer', 'blind spots, gaps']].forEach(([t, sub], i) => box(42, 144 + i * 70, 201, 56, 'gray', t, sub));
 
-// middle: the question, five checks, run, write, answer
+// middle: the question, the checks, the three ways to answer (the first that applies), run, write, answer
 const mid = [
-  ['gray', 'Business question', undefined], ['teal', 'Scope check', 'a store we hold?'], ['teal', 'Gap list', 'known blind spots'], ['teal', 'Approved metric', 'fixed definition'],
-  ['teal', 'Frozen plan', 'accepted, replayed'], ['teal', 'Resolver', 'rules from ontology'], ['teal', 'Run', 'fixed SQL, cross-check'], ['teal', 'Write answer', 'template, caveats'], ['gray', 'Answer', 'with the layers it used'],
+  ['gray', 'Business question', undefined], ['teal', 'Scope check', 'a store we hold?'], ['teal', 'Gap list', 'known blind spots'],
+  ['teal', 'Read the meaning', 'metric, product, dates'], ['teal', 'Resolver', 'else: ontology rules'], ['teal', 'Stored plan', 'else: this exact wording'],
+  ['teal', 'Run', 'fixed SQL, fixed row order'], ['teal', 'Write answer', 'from the meaning'], ['gray', 'Answer', 'with the layers it used'],
 ];
 mid.forEach(([r, t, sub], i) => { box(280, 40 + i * 70, 180, 50, r, t, sub); if (i < mid.length - 1) line(370, 90 + i * 70, 370, 108 + i * 70); });
 
 // layers are read at these steps (dashed)
-s += `<path d="M255 275 L268 275 M268 135 L268 485" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
-[135, 205, 275, 415, 485].forEach((y) => line(268, y, 278, y, true));
+s += `<path d="M255 275 L268 275 M268 205 L268 485" fill="none" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>`;
+[205, 275, 345, 485].forEach((y) => line(268, y, 278, y, true));
 
 // right: refusals and the offline model
 box(490, 110, 150, 120, 'gray', 'Polite refusal', 'names the gap');
 line(460, 135, 488, 135); line(460, 205, 488, 205);
-box(490, 390, 150, 50, 'gray', 'Polite refusal', 'no rule fits');
-line(460, 415, 488, 415);
-box(490, 250, 150, 50, 'coral', 'Model proposes', 'offline, plan only');
-box(490, 320, 150, 50, 'teal', 'Check and accept', 'code, then a person');
-line(565, 300, 565, 318); line(490, 345, 462, 345);
+box(490, 250, 150, 50, 'coral', 'Model drafts plans', 'offline only');
+box(490, 320, 150, 50, 'teal', 'Code checks them', 'stored if they pass');
+line(565, 300, 565, 318);
+s += `<path d="M490 345 L475 345 L475 403 L464 403" fill="none" stroke="#444441" stroke-width="1.5" marker-end="url(#a)"/>`;
+box(490, 390, 150, 50, 'gray', 'Polite refusal', 'says what is missing');
+line(460, 428, 488, 428);
 
 // legend
-const key = [[136, 'teal', 'code decides'], [266, 'coral', 'model proposes, offline only'], [476, 'gray', 'start, end, refusal']];
+const key = [[126, 'teal', 'code decides'], [256, 'coral', 'model drafts plans, offline only'], [486, 'gray', 'start, end, refusal']];
 key.forEach(([x, r, t]) => {
   s += `<rect x="${x}" y="683" width="14" height="14" rx="3" fill="${RAMP[r].fill}" stroke="${RAMP[r].stroke}" stroke-width="1"/><text ${F} x="${x + 22}" y="691" dominant-baseline="central" font-size="12" fill="#444441">${t}</text>`;
 });

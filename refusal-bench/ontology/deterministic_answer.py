@@ -52,6 +52,7 @@ def answer(question, cache=None):
     if "metric" in mr:
         r = C.run_metric(question, mr["metric"], mr["settings"])
         if r["decision"] == "answer":
+            r["setting_lines"] = r["setting_lines"] + mr.get("notes", [])
             return dict(reply=C.render_metric(r), source="meaning", key=k, decision="answer", meaning=mr)
         return dict(reply=refusal_text(r["message"]), source="meaning", key=k, decision="no_record", meaning=mr)
     rr = R.answer(question)

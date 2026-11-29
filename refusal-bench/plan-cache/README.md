@@ -1,15 +1,15 @@
-# Plan cache: same question, same plan, same answer
+# Plan cache: stored plans for exact wordings
 
-`accepted-plans.json` holds one frozen plan per normalised question. `ontology/plan_cache.py` serves it.
+`accepted-plans.json` holds one stored plan per normalised question. `ontology/plan_cache.py` serves it. The answer path with no model at all is `ontology/deterministic_answer.py`: scope check, gap list, reading the meaning (`meaning.py`), the resolver, then a stored plan for this exact wording, else a refusal.
 
-**Flow.** Normalise the question (case, quotes, punctuation, spaces; digits, %, . and / kept) and hash it. Hit with matching data fingerprint: run the stored plan in code, no model call, and confirm the reply fingerprint is the accepted one. Miss: the model plans once, code checks and runs the plan, and if it is accepted it is stored and served from then on.
+**Flow.** Normalise the question (case, quotes, punctuation, spaces; digits, %, . and / kept) and hash it. A stored plan is run by code, with no model call. A plan is used only if the logic it was accepted under is unchanged (logic fingerprint: the metrics' definitions, the knowledge layer's list of questions the records cannot answer, the ontology without its covered dates, the date rules). On the same records its reply must be the accepted one, or it is blocked. On new records (data fingerprint changed) the same steps run on the new records: the steps were accepted, not the numbers.
 
-**Plan forms.** A checked JSON plan (as before), `{"plans": [...]}` for several parts, `{"cannot": "..."}` for a model's refusal (written as a polite refusal by code), `{"gap": n}` (refuse outright using the knowledge layer's entry n), or `{"metric": "<id>"}`: the id is looked up in the semantic layer and its fixed SQL is run. The model never supplies SQL for a metric.
+**Plan forms.** A checked JSON plan, `{"plans": [...]}` for several parts, `{"cannot": "..."}` for a model's refusal (written as a polite refusal by code), `{"gap": n}` (refuse outright using the knowledge layer's entry n), or `{"metric": "<id>", "settings": {...}}`: the id is looked up in the semantic layer and its SQL is run with the settings bound as values (a product, dates, a threshold), never pasted in.
 
-**Fail closed.** If a stored plan no longer gives its accepted reply, the question is blocked until a person re-accepts it. If the data or the semantic layer changed (data fingerprint), the stored plan is not trusted.
+**Who wrote the plans.** Each entry's `source` says so. The plans came from model panels and Claude agents; 33 are metric plans written by Claude after a checking agent's recomputation. Code checked every plan. No person has reviewed them.
 
-**Status.** `checked` = code accepted it. `verified` = a separate verifier agrees the answer is right (not yet set; 0 of 269). Holds 313 plans: 269 from the panel's winners and 44 new; 63 are `{"gap": n}` refusals; two are metric plans from approved pins (`metric-pins.json`). On a miss, code checks the gap list and the pins before asking a model.
+**Status.** `checked` = code accepted it. Holds 313 plans; 63 are `{"gap": n}` refusals.
 
-**Not covered yet.** A paraphrase that normalises to a different key is planned again and may get a different plan. The 22 questions added in benchmark v2 and the questions the panel refused have no stored plan.
+**Not covered.** A stored plan answers only its exact wording (after normalising). Another wording is answered only if the meaning reader or the resolver can read it; otherwise it is refused. See `results/answer-by-meaning/` for the fresh test.
 
-Commands: `python3 ontology/plan_cache.py seed | check`; tests: `python3 ontology/plan_cache_tests.py`.
+Commands: `python3 ontology/plan_cache.py check | refresh | newrecords`; tests: `python3 ontology/plan_cache_tests.py`.

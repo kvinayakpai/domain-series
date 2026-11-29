@@ -48,10 +48,12 @@ def _num(s):
     return float(NUMBER_WORDS[s]) if s in NUMBER_WORDS else float(s)
 
 
+last = {mo: 31 if i in (0, 2, 4, 6, 7, 9, 11) else (30 if i != 1 else 28) for i, mo in enumerate(MONTHS)}
+
+
 def read_window(q):
     """(from, to, words used) for the dates a question names, or None. Year 2026 unless another is named (the knowledge layer refuses those)."""
     d = lambda day, mon: "2026-%02d-%02d" % (MONTHS.index(mon) + 1, int(day))
-    last = {m: 31 if i in (0, 2, 4, 6, 7, 9, 11) else (30 if i != 1 else 28) for i, m in enumerate(MONTHS)}
     pats = [
         (rf"\b(?:from|between) (\d{{1,2}}) ({MON}) (?:to|and) (\d{{1,2}}) ({MON})(?: 2026)?\b", lambda g: (d(g[0], g[1]), d(g[2], g[3]))),
         (rf"\b(?:from|between) ({MON}) (\d{{1,2}}) (?:to|and) ({MON}) (\d{{1,2}})(?: 2026)?\b", lambda g: (d(g[1], g[0]), d(g[3], g[2]))),
@@ -71,8 +73,8 @@ def read(question):
     """dict(metric, settings) when the whole question is one metric and its settings; else dict(why=...)."""
     O = R.onto()
     hard, proxy = R.registry_layer(question)
-    if hard or proxy:
-        return dict(why="the knowledge layer flags it: " + "; ".join(hard + proxy))
+    if hard:      # something the records do not hold: not read here. A stand-in is a note, not a veto (the metric's own caveat names it).
+        return dict(why="the knowledge layer flags it: " + "; ".join(hard))
     q = re.sub(r"\s+", " ", question.strip())
     q = re.sub(r"\bstore 014('s)?\b", " ", q, flags=re.I)
     ql = q.lower().replace("’", "'")
@@ -100,7 +102,7 @@ def read(question):
     for _, term in hits:
         for w in R.tokenize(term):
             used |= {i for i, x in enumerate(stoks) if x == R.stem(w)}
-    settings = {}
+    settings, notes = {}, []
     # 2. products: a full product name, or a word several products share (atta, milk) meaning all of them
     skus, fam = set(), {}
     for sku, cuesets, label in O.products:
@@ -133,9 +135,15 @@ def read(question):
         if "window" in decl:
             settings["window"] = [lo, hi]
         else:
+            # a metric that cannot be cut to dates answers for all the dates its records cover. That answers the question only when the
+            # dates asked hold all of those dates and reach into no month those records do not touch (else part of the period is missing)
             cov = S.coverage(m)
-            if not cov or not (lo <= cov[0] and hi >= cov[1]):
-                return dict(why=f"the metric '{m['name']}' cannot be cut to {lo} to {hi}")
+            if not cov:
+                return dict(why=f"the metric '{m['name']}' reads records with no dates, so it cannot be cut to {lo} to {hi}")
+            month_lo, month_hi = cov[0][:8] + "01", cov[1][:8] + "%02d" % last[MONTHS[int(cov[1][5:7]) - 1]]
+            if not (lo <= cov[0] and hi >= cov[1] and lo >= month_lo and hi <= month_hi):
+                return dict(why=f"the metric '{m['name']}' covers {cov[0]} to {cov[1]} and cannot be cut to {lo} to {hi}")
+            notes.append(f"dates asked {lo} to {hi}; the records for this metric cover {cov[0]} to {cov[1]}")
     # 4. values the metric needs (a threshold, a rate)
     for name, kind in sorted(decl.items()):
         if kind != "number":
@@ -154,4 +162,4 @@ def read(question):
     left = [toks[i] for i, x in enumerate(stoks) if i not in used and x not in glue and x != "2026"]
     if left:
         return dict(why="not defined for this metric: " + ", ".join(sorted(set(left))))
-    return dict(metric=mid, settings=settings)
+    return dict(metric=mid, settings=settings, notes=notes)
