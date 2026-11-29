@@ -152,6 +152,7 @@ def run_learned(question, e):
         g = gap_entry(lim["gap_n"]) if "gap_n" in lim else lim    # a gap on the list, or the entry's own text for what the records do not hold
         if g is None: ok = False; text += f"\nGap {lim['gap_n']} is not in the knowledge layer."
         else: text += "\nWhat the records do not hold: " + g["why_not"] + " To answer that, Store 014 would need: " + g["would_answer_it"] + "."
+    if e.get("note"): text += "\nNote: " + e["note"]
     return dict(decision="answer" if ok else "no_record", layers=sorted({p["layers"][0] for p in parts}), learned=e["id"], message=text), text
 
 

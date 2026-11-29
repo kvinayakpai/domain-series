@@ -1161,7 +1161,7 @@
   "src": "derived",
   "definition": "Share of pick lines where cases confirmed equal cases ordered.",
   "formula": "count(cases_confirmed = cases_ordered) / count(pick lines)",
-  "sql": "select round(100.0*avg(cases_confirmed=cases_ordered),1), count(*) from pick_confirmations",
+  "sql": "select round(100.0*avg(cases_confirmed=cases_ordered),1) pct, count(*) lines from pick_confirmations",
   "sources": [
    "pick_confirmations"
   ],
@@ -1175,8 +1175,8 @@
   ],
   "value": {
    "columns": [
-    "round(100.0*avg(cases_confirmed=cases_ordered),1)",
-    "count(*)"
+    "pct",
+    "lines"
    ],
    "rows": [
     [
@@ -1306,7 +1306,7 @@
   "src": "derived",
   "definition": "Share of goods-receipt lines booked as the right item and the units on the notice.",
   "formula": "count(asn_sku = sku_booked and asn_units = units_booked) / count(lines)",
-  "sql": "select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1), count(*) from goods_receipts",
+  "sql": "select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) pct, count(*) lines from goods_receipts",
   "sources": [
    "goods_receipts"
   ],
@@ -1320,8 +1320,8 @@
   ],
   "value": {
    "columns": [
-    "round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1)",
-    "count(*)"
+    "pct",
+    "lines"
    ],
    "rows": [
     [
@@ -2204,7 +2204,7 @@
    "psp_upi_report",
    "pos_payments"
   ],
-  "caveats": "Bills are not customers: shopper identity is not recorded. Extra debits with no refund cannot be tied to a bill.",
+  "caveats": "Bills are not customers: shopper identity is not recorded. This metric links a debit to a bill through the refunds table only, so debits with no refund are not counted here; extra_debits_and_refunds matches those to bills by start time and amount.",
   "unit": "bills",
   "agg": "table",
   "settings": {},
@@ -5323,7 +5323,7 @@
    "products",
    "dc_stock_adjustments"
   ],
-  "caveats": "A matching pair of corrections says the counts differed from the book, not why; the pallet was not weighed ('not weighed' in the weight check). The number of days is a rule chosen here, for a person to review.",
+  "caveats": "A matching pair of corrections says the counts differed from the book, not why; the pallet was not weighed ('not weighed' in the weight check). The 7 days is a rule approved in the 30 Nov 2026 review.",
   "unit": "cases",
   "agg": "table",
   "settings": {
@@ -5933,7 +5933,7 @@
    "pos_payments",
    "pos_lines"
   ],
-  "caveats": "An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs).",
+  "caveats": "An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked (for 5 kg atta in June, stretches between 10 and 13 June and between 23 and 27 June). For milk, which sells mostly in the morning, a flat rate is less reliable for evening sell-outs.",
   "unit": "units",
   "agg": "table",
   "settings": {
@@ -5943,5 +5943,1035 @@
   },
   "terms": [],
   "value": "set by the question: times"
+ },
+ {
+  "id": "declined_upi_retries",
+  "name": "Declined UPI payments that were tried again",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Bills with a declined UPI attempt, and how many of them had a later attempt on the same bill, by UPI or another way.",
+  "formula": "bills with a declined UPI attempt; those with a later attempt",
+  "sql": "select count(distinct d.bill_id) bills_declined, count(distinct case when n.bill_id is not null then d.bill_id end) tried_again,\ncount(distinct case when n.tender='UPI' then d.bill_id end) tried_upi_again\nfrom pos_payments d left join pos_payments n on n.bill_id=d.bill_id and n.attempt>d.attempt where d.tender='UPI' and d.till_status='declined'",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "Counts bills, not shoppers. A later attempt is any later attempt on the same bill.",
+  "unit": "bills",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "bills_declined",
+    "tried_again",
+    "tried_upi_again"
+   ],
+   "rows": [
+    [
+     577,
+     577,
+     301
+    ]
+   ]
+  }
+ },
+ {
+  "id": "bills_with_three_attempts",
+  "name": "Bills with three or more payment attempts, attempt by attempt",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Every attempt, in order, on each bill that had three or more.",
+  "formula": "attempts of bills where count(attempts) >= 3",
+  "sql": "select bill_id, attempt, tender, till_status from pos_payments where bill_id in (select bill_id from pos_payments group by bill_id having count(*)>=3) order by bill_id, attempt",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "",
+  "unit": "attempts",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "bill_id",
+    "attempt",
+    "tender",
+    "till_status"
+   ],
+   "rows": [
+    [
+     "B260602-090020",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260602-090020",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260602-090020",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260603-120096",
+     "1",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260603-120096",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260603-120096",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260605-110039",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260605-110039",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260605-110039",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260607-010075",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260607-010075",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260607-010075",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260607-130002",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260607-130002",
+     "2",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260607-130002",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260609-030032",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-030032",
+     "2",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260609-030032",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260609-080039",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-080039",
+     "2",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260609-080039",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260609-090000",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-090000",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-090000",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260609-110054",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-110054",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260609-110054",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260612-100067",
+     "1",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260612-100067",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260612-100067",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260612-120040",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260612-120040",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260612-120040",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260615-000056",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260615-000056",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260615-000056",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260615-000073",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260615-000073",
+     "2",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260615-000073",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260618-060025",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260618-060025",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260618-060025",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260619-080036",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260619-080036",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260619-080036",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260619-110143",
+     "1",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260619-110143",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260619-110143",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260620-010048",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-010048",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-010048",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260620-030007",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-030007",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-030007",
+     "3",
+     "card",
+     "approved"
+    ],
+    [
+     "B260620-110016",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-110016",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-110016",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260620-110032",
+     "1",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-110032",
+     "2",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-110032",
+     "3",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-110032",
+     "4",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260620-110055",
+     "1",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-110055",
+     "2",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-110055",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260620-120034",
+     "1",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-120034",
+     "2",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-120034",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260620-120041",
+     "1",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-120041",
+     "2",
+     "UPI",
+     "failed"
+    ],
+    [
+     "B260620-120041",
+     "3",
+     "cash",
+     "approved"
+    ],
+    [
+     "B260620-120072",
+     "1",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260620-120072",
+     "2",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260620-120072",
+     "3",
+     "UPI",
+     "approved"
+    ],
+    [
+     "B260625-060004",
+     "1",
+     "UPI",
+     "failed: no response"
+    ],
+    [
+     "B260625-060004",
+     "2",
+     "UPI",
+     "declined"
+    ],
+    [
+     "B260625-060004",
+     "3",
+     "cash",
+     "approved"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "stock_value_at_cost",
+  "name": "Book stock value at cost, by product and in total",
+  "area": "Stock",
+  "layer": "knowledge",
+  "src": "derived",
+  "definition": "Closing book stock times the one cost per product, on the last day of the dates asked.",
+  "formula": "sum(book_on_hand_close x cost_inr)",
+  "sql": "with d as (select max(date) d from inventory_book where {window:date}),\nv as (select i.sku, i.book_on_hand_close units, round(i.book_on_hand_close*p.cost_inr,2) value_at_cost from inventory_book i join products p on p.sku=i.sku where i.date=(select d from d))\nselect sku, units, value_at_cost from v union all select 'total', sum(units), round(sum(value_at_cost),2) from v",
+  "sources": [
+   "inventory_book",
+   "products"
+  ],
+  "caveats": "Book stock is a belief, not the shelf: check it against a count. One cost per product. Only the eleven followed items.",
+  "unit": "rupees",
+  "agg": "table",
+  "settings": {
+   "window": "date"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "sku",
+    "units",
+    "value_at_cost"
+   ],
+   "rows": [
+    [
+     "ATTA-WW-5KG",
+     63.0,
+     14364.0
+    ],
+    [
+     "ATTA-WW-1KG",
+     168.0,
+     8316.0
+    ],
+    [
+     "ATTA-WW-10KG",
+     27.0,
+     11637.0
+    ],
+    [
+     "RICE-SM-5KG",
+     49.0,
+     14749.0
+    ],
+    [
+     "DAL-TOOR-1KG",
+     13.0,
+     1898.0
+    ],
+    [
+     "OIL-SUN-1L",
+     20.0,
+     2680.0
+    ],
+    [
+     "SUGAR-1KG",
+     24.0,
+     1008.0
+    ],
+    [
+     "MILK-TONED-500ML",
+     95.0,
+     2346.5
+    ],
+    [
+     "MILK-FC-500ML",
+     30.0,
+     969.0
+    ],
+    [
+     "CURD-500G",
+     94.0,
+     2773.0
+    ],
+    [
+     "BREAD-WHITE-400G",
+     34.0,
+     1326.0
+    ],
+    [
+     "total",
+     617.0,
+     62066.5
+    ]
+   ]
+  }
+ },
+ {
+  "id": "atta_corrections_at_cost",
+  "name": "Stock corrections at cost, net and gross, warehouse and store",
+  "area": "Stock",
+  "layer": "knowledge",
+  "src": "derived",
+  "definition": "For the chosen products: warehouse corrections at their recorded value, and store count adjustments times the one cost per product, net and gross.",
+  "formula": "net = sum(value); gross = sum(abs(value))",
+  "sql": "select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where {product:sku}\nunion all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where {product:c.sku}",
+  "sources": [
+   "dc_stock_adjustments",
+   "stock_counts",
+   "products"
+  ],
+  "caveats": "The store side uses one cost per product. A correction says the count differed from the book, not why.",
+  "unit": "rupees",
+  "agg": "table",
+  "settings": {
+   "product": "sku"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "side",
+    "net_inr",
+    "gross_inr"
+   ],
+   "rows": [
+    [
+     "warehouse",
+     6672.0,
+     22512.0
+    ],
+    [
+     "store",
+     -10720.3,
+     31294.1
+    ]
+   ]
+  }
+ },
+ {
+  "id": "delivery_on_time_in_full",
+  "name": "Deliveries on a date: on time and in full",
+  "area": "Supply",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.",
+  "formula": "arrived within slot; count(lines where cases_confirmed <> cases_ordered)",
+  "sql": "select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full\nfrom shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2",
+  "sources": [
+   "shipments",
+   "pick_confirmations"
+  ],
+  "caveats": "In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.",
+  "unit": "shipments",
+  "agg": "table",
+  "settings": {
+   "window": "s.dispatched_ts"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "shipment_id",
+    "arrived_ts",
+    "slot_start",
+    "slot_end",
+    "on_time",
+    "lines",
+    "lines_not_in_full"
+   ],
+   "rows": [
+    [
+     "SHP-260601",
+     "2026-06-01T06:20",
+     "2026-06-01T06:00",
+     "2026-06-01T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260602",
+     "2026-06-02T06:00",
+     "2026-06-02T06:00",
+     "2026-06-02T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260603",
+     "2026-06-03T06:16",
+     "2026-06-03T06:00",
+     "2026-06-03T06:30",
+     1,
+     5,
+     0
+    ],
+    [
+     "SHP-260604",
+     "2026-06-04T06:00",
+     "2026-06-04T06:00",
+     "2026-06-04T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260605",
+     "2026-06-05T06:21",
+     "2026-06-05T06:00",
+     "2026-06-05T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260606",
+     "2026-06-06T06:12",
+     "2026-06-06T06:00",
+     "2026-06-06T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260607",
+     "2026-06-07T06:10",
+     "2026-06-07T06:00",
+     "2026-06-07T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260608",
+     "2026-06-08T06:06",
+     "2026-06-08T06:00",
+     "2026-06-08T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260609",
+     "2026-06-09T06:17",
+     "2026-06-09T06:00",
+     "2026-06-09T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260611",
+     "2026-06-11T08:21",
+     "2026-06-11T06:00",
+     "2026-06-11T06:30",
+     0,
+     5,
+     1
+    ],
+    [
+     "SHP-260613",
+     "2026-06-13T06:16",
+     "2026-06-13T06:00",
+     "2026-06-13T06:30",
+     1,
+     4,
+     1
+    ],
+    [
+     "SHP-260614",
+     "2026-06-14T06:16",
+     "2026-06-14T06:00",
+     "2026-06-14T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260615",
+     "2026-06-15T08:08",
+     "2026-06-15T06:00",
+     "2026-06-15T06:30",
+     0,
+     1,
+     0
+    ],
+    [
+     "SHP-260616",
+     "2026-06-16T06:09",
+     "2026-06-16T06:00",
+     "2026-06-16T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260617",
+     "2026-06-17T06:03",
+     "2026-06-17T06:00",
+     "2026-06-17T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260618",
+     "2026-06-18T06:02",
+     "2026-06-18T06:00",
+     "2026-06-18T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260619",
+     "2026-06-19T06:03",
+     "2026-06-19T06:00",
+     "2026-06-19T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260620",
+     "2026-06-20T06:22",
+     "2026-06-20T06:00",
+     "2026-06-20T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260622",
+     "2026-06-22T06:12",
+     "2026-06-22T06:00",
+     "2026-06-22T06:30",
+     1,
+     4,
+     0
+    ],
+    [
+     "SHP-260623",
+     "2026-06-23T06:18",
+     "2026-06-23T06:00",
+     "2026-06-23T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260624",
+     "2026-06-24T06:07",
+     "2026-06-24T06:00",
+     "2026-06-24T06:30",
+     1,
+     1,
+     0
+    ],
+    [
+     "SHP-260625",
+     "2026-06-25T06:13",
+     "2026-06-25T06:00",
+     "2026-06-25T06:30",
+     1,
+     2,
+     0
+    ],
+    [
+     "SHP-260626",
+     "2026-06-26T06:20",
+     "2026-06-26T06:00",
+     "2026-06-26T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260627",
+     "2026-06-27T06:05",
+     "2026-06-27T06:00",
+     "2026-06-27T06:30",
+     1,
+     3,
+     0
+    ],
+    [
+     "SHP-260628",
+     "2026-06-28T06:07",
+     "2026-06-28T06:00",
+     "2026-06-28T06:30",
+     1,
+     2,
+     0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "arrivals_in_slot",
+  "name": "Deliveries that arrived in their slot",
+  "area": "Supply",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "Shipments that arrived within the slot, out of all shipments.",
+  "formula": "count(arrived within slot) / count(shipments)",
+  "sql": "select sum(arrived_ts>=slot_start and arrived_ts<=slot_end) in_slot, count(*) shipments, round(100.0*avg(arrived_ts>=slot_start and arrived_ts<=slot_end),1) pct from shipments",
+  "sources": [
+   "shipments"
+  ],
+  "caveats": "Arrival only: says nothing about what arrived.",
+  "unit": "shipments",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "in_slot",
+    "shipments",
+    "pct"
+   ],
+   "rows": [
+    [
+     23,
+     25,
+     92.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "unrefunded_at_review",
+  "name": "Extra debits not yet refunded at the 29 June review",
+  "area": "Payments",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "Provider successes with no approved till payment that had no completed refund by 29 June 2026, 09:00 (the review time the posts use).",
+  "formula": "count(extra debits with no refund completed by 2026-06-29 09:00)",
+  "sql": "select count(*) not_refunded, round(sum(s.amount_inr),2) rupees from psp_upi_report s where s.status='success' and not exists (select 1 from pos_payments p where p.rrn=s.rrn and p.till_status='approved')\nand not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts<'2026-06-29T09:00')",
+  "sources": [
+   "psp_upi_report",
+   "pos_payments",
+   "upi_refunds"
+  ],
+  "caveats": "At the 29 June review. The full records also hold a refund completed later on 29 June.",
+  "unit": "payments",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "not_refunded",
+    "rupees"
+   ],
+   "rows": [
+    [
+     4,
+     2846.06
+    ]
+   ]
+  }
+ },
+ {
+  "id": "fresh_delivered_by_product",
+  "name": "Fresh units delivered, by product",
+  "area": "Supply",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Units and crates of the chosen products on direct fresh deliveries, and the units per delivery day.",
+  "formula": "sum(units), sum(crates), units / delivery days",
+  "sql": "select sku, sum(units) units, sum(crates) crates, count(distinct substr(delivery_ts,1,10)) delivery_days, round(1.0*sum(units)/count(distinct substr(delivery_ts,1,10)),1) units_per_day from fresh_deliveries where {product:sku} and {window:delivery_ts} group by sku order by sku",
+  "sources": [
+   "fresh_deliveries"
+  ],
+  "caveats": "What was delivered, not what the standing order said.",
+  "unit": "units",
+  "agg": "table",
+  "settings": {
+   "product": "sku",
+   "window": "delivery_ts"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "sku",
+    "units",
+    "crates",
+    "delivery_days",
+    "units_per_day"
+   ],
+   "rows": [
+    [
+     "BREAD-WHITE-400G",
+     1708.0,
+     152.0,
+     28,
+     61.0
+    ],
+    [
+     "CURD-500G",
+     1996.0,
+     92.0,
+     28,
+     71.3
+    ],
+    [
+     "MILK-FC-500ML",
+     3144.0,
+     140.0,
+     28,
+     112.3
+    ],
+    [
+     "MILK-TONED-500ML",
+     9004.0,
+     400.0,
+     28,
+     321.6
+    ]
+   ]
+  }
  }
 ]

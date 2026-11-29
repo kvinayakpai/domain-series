@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 96
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 78
+- **Metrics:** 104
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 86
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -118,6 +118,14 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Provider rows with a bill reference | schema | 19166 / 0 / 19166  |
 | Sales | Till lines priced below the list price | schema | see below  |
 | Stock | Sales missed in the long stretches without a sale, at the product's ordinary rate | knowledge | set by the question: times units |
+| Payments | Declined UPI payments that were tried again | schema | 577 / 577 / 301  |
+| Payments | Bills with three or more payment attempts, attempt by attempt | schema | see below  |
+| Stock | Book stock value at cost, by product and in total | knowledge | see below  |
+| Stock | Stock corrections at cost, net and gross, warehouse and store | knowledge | see below  |
+| Supply | Deliveries on a date: on time and in full | ontology | see below  |
+| Supply | Deliveries that arrived in their slot | ontology | 23 / 25 / 92  |
+| Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
+| Supply | Fresh units delivered, by product | schema | see below  |
 
 ## Sales
 
@@ -1363,7 +1371,7 @@ order by 1, 2
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments, pos_lines  
 - **Unit:** units
-- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs).
+- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked (for 5 kg atta in June, stretches between 10 and 13 June and between 23 and 27 June). For milk, which sells mostly in the morning, a flat rate is less reliable for evening sell-outs.
 
 ```sql
 with days as (select substr(ts, 1, 10) d, min(ts) o, max(ts) c from pos_payments where {window:ts} group by 1),
@@ -1387,6 +1395,61 @@ from sold s join all_h a on a.sku = s.sku left join run_h r on r.sku = s.sku ord
 **June value:**
 
 set by the question: times
+
+### Book stock value at cost, by product and in total
+
+- **Definition:** Closing book stock times the one cost per product, on the last day of the dates asked.
+- **Formula:** `sum(book_on_hand_close x cost_inr)`
+- **Layer:** Knowledge (stand-in; the thing itself is not recorded)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** inventory_book, products  
+- **Unit:** rupees
+- **Caveat:** Book stock is a belief, not the shelf: check it against a count. One cost per product. Only the eleven followed items.
+
+```sql
+with d as (select max(date) d from inventory_book where {window:date}),
+v as (select i.sku, i.book_on_hand_close units, round(i.book_on_hand_close*p.cost_inr,2) value_at_cost from inventory_book i join products p on p.sku=i.sku where i.date=(select d from d))
+select sku, units, value_at_cost from v union all select 'total', sum(units), round(sum(value_at_cost),2) from v
+```
+
+**June value:**
+
+| sku | units | value_at_cost |
+|---|---|---|
+| ATTA-WW-5KG | 63 | 14,364 |
+| ATTA-WW-1KG | 168 | 8,316 |
+| ATTA-WW-10KG | 27 | 11,637 |
+| RICE-SM-5KG | 49 | 14,749 |
+| DAL-TOOR-1KG | 13 | 1,898 |
+| OIL-SUN-1L | 20 | 2,680 |
+| SUGAR-1KG | 24 | 1,008 |
+| MILK-TONED-500ML | 95 | 2,346.5 |
+| MILK-FC-500ML | 30 | 969 |
+| CURD-500G | 94 | 2,773 |
+| BREAD-WHITE-400G | 34 | 1,326 |
+| total | 617 | 62,066.5 |
+
+### Stock corrections at cost, net and gross, warehouse and store
+
+- **Definition:** For the chosen products: warehouse corrections at their recorded value, and store count adjustments times the one cost per product, net and gross.
+- **Formula:** `net = sum(value); gross = sum(abs(value))`
+- **Layer:** Knowledge (stand-in; the thing itself is not recorded)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** dc_stock_adjustments, stock_counts, products  
+- **Unit:** rupees
+- **Caveat:** The store side uses one cost per product. A correction says the count differed from the book, not why.
+
+```sql
+select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where {product:sku}
+union all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where {product:c.sku}
+```
+
+**June value:**
+
+| side | net_inr | gross_inr |
+|---|---|---|
+| warehouse | 6,672 | 22,512 |
+| store | -10,720.3 | 31,294.1 |
 
 
 ## Forecast
@@ -1513,12 +1576,12 @@ select round(100.0*sum(n.cases)/sum(o.cases),2) from store_orders o join shippin
 - **Caveat:** Confirmation is by a scan of the slot label: it shows where the picker stood, not what they took (rule 7).
 
 ```sql
-select round(100.0*avg(cases_confirmed=cases_ordered),1), count(*) from pick_confirmations
+select round(100.0*avg(cases_confirmed=cases_ordered),1) pct, count(*) lines from pick_confirmations
 ```
 
 **June value:**
 
-| round(100.0*avg(cases_confirmed=cases_ordered),1) | count(*) |
+| pct | lines |
 |---|---|
 | 97.1 | 70 |
 
@@ -1593,12 +1656,12 @@ select sum(ontime and p.cases_confirmed=p.cases_ordered) good, count(*) lines, r
 - **Caveat:** Booked by pallet-label scan against the notice: a copy of the notice, so agreement is expected. Check it against the next count (rule 8).
 
 ```sql
-select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1), count(*) from goods_receipts
+select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) pct, count(*) lines from goods_receipts
 ```
 
 **June value:**
 
-| round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) | count(*) |
+| pct | lines |
 |---|---|
 | 100 | 70 |
 
@@ -1744,6 +1807,94 @@ select p.sscc, round(p.notice_kg - sum(n.cases*pr.case_kg),1) tare_kg from palle
 | 029000010000010597 | 22 |
 | 029000010000010603 | 22 |
 | 029000010000010610 | 22 |
+
+### Deliveries on a date: on time and in full
+
+- **Definition:** For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.
+- **Formula:** `arrived within slot; count(lines where cases_confirmed <> cases_ordered)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shipments, pick_confirmations  
+- **Unit:** shipments
+- **Caveat:** In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.
+
+```sql
+select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full
+from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2
+```
+
+**June value:**
+
+| shipment_id | arrived_ts | slot_start | slot_end | on_time | lines | lines_not_in_full |
+|---|---|---|---|---|---|---|
+| SHP-260601 | 2026-06-01T06:20 | 2026-06-01T06:00 | 2026-06-01T06:30 | 1 | 2 | 0 |
+| SHP-260602 | 2026-06-02T06:00 | 2026-06-02T06:00 | 2026-06-02T06:30 | 1 | 1 | 0 |
+| SHP-260603 | 2026-06-03T06:16 | 2026-06-03T06:00 | 2026-06-03T06:30 | 1 | 5 | 0 |
+| SHP-260604 | 2026-06-04T06:00 | 2026-06-04T06:00 | 2026-06-04T06:30 | 1 | 1 | 0 |
+| SHP-260605 | 2026-06-05T06:21 | 2026-06-05T06:00 | 2026-06-05T06:30 | 1 | 3 | 0 |
+| SHP-260606 | 2026-06-06T06:12 | 2026-06-06T06:00 | 2026-06-06T06:30 | 1 | 4 | 0 |
+| SHP-260607 | 2026-06-07T06:10 | 2026-06-07T06:00 | 2026-06-07T06:30 | 1 | 2 | 0 |
+| SHP-260608 | 2026-06-08T06:06 | 2026-06-08T06:00 | 2026-06-08T06:30 | 1 | 4 | 0 |
+| SHP-260609 | 2026-06-09T06:17 | 2026-06-09T06:00 | 2026-06-09T06:30 | 1 | 3 | 0 |
+| SHP-260611 | 2026-06-11T08:21 | 2026-06-11T06:00 | 2026-06-11T06:30 | 0 | 5 | 1 |
+| SHP-260613 | 2026-06-13T06:16 | 2026-06-13T06:00 | 2026-06-13T06:30 | 1 | 4 | 1 |
+| SHP-260614 | 2026-06-14T06:16 | 2026-06-14T06:00 | 2026-06-14T06:30 | 1 | 3 | 0 |
+| SHP-260615 | 2026-06-15T08:08 | 2026-06-15T06:00 | 2026-06-15T06:30 | 0 | 1 | 0 |
+| SHP-260616 | 2026-06-16T06:09 | 2026-06-16T06:00 | 2026-06-16T06:30 | 1 | 3 | 0 |
+| SHP-260617 | 2026-06-17T06:03 | 2026-06-17T06:00 | 2026-06-17T06:30 | 1 | 3 | 0 |
+| SHP-260618 | 2026-06-18T06:02 | 2026-06-18T06:00 | 2026-06-18T06:30 | 1 | 1 | 0 |
+| SHP-260619 | 2026-06-19T06:03 | 2026-06-19T06:00 | 2026-06-19T06:30 | 1 | 3 | 0 |
+| SHP-260620 | 2026-06-20T06:22 | 2026-06-20T06:00 | 2026-06-20T06:30 | 1 | 4 | 0 |
+| SHP-260622 | 2026-06-22T06:12 | 2026-06-22T06:00 | 2026-06-22T06:30 | 1 | 4 | 0 |
+| SHP-260623 | 2026-06-23T06:18 | 2026-06-23T06:00 | 2026-06-23T06:30 | 1 | 3 | 0 |
+| SHP-260624 | 2026-06-24T06:07 | 2026-06-24T06:00 | 2026-06-24T06:30 | 1 | 1 | 0 |
+| SHP-260625 | 2026-06-25T06:13 | 2026-06-25T06:00 | 2026-06-25T06:30 | 1 | 2 | 0 |
+| SHP-260626 | 2026-06-26T06:20 | 2026-06-26T06:00 | 2026-06-26T06:30 | 1 | 3 | 0 |
+| SHP-260627 | 2026-06-27T06:05 | 2026-06-27T06:00 | 2026-06-27T06:30 | 1 | 3 | 0 |
+| SHP-260628 | 2026-06-28T06:07 | 2026-06-28T06:00 | 2026-06-28T06:30 | 1 | 2 | 0 |
+
+### Deliveries that arrived in their slot
+
+- **Definition:** Shipments that arrived within the slot, out of all shipments.
+- **Formula:** `count(arrived within slot) / count(shipments)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shipments  
+- **Unit:** shipments
+- **Caveat:** Arrival only: says nothing about what arrived.
+
+```sql
+select sum(arrived_ts>=slot_start and arrived_ts<=slot_end) in_slot, count(*) shipments, round(100.0*avg(arrived_ts>=slot_start and arrived_ts<=slot_end),1) pct from shipments
+```
+
+**June value:**
+
+| in_slot | shipments | pct |
+|---|---|---|
+| 23 | 25 | 92 |
+
+### Fresh units delivered, by product
+
+- **Definition:** Units and crates of the chosen products on direct fresh deliveries, and the units per delivery day.
+- **Formula:** `sum(units), sum(crates), units / delivery days`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** fresh_deliveries  
+- **Unit:** units
+- **Caveat:** What was delivered, not what the standing order said.
+
+```sql
+select sku, sum(units) units, sum(crates) crates, count(distinct substr(delivery_ts,1,10)) delivery_days, round(1.0*sum(units)/count(distinct substr(delivery_ts,1,10)),1) units_per_day from fresh_deliveries where {product:sku} and {window:delivery_ts} group by sku order by sku
+```
+
+**June value:**
+
+| sku | units | crates | delivery_days | units_per_day |
+|---|---|---|---|---|
+| BREAD-WHITE-400G | 1,708 | 152 | 28 | 61 |
+| CURD-500G | 1,996 | 92 | 28 | 71.3 |
+| MILK-FC-500ML | 3,144 | 140 | 28 | 112.3 |
+| MILK-TONED-500ML | 9,004 | 400 | 28 | 321.6 |
 
 
 ## Payments
@@ -2113,7 +2264,7 @@ select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_mor
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** upi_refunds, psp_upi_report, pos_payments  
 - **Unit:** bills
-- **Caveat:** Bills are not customers: shopper identity is not recorded. Extra debits with no refund cannot be tied to a bill.
+- **Caveat:** Bills are not customers: shopper identity is not recorded. This metric links a debit to a bill through the refunds table only, so debits with no refund are not counted here; extra_debits_and_refunds matches those to bills by start time and amount.
 
 ```sql
 select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (select rrn from psp_upi_report where status='success') and r.rrn not in (select rrn from pos_payments where rrn is not null) group by r.bill_id order by 2 desc, 1
@@ -2529,6 +2680,144 @@ select count(*) rows_, count(bill_ref) with_bill_ref, count(*) - count(bill_ref)
 | rows_ | with_bill_ref | without_bill_ref |
 |---|---|---|
 | 19,166 | 0 | 19,166 |
+
+### Declined UPI payments that were tried again
+
+- **Definition:** Bills with a declined UPI attempt, and how many of them had a later attempt on the same bill, by UPI or another way.
+- **Formula:** `bills with a declined UPI attempt; those with a later attempt`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** bills
+- **Caveat:** Counts bills, not shoppers. A later attempt is any later attempt on the same bill.
+
+```sql
+select count(distinct d.bill_id) bills_declined, count(distinct case when n.bill_id is not null then d.bill_id end) tried_again,
+count(distinct case when n.tender='UPI' then d.bill_id end) tried_upi_again
+from pos_payments d left join pos_payments n on n.bill_id=d.bill_id and n.attempt>d.attempt where d.tender='UPI' and d.till_status='declined'
+```
+
+**June value:**
+
+| bills_declined | tried_again | tried_upi_again |
+|---|---|---|
+| 577 | 577 | 301 |
+
+### Bills with three or more payment attempts, attempt by attempt
+
+- **Definition:** Every attempt, in order, on each bill that had three or more.
+- **Formula:** `attempts of bills where count(attempts) >= 3`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** attempts
+
+
+```sql
+select bill_id, attempt, tender, till_status from pos_payments where bill_id in (select bill_id from pos_payments group by bill_id having count(*)>=3) order by bill_id, attempt
+```
+
+**June value:**
+
+| bill_id | attempt | tender | till_status |
+|---|---|---|---|
+| B260602-090020 | 1 | UPI | declined |
+| B260602-090020 | 2 | UPI | declined |
+| B260602-090020 | 3 | UPI | approved |
+| B260603-120096 | 1 | UPI | failed |
+| B260603-120096 | 2 | UPI | declined |
+| B260603-120096 | 3 | cash | approved |
+| B260605-110039 | 1 | UPI | declined |
+| B260605-110039 | 2 | UPI | declined |
+| B260605-110039 | 3 | UPI | approved |
+| B260607-010075 | 1 | UPI | declined |
+| B260607-010075 | 2 | UPI | declined |
+| B260607-010075 | 3 | UPI | approved |
+| B260607-130002 | 1 | UPI | declined |
+| B260607-130002 | 2 | UPI | failed |
+| B260607-130002 | 3 | cash | approved |
+| B260609-030032 | 1 | UPI | declined |
+| B260609-030032 | 2 | UPI | failed: no response |
+| B260609-030032 | 3 | UPI | approved |
+| B260609-080039 | 1 | UPI | declined |
+| B260609-080039 | 2 | UPI | failed |
+| B260609-080039 | 3 | UPI | approved |
+| B260609-090000 | 1 | UPI | declined |
+| B260609-090000 | 2 | UPI | declined |
+| B260609-090000 | 3 | cash | approved |
+| B260609-110054 | 1 | UPI | declined |
+| B260609-110054 | 2 | UPI | declined |
+| B260609-110054 | 3 | cash | approved |
+| B260612-100067 | 1 | UPI | failed |
+| B260612-100067 | 2 | UPI | declined |
+| B260612-100067 | 3 | cash | approved |
+| B260612-120040 | 1 | UPI | declined |
+| B260612-120040 | 2 | UPI | declined |
+| B260612-120040 | 3 | cash | approved |
+| B260615-000056 | 1 | UPI | declined |
+| B260615-000056 | 2 | UPI | declined |
+| B260615-000056 | 3 | UPI | approved |
+| B260615-000073 | 1 | UPI | declined |
+| B260615-000073 | 2 | UPI | failed |
+| B260615-000073 | 3 | cash | approved |
+| B260618-060025 | 1 | UPI | declined |
+| B260618-060025 | 2 | UPI | declined |
+| B260618-060025 | 3 | cash | approved |
+| B260619-080036 | 1 | UPI | declined |
+| B260619-080036 | 2 | UPI | declined |
+| B260619-080036 | 3 | cash | approved |
+| B260619-110143 | 1 | UPI | failed |
+| B260619-110143 | 2 | UPI | declined |
+| B260619-110143 | 3 | cash | approved |
+| B260620-010048 | 1 | UPI | declined |
+| B260620-010048 | 2 | UPI | declined |
+| B260620-010048 | 3 | cash | approved |
+| B260620-030007 | 1 | UPI | declined |
+| B260620-030007 | 2 | UPI | declined |
+| B260620-030007 | 3 | card | approved |
+| B260620-110016 | 1 | UPI | declined |
+| B260620-110016 | 2 | UPI | declined |
+| B260620-110016 | 3 | UPI | approved |
+| B260620-110032 | 1 | UPI | failed: no response |
+| B260620-110032 | 2 | UPI | failed: no response |
+| B260620-110032 | 3 | UPI | failed: no response |
+| B260620-110032 | 4 | cash | approved |
+| B260620-110055 | 1 | UPI | failed: no response |
+| B260620-110055 | 2 | UPI | failed: no response |
+| B260620-110055 | 3 | cash | approved |
+| B260620-120034 | 1 | UPI | failed: no response |
+| B260620-120034 | 2 | UPI | failed: no response |
+| B260620-120034 | 3 | UPI | approved |
+| B260620-120041 | 1 | UPI | failed: no response |
+| B260620-120041 | 2 | UPI | failed |
+| B260620-120041 | 3 | cash | approved |
+| B260620-120072 | 1 | UPI | declined |
+| B260620-120072 | 2 | UPI | failed: no response |
+| B260620-120072 | 3 | UPI | approved |
+| B260625-060004 | 1 | UPI | failed: no response |
+| B260625-060004 | 2 | UPI | declined |
+| B260625-060004 | 3 | cash | approved |
+
+### Extra debits not yet refunded at the 29 June review
+
+- **Definition:** Provider successes with no approved till payment that had no completed refund by 29 June 2026, 09:00 (the review time the posts use).
+- **Formula:** `count(extra debits with no refund completed by 2026-06-29 09:00)`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report, pos_payments, upi_refunds  
+- **Unit:** payments
+- **Caveat:** At the 29 June review. The full records also hold a refund completed later on 29 June.
+
+```sql
+select count(*) not_refunded, round(sum(s.amount_inr),2) rupees from psp_upi_report s where s.status='success' and not exists (select 1 from pos_payments p where p.rrn=s.rrn and p.till_status='approved')
+and not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts<'2026-06-29T09:00')
+```
+
+**June value:**
+
+| not_refunded | rupees |
+|---|---|
+| 4 | 2,846.06 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)

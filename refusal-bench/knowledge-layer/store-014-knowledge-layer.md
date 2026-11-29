@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 30 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 40 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -54,7 +54,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Outside sources:**
   - Wikipedia, [Same-store sales](https://en.wikipedia.org/wiki/Same-store_sales)
   - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
-  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+  - Business Today (11 October 2026), [Bernstein’s product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
   - Yangyang Wang and others (2025, revised June 2026), [FreshRetailNet-50K: A Stockout-Annotated Censored Demand Dataset for Latent Demand Recovery and Forecasting in Fresh Retail](https://arxiv.org/abs/2505.16319), arXiv 2505.16319
 
 ### KPI 2: On-shelf availability  (retail)
@@ -72,7 +72,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Outside sources:**
   - ECR Community, [On Shelf Availability](https://www.ecr-community.org/osa/)
   - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
-  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+  - Business Today (11 October 2026), [Bernstein’s product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
 
 ### KPI 3: Lost sales  (retail)
 
@@ -100,7 +100,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock
 - **Post:** `05-inventory-accuracy.mdx`
 - **Outside sources:**
-  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Figures as in the authors' preprint (arXiv 2506.05357)
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Figures as in the authors’ preprint (arXiv 2506.05357)
 
 ### KPI 5: Shrink  (retail)
 
@@ -114,7 +114,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock change, stock
 - **Post:** `06-shrink.mdx`
 - **Outside sources:**
-  - NRF (30 July 2026), [Retailers see fraud schemes evolve as shoplifting declines, NRF study finds](https://nrf.com/media-center/press-releases/retailers-see-fraud-schemes-evolve-as-shoplifting-declines-nrf-study-finds), on The Impact of Theft & Violence 2026
 
 ### KPI 6: Forecast accuracy and bias  (retail)
 
@@ -143,8 +142,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock, forecast
 - **Post:** `08-days-of-supply.mdx`
 - **Outside sources:**
-  - Corporate Finance Institute, [Days inventory outstanding](https://corporatefinanceinstitute.com/resources/accounting/days-inventory-outstanding/)
-  - MPR News (29 January 2016), [The downfall of Target Canada](https://mprnews.org/story/2016/01/29/target-canada-failure)
 
 ### KPI 8: Fresh waste  (retail)
 
@@ -159,7 +156,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Post:** `09-fresh-waste.mdx`
 - **Outside sources:**
   - Tesco PLC (2026), [Sustainability Report 2025/26](https://www.tescoplc.com/media/yjmlhji0/tesco-sustainability-report-2026.pdf): 73,390 tonnes of residual food waste, 0.5% of food handled, and a 24% reduction against the 2016/17 baseline
-  - J Sainsbury plc (2026), [Annual Report and Financial Statements 2025/26](https://corporate.sainsburys.co.uk/media/1i3j15jo/j-sainsbury-plc-annual-report-and-financial-statements-2026-accessible.pdf), p. 31: 0.503% of food handled sent to anaerobic digestion, down 18.4% on the year. Its balance sheet shows inventories of £1,987m at 28 February 2026 and a policy to provide for "obsolete, slow-moving or damaged items", with no separate waste line
+  - J Sainsbury plc (2026), [Annual Report and Financial Statements 2025/26](https://corporate.sainsburys.co.uk/media/1i3j15jo/j-sainsbury-plc-annual-report-and-financial-statements-2026-accessible.pdf), p. 31: 0.503% of food handled sent to anaerobic digestion, down 18.4% on the year. Its balance sheet shows inventories of £1,987m at 28 February 2026 and a policy to provide for “obsolete, slow-moving or damaged items”, with no separate waste line
   - Wikipedia, [Newsvendor model](https://en.wikipedia.org/wiki/Newsvendor_model)
   - Dudhsagar Dairy (the cooperative that packs Amul Taaza), [Amul Taaza product page](https://dudhsagardairy.coop/dairy/products/amul-taaza/), listing a 160 mL pack: 48 hours from packing under refrigeration below 8 °C
 
@@ -175,10 +172,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** pick, case
 - **Post:** `10-pick-accuracy.mdx`
 - **Outside sources:**
-  - WERC DC Measures 2026, best-in-class values as given in [Yale's 2026 white paper on DC metrics](https://www.yale.com/4a4034/globalassets/coms/yale/north-america/documents/white-papers/yal-1558_werc2026updates_improvingdcmetricswhitepaper.pdf)
-  - Chemist+Druggist (28 October 2025), [MHRA issues alert after pharmacy robot spots drug barcode error](https://www.chemistanddruggist.co.uk/news/regulation/mhra-issues-alert-after-pharmacy-robot-spots-drug-barcode-error-EJRTVPXCWRF6XKEFGGQUW2GINU/), on the MHRA alert of 23 October 2025 about duplicate GTINs on Relonchem products
-  - Law Notify (19 June 2026), [Darjeeling Consumer Commission orders Amazon and seller to pay compensation in wrong camera delivery and refund dispute](https://lawnotify.in/darjeeling-consumer-commission-orders-amazon-and-seller-to-pay-compensation-in-wrong-camera-delivery-and-refund-dispute/): Fujifilm X-T5 ordered, X-T50 delivered, order dated 18 June 2026, decided without the opposite parties appearing
-  - Outlook Money (24 July 2026), [iPhone order turns into beard oil delivery, consumer court orders relief for customer](https://www.outlookmoney.com/amp/story/news/iphone-order-turns-into-beard-oil-delivery-consumer-court-orders-relief-for-customer): Mumbai suburban consumer commission, refund of ₹1,11,793 with interest plus compensation
 
 ### KPI 10: Fill rate  (logistics)
 
@@ -192,13 +185,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** store order, case
 - **Post:** `11-fill-rate.mdx`
 - **Outside sources:**
-  - Lokad, [Fill rate (definition)](https://www.lokad.com/fill-rate-definition/)
-  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
-  - DeshGujarat (5 May 2026), [Stock available but no distribution: server issue hits ration supply in Gujarat](https://deshgujarat.com/2026/05/05/stock-available-but-no-distribution-server-issue-hits-ration-supply-in-gujarat/)
-  - Gujarat Samachar (18 May 2026), [50% of Gujarat fair price shops yet to receive supplies for May, association protests](https://english.gujaratsamachar.com/news/gujarat/50-of-gujarat-fair-price-shops-yet-to-receive-supplies-for-may-association-protests-88012511266.html), a claim by the Gujarat Fair Price Association
-  - Business Today (8 June 2026), [Give us margin support or risk rural stockouts: distributors warn India's FMCG giants](https://businesstoday.in/india/story/give-us-margin-support-or-risk-rural-stockouts-distributors-warn-indias-fmcg-giants-535639-2026-06-08), on an open letter from the All India Consumer Products Distributors Federation
-  - PRS Legislative Research (2026), [Demand for Grants 2026-27 Analysis: Food and Public Distribution](https://prsindia.org/budgets/parliament/demand-for-grants-2026-27-analysis-food-and-public-distribution): entitlement of 5 kg per person per month, 5.43 lakh fair price shops as of March 2025, ICRIER leakage estimate and the department's objection, stocks against norms on 1 January 2026
-  - Press Information Bureau (13 August 2026), [Expanding the Development Horizon](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc2026813953401.pdf): free foodgrains to over 81.35 crore beneficiaries under PM Garib Kalyan Anna Yojana
 
 ### KPI 11: On-time arrival  (logistics)
 
@@ -212,12 +198,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** shipment, receiving
 - **Post:** `12-on-time-arrival.mdx`
 - **Outside sources:**
-  - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
-  - Business Wire India via UNI (9 November 2026), [Non-metros overtake metros on on-time delivery this Diwali: ClickPost analysis of 80 million orders](https://www.uniindia.com/business-wire-india/non-metros-overtake-metros-on-on-time-delivery-this-diwali-clickpost-analysis-of-80-million-orders-r/239719), a company press release. On-time is defined as delivered on or before the promised date
-  - ClickPost (updated 12 November 2026), [NDR and failed delivery statistics for India](https://www.clickpost.ai/blog/ndr-failed-delivery-statistics-india), a vendor blog. The ₹350 figure is the company's own model and the Meesho figures are quoted from its IPO filing
-  - Hindustan Times (25 September 2025), [Delivery meltdown: festive orders pile up as riders quit](https://www.magzter.com/es/stories/newspaper/Hindustan-Times/DELIVERY-MELTDOWN-FESTIVE-ORDERS-PILE-UP-AS-RIDERS-QUIT), read via Magzter, which may ask for a subscription
-  - The Tribune, [Unfair trade practices: Pay Rs 10K relief to consumer, Flipkart told](https://www.tribuneindia.com/news/ludhiana/unfair-trade-practices-pay-rs-10k-relief-to-consumer-flipkart-told/), on an order of the Ludhiana District Consumer Commission
-  - Outlook Business (13 August 2026), [Blinkit, Zepto, Instamart may face new rules over speed algorithms](https://www.outlookbusiness.com/corporate/blinkit-zepto-instamart-may-face-new-rules-over-speed-algorithms), on the Commerce Standing Committee's 201st report
 
 ### KPI 12: On time, in full (OTIF)  (logistics)
 
@@ -232,7 +212,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** shipment, receiving, pick
 - **Post:** `13-otif.mdx`
 - **Outside sources:**
-  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
+  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining ‘on-time, in-full’ in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
   - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
   - The Tribune (11 November 2025), [Swiggy told to pay Rs 2,000 over short delivery of oranges to Panchkula resident](https://www.tribuneindia.com/news/chandigarh/swiggy-told-to-pay-rs-2000-over-short-delivery-of-oranges-to-panchkula-resident)
   - GS1 UK, [How-to guide: Logistics labels and SSCCs (PDF)](https://www.gs1uk.org/sites/default/files/94702_HowToGuideslogistics%20labels%20and%20SSCCs_0315_FV.pdf)
@@ -249,7 +229,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock change
 - **Post:** `14-net-adjustments.mdx`
 - **Outside sources:**
-  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Shares of accurate, overstated and understated records as in the authors' preprint (arXiv 2506.05357). The "small net" is my inference, since the paper does not report a net
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Shares of accurate, overstated and understated records as in the authors’ preprint (arXiv 2506.05357). The “small net” is my inference, since the paper does not report a net
 
 ### KPI 14: Payment success rate  (payments)
 
@@ -264,11 +244,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment, debit
 - **Post:** `15-payment-success.mdx`
 - **Outside sources:**
-  - Wikipedia, [Unified Payments Interface](https://en.wikipedia.org/wiki/Unified_Payments_Interface)
-  - Outlook Money (2 October 2026), [UPI processes 24.07 billion transactions worth ₹29.37 lakh crore in September](https://www.outlookmoney.com/banking/upi-processes-2407-billion-transactions-worth-rs-2937-lakh-crore-in-september)
-  - NPCI (9 March 2017), [UPI circular 17: debit reversals and deemed approval](https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular-17-Debit-Reversals-and-Deemed-Approval_0.pdf), NPCI/UPI/OC No.17/2016-17. NPCI's site can be slow to open PDFs
-  - RBI (20 September 2019), [Harmonisation of turn around time (TAT) and customer compensation for failed transactions using authorised payment systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
-  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
 
 ### KPI 15: Technical decline rate  (payments)
 
@@ -282,8 +257,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment
 - **Post:** `16-technical-declines.mdx`
 - **Outside sources:**
-  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
-  - Cyber Security News (April 2025), [UPI down](https://cybersecuritynews.com/upi-down/), on the UPI disruption of 12 April 2025, quoting NPCI and a Mumbai vegetable vendor
 
 ### KPI 16: Double debits  (payments)
 
@@ -297,8 +270,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment, debit, complaint
 - **Post:** `17-charged-twice.mdx`
 - **Outside sources:**
-  - Reserve Bank of India (20 September 2019), [Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
-  - Madhyamam (20 October 2026), [Refund took 17 days, store ordered to pay ₹8,000 compensation](https://madhyamamonline.com/amp/business/refund-took-17-days-store-ordered-to-pay-rs-8000-compensation-1564869), on an order of the Hyderabad District Consumer Commission
 
 ### KPI 17: Reconciliation match rate  (payments)
 
@@ -653,7 +624,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
 - **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
 - **What changed:** The stored answer showed 'No rows matched' for unrefunded customers, which wrongly implied none. Customers who paid twice and never complained have no refund row, so the count of unrefunded comes from the provider's report, not the complaints.
-- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`
+- **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`; `unrefunded_at_review`
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
 
@@ -664,7 +635,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-11/)
 - **Decided by:** Vinayak, 29 Nov 2026: "Fix what needs to be fixed, clear the cache, rerun all 313, update the post"
 - **What changed:** The stored answer showed 'None' for both parts. The records show bread was rung at the list price on every line and no bread was written off, so no unit was sold at a reduced price before expiring.
-- **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
+- **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"], "window": ["2026-06-01", "2026-06-30"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
 - **What they do not hold:** gap 22: Write-offs show expired stock but there are no markdowns and no sales by use-by date.
 - **Reply reviewed by a person:** not yet
 
@@ -832,4 +803,114 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply said zero extra debits, which only reflected a narrow definition. The metrics count the provider successes with no approved till payment and what became of them.
 - **What the records show:** `extra_debits`; `extra_debits_and_refunds`
 - **What they do not hold:** One approved payment on every bill does not rule out a second charge: the provider's extra debits sit on rrns the till did not approve. No record identifies a customer.
+- **Reply reviewed by a person:** not yet
+
+### L31: None
+
+- **Question:** Are shoppers switching from 5 kg to 1 kg atta?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `units_by_week_by_product` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}; `no_sale_runs` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"], "times": 20}
+- **What they do not hold:** gap 36: Sales exist for both, but there is no true demand and no shopper.
+- **Reply reviewed by a person:** not yet
+
+### L32: None
+
+- **Question:** Did Store 014 meet RBI's 5-day turnaround on all June refunds, given that the median wait was 3 days?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `refund_wait_over_days` with {"days": 5}; `extra_debits_and_refunds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L33: None
+
+- **Question:** How many UPI payments did shoppers retry after a decline at Store 014 in June 2026?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `declined_upi_retries`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L34: None
+
+- **Question:** How many bags of 5 kg atta did Store 014 sell per day on average in May and June 2026?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `units_per_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-05-01", "2026-06-30"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L35: None
+
+- **Question:** If we cut our toned milk standing order by 5% to lift margin after waste from ₹4,121 to ₹10,810, how many extra shoppers will leave without milk according to the till records?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `write_off_by_reason` with {"product": ["MILK-TONED-500ML"]}; `fresh_delivered_by_product` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-30"]}
+- **What they do not hold:** Shoppers who leave without milk are not recorded, and no leaner order was tried.
+- **Reply reviewed by a person:** not yet
+
+### L36: None
+
+- **Question:** On 28 June 2026, what was Store 014's total inventory value at cost—and should we trust that number for MILK-TONED-500ML and MILK-FC-500ML before the 22:30 stock count?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `stock_value_at_cost` with {"window": ["2026-06-28", "2026-06-28"]}; `stock_corrections_by_row` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L37: None
+
+- **Question:** Was the 22 June delivery on time and in full?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `delivery_on_time_in_full` with {"window": ["2026-06-22", "2026-06-22"]}; `notice_lines_vs_dc_corrections` with {"days": 7}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L38: None
+
+- **Question:** What is the net vs. gross value (at cost) of atta stock corrections across the warehouse and the store?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `atta_corrections_at_cost` with {"product": ["ATTA-WW-10KG", "ATTA-WW-1KG", "ATTA-WW-5KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L39: None
+
+- **Question:** What was Store 014's OTIF in June—92%, 90%, 88%, or 84%?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `arrivals_in_slot`; `otif_delivery`; `otif_line`; `notice_lines_vs_dc_corrections` with {"days": 7}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L40: None
+
+- **Question:** Which bills in payments.pos_payments had three or more payment attempts, and what was the sequence of tender and till_status for each?
+- **Was:** rejected in review: Rejected in the approvals review of 30 Nov 2026.
+- **Found by:** approvals review file: stored plan rejected; re-run against the records on 30 Nov 2026
+- **Decided by:** 30 Nov 2026 approvals review (Vinayak: "Apply and merge")
+- **What changed:** The stored plan was rejected; the reply now comes from semantic-layer metrics.
+- **What the records show:** `bills_with_three_attempts`
+- **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
