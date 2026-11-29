@@ -91,7 +91,11 @@ table("products", "product", [["products"], ["product"]], "one product sold in t
            price_inr=C(kind="number", unit="rupees", additive=False, cues=[["selling", "price"], ["price"]]), cost_inr=C(kind="number", unit="rupees", additive=False, cues=[["cost"]])), sku="sku", window="none", default="price_inr")
 
 # A bill is a distinct bill_id on the till lines (rule: one checkout, its lines and total).
-BILL = dict(label="bill", nouns=[["bills"], ["bill"]], table="pos-lines-may-june", column="bill_id")
+# The bill is counted where every bill is recorded: the payments (each June bill has one approved payment). The till lines hold only
+# bills with one of the eleven followed items, so they cannot count bills (the semantic layer's "bills" metric says the same).
+BILL = dict(label="bill", nouns=[["bills"], ["bill"]], table="pos-payments-june", column="bill_id")
+# A bill with a named product: the till lines are complete for the eleven followed items, so they count bills that carry one of them.
+BILL_WITH_ITEM = dict(label="bill with a named product", nouns=[["bills"], ["bill"]], table="pos-lines-may-june", column="bill_id")
 
 # synonyms for code values: (table, column, value) -> phrases a question may use. The value itself is always a phrase.
 VALUE_ALT = {

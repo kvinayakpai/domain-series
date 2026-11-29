@@ -46,7 +46,7 @@ def planner_db():
     if _PDB is None:
         _PDB = sqlite3.connect(":memory:")
         for stem_, t in R.onto().tables.items():
-            rows = list(csv.DictReader(open(R.DATA / f"{stem_}.csv")))
+            rows = R.load_rows(stem_)
             cols = list(rows[0])
             _PDB.execute(f'create table "{stem_}" ({", ".join(chr(34) + c + chr(34) + " " + ("real" if t["cols"][c]["kind"] == "number" else "text") for c in cols)})')
             _PDB.executemany(f'insert into "{stem_}" values ({",".join("?" * len(cols))})', [[(None if r[c] == "" else r[c]) for c in cols] for r in rows])
@@ -382,7 +382,8 @@ def compile_plan(plan):
     if where: sql += " where " + " and ".join(where)
     if gb: sql += " group by " + ", ".join(gb)
     if having: sql += " having " + " and ".join(having)
-    if order: sql += " order by " + ", ".join(order)
+    # rows always come in one fixed order, whatever order the records are stored in: the plan's own order, then every output column
+    sql += " order by " + ", ".join(order + [str(i + 1) for i in range(len(sel_sql))])
     sql += f" limit {lim}"
     # parameter order follows the text of the SQL: select, where, having
     params = sel_params + where_params + having_params

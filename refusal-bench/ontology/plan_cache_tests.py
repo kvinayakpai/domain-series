@@ -16,7 +16,7 @@ plan_a = {"metric": "upi_attempts"}; plan_b = {"metric": "upi_decline"}
 calls = []
 def flaky(question):
     calls.append(question); return plan_a if len(calls) == 1 else plan_b      # a model that changes its mind on the second run
-c = {"data_fingerprint": C.data_fingerprint(), "entries": {}}
+c = {"entries": {}}
 r1 = C.answer("How many UPI payments did the tills attempt in June?", plan_fn=flaky, cache=c)
 r2 = C.answer("how many upi payments did the tills attempt in june", plan_fn=flaky, cache=c)
 r3 = C.answer("How many UPI payments did the tills attempt in June??", plan_fn=flaky, cache=c)
@@ -33,28 +33,43 @@ e = c["entries"][C.key_of("How many UPI payments did the tills attempt in June?"
 bad = copy.deepcopy(c); bad["entries"][C.key_of("How many UPI payments did the tills attempt in June?")]["reply_fingerprint"] = "0000"
 rb = C.answer("How many UPI payments did the tills attempt in June?", cache=bad)
 check("if a stored plan stops giving its accepted answer, it is blocked, not guessed", rb["source"] == "cache-mismatch" and rb["reply"].startswith(C.PREFIX))
-stale = copy.deepcopy(c); stale["entries"][C.key_of("How many UPI payments did the tills attempt in June?")]["data_fingerprint"] = "old"
-rs = C.answer("How many UPI payments did the tills attempt in June?", cache=stale)
-check("if the data changed, the stored plan is not trusted (no planner: polite refusal)", rs["source"] == "none" and rs["reply"].startswith(C.PREFIX))
-rn = C.answer("Which cashier was fastest?", plan_fn=None, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+newrec = copy.deepcopy(c); newrec["entries"][C.key_of("How many UPI payments did the tills attempt in June?")]["data_fingerprint"] = "old"
+rs = C.answer("How many UPI payments did the tills attempt in June?", cache=newrec)
+check("if the records changed, the accepted steps run on the new records (not blocked, not re-planned)", rs["source"] == "cache, new records" and "19166" in rs["reply"])
+oldlogic = copy.deepcopy(c); oldlogic["entries"][C.key_of("How many UPI payments did the tills attempt in June?")]["logic_fingerprint"] = "old"
+rs = C.answer("How many UPI payments did the tills attempt in June?", cache=oldlogic)
+check("if the logic changed, the stored plan waits for refresh (no planner: polite refusal)", rs["source"] == "none" and rs["reply"].startswith(C.PREFIX))
+rn = C.answer("Which cashier was fastest?", plan_fn=None, cache={"entries": {}})
 check("a new question with no planner is refused politely", rn["decision"] == "no_record" and rn["reply"].startswith(C.PREFIX))
-rc = C.answer("Why do shoppers choose UPI?", plan_fn=lambda q: {"cannot": "no table records why shoppers choose a way to pay"}, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+rc = C.answer("Why do shoppers choose UPI?", plan_fn=lambda q: {"cannot": "no table records why shoppers choose a way to pay"}, cache={"entries": {}})
 check("a model's 'cannot' becomes a code-written polite refusal", rc["decision"] == "no_record" and rc["reply"].startswith(C.PREFIX))
 
 g = C.run_gap("x", 1)
 check("a gap plan refuses outright, with the knowledge layer's reason and what would be needed", g["decision"] == "no_record" and g["message"].startswith(C.PREFIX) and "would need" in g["message"])
 check("an unknown gap number is refused", C.run_gap("x", 9999)["decision"] == "no_record")
-rg = C.answer("What did stockouts cost?", plan_fn=lambda q: {"gap": 17}, cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+rg = C.answer("What did stockouts cost?", plan_fn=lambda q: {"gap": 17}, cache={"entries": {}})
 check("a gap plan is stored and served from the cache", rg["decision"] == "no_record" and rg["source"] == "planned")
 gq = next(iter(C.gap_registry()))
-rl = C.answer(gq, plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
+rl = C.answer(gq, plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"entries": {}})
 check("a question on the knowledge layer's gap list is refused outright without calling the model", rl["decision"] == "no_record" and rl["source"] == "gap-list")
-pq = json.load(open(C.CACHE.parent / "metric-pins.json"))["pins"][0]
-rp = C.answer(pq["question"], plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"data_fingerprint": C.data_fingerprint(), "entries": {}})
-check("a pinned question runs its metric's fixed SQL without calling the model", rp["decision"] == "answer" and rp["source"] == "metric-pin")
+atta = ["ATTA-WW-10KG", "ATTA-WW-1KG", "ATTA-WW-5KG"]
+rk = C.run_metric("x", "units_and_weight_sold", {"product": atta, "window": ["2026-06-01", "2026-06-30"]})
+check("a metric with settings: atta in June is 1680 packs and 6531 kg", rk["decision"] == "answer" and rk["rows"][-1][1:] == [1680.0, 6531.0])
+check("settings are bound, never pasted into the SQL", not any(x in rk["sql"] for x in atta + ["2026-06"]))
+rd = C.run_metric("x", "units_per_day", {"product": ["ATTA-WW-5KG"], "window": ["2026-05-01", "2026-06-30"]})
+check("the days in a period are worked out from the dates, cut to what the records cover (56 days)", rd["rows"][0][2] == 56 and any("2026-05-04" in x for x in rd["setting_lines"]))
+check("a setting the metric does not take is refused", C.run_metric("x", "otif_delivery", {"product": atta})["decision"] == "no_record")
+check("a value the question must give is never filled in by default", C.run_metric("x", "upi_fee_estimate", {"above": 2000})["decision"] == "no_record")
+check("dates outside the records are refused", C.run_metric("x", "units_per_day", {"window": ["2026-03-01", "2026-03-31"]})["decision"] == "no_record")
+import deterministic_answer as D
+same = [D.answer(x) for x in ["What was the OTIF in June 2026?", "What was Store 014's OTIF from the warehouse in June?", "OTIF for June 2026?"]]
+check("three wordings of one metric question give one reply, byte for byte", len({x["reply"] for x in same}) == 1 and all(x["source"] == "meaning" for x in same))
+bills = [D.answer(x) for x in ["How many bills did Store 014 ring up in June 2026?", "How many bills were rung up in June 2026?"]]
+check("two wordings of the bills question give the same number (30077), not 30077 and 13851", all("30077" in x["reply"] for x in bills) and not any("13851" in x["reply"] for x in bills))
+check("a word the layers do not define stops the meaning reader (no guess)", "why" in __import__("meaning").read("What was the OTIF in June 2026 for the night shift?"))
 full = C.load()
 if full["entries"]:
     h1 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]
     h2 = [C.fingerprint(C.answer(v["question"], cache=full)["reply"]) for v in full["entries"].values()]
-    check(f"all {len(h1)} stored questions replay to identical answers, twice", h1 == h2 and all(C.answer(v["question"], cache=full)["source"] == "cache" for v in list(full["entries"].values())[:20]))
+    check(f"all {len(h1)} stored questions replay to identical answers, twice", h1 == h2 and all(C.stored(v["question"], full)["source"] == "cache" for v in full["entries"].values()))
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)

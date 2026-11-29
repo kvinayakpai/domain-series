@@ -20,7 +20,7 @@ from rdflib.namespace import OWL
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DATA = ROOT / "public" / "data" / "india-grocery"
+DATA = Path(os.environ.get("STORE_DATA_DIR") or ROOT / "public" / "data" / "india-grocery")
 OUT = ROOT / "public" / "data" / "ontology" / "store-014-data.ttl"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "refusal-bench" / "guards"))
@@ -130,12 +130,17 @@ for stem, t in spec.T.items():
         for toks in t["distinct"]["nouns"]:
             cue(dn, toks)
 
-# the bill: a distinct bill_id on the till lines
+# the bill: a distinct bill_id where every bill is recorded (spec.BILL)
 bn = D.bill
 g.add((bn, RDF.type, D.Measure)); g.add((bn, RDFS.label, Literal("bill"))); g.add((bn, D.forTable, D["table_" + slug(spec.BILL["table"])]))
 g.add((bn, D.columnName, Literal(spec.BILL["column"])))
 for toks in spec.BILL["nouns"]:
     cue(bn, toks)
+bi = D.bill_with_item     # counted only when a product is named: the till lines hold only the eleven followed items
+g.add((bi, RDF.type, D.Measure)); g.add((bi, RDFS.label, Literal(spec.BILL_WITH_ITEM["label"]))); g.add((bi, D.forTable, D["table_" + slug(spec.BILL_WITH_ITEM["table"])]))
+g.add((bi, D.columnName, Literal(spec.BILL_WITH_ITEM["column"]))); g.add((bi, D.needsProduct, Literal(True)))
+for toks in spec.BILL_WITH_ITEM["nouns"]:
+    cue(bi, toks)
 
 # products: cue sets from the name, plus the pack where the name alone is shared
 FILLER = {"whole", "wheat", "pouch", "kg", "l", "g", "ml", "sona", "masoori"}

@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 84
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 66
+- **Metrics:** 83
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 65
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -87,11 +87,10 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Refund time from request to completion | schema | median 72.0, max 120.0 (n = 23)  |
 | Payments | Complaint resolution time | schema | median 72.0, max 120.0 (n = 26)  |
 | Payments | Provider confirmation delay (success rows) | schema | median 0.0, max 97206.0 (n = 18410)  |
-| Sales | Atta sold: units and kilograms | schema | 1680 / 6531  |
-| Payments | UPI bills above 2,000 rupees and a 0.4% fee capped at 300 | ontology | 653 / 1976389.91 / 7905.56 / 0  |
-| Payments | UPI technical decline rate | ontology | 145 / 48 / 19166 / 0.76 / 1.01  |
+| Sales | Units and weight sold | schema | see below  |
+| Payments | UPI fee at a given rate and cap | ontology | set by the question: above, cap, rate pct rupees |
 | Payments | Bills retried by UPI after a decline | ontology | 301 / 306  |
-| Payments | Refunds slower than 5 days, counted from the customer's debit | ontology | 23 / 10 / 7.8 / 3  |
+| Payments | Refunds slower than a given number of days, counted from the customer's debit | ontology | set by the question: days refunds |
 | Sales | Share of daily takings by tender | schema | see below  |
 | Payments | UPI share of approved payments by day | schema | see below  |
 | Sales | Largest single-day drop in units sold | schema | see below  |
@@ -99,13 +98,13 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Stock | Share of delivered fresh units written off | schema | see below  |
 | Stock | Products never written off and never seen empty | schema | see below  |
 | Stock | Inventory value at cost on the last day | schema | see below  |
-| Sales | Bags of 5 kg atta per day, two ways | schema | 1198 / 50 / 56 / 23.96 / 21.39  |
-| Sales | Sugar units sold by week | schema | see below  |
+| Sales | Units sold per day | schema | 39004 / 56 / 56 / 696.5 / 696.5  |
+| Sales | Units sold by week | schema | see below  |
 | Stock | Stock corrections at cost: warehouse and store | schema | see below  |
 | Stock | Units lost: written off, and count corrections | schema | see below  |
-| Payments | UPI timeouts matched to provider rows within 60 seconds on amount | ontology | see below  |
+| Payments | UPI timeouts matched to provider rows within a number of seconds | ontology | set by the question: seconds timeouts |
 | Payments | UPI payments started and not finished: till and provider views | ontology | 145 / 48 / 26 / 750 / 6  |
-| Payments | Bills with three or more payment attempts, with the sequence | schema | see below  |
+| Payments | Bills with at least a given number of payment attempts, with the sequence | schema | set by the question: min attempts bills |
 
 ## Sales
 
@@ -330,7 +329,7 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 
 ### Bill approved amount vs sum of till lines
 
-- **Definition:** For bills that have till lines: how many have an approved amount equal to the sum of their line amounts.
+- **Definition:** For bills that have till lines and an approved payment: how many have an approved amount equal to the sum of their line amounts.
 - **Formula:** `count(bills where approved amount = sum(line_amount))`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -339,7 +338,7 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 - **Caveat:** Till lines hold only the eleven followed items, so the line sum is below the bill amount whenever the basket had other items.
 
 ```sql
-select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.amt - l.s) >= 0.01) differ from (select bill_id, sum(line_amount) s from pos_lines where bill_ts >= '2026-06-01' group by bill_id) l join (select bill_id, sum(amount_inr) amt from pos_payments where till_status='approved' group by bill_id) a on a.bill_id=l.bill_id
+select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.amt - l.s) >= 0.01) differ from (select bill_id, sum(line_amount) s from pos_lines group by bill_id) l join (select bill_id, sum(amount_inr) amt from pos_payments where till_status='approved' group by bill_id) a on a.bill_id=l.bill_id
 ```
 
 **June value:**
@@ -348,25 +347,38 @@ select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.
 |---|---|---|
 | 13,851 | 0 | 13,851 |
 
-### Atta sold: units and kilograms
+### Units and weight sold
 
-- **Definition:** Packs of atta sold in June and the weight they add up to (packs times pack size).
-- **Formula:** `sum(units_sold); sum(units_sold * kg in pack)`
+- **Definition:** Packs sold of the chosen products, per product, and the weight they add up to where a pack is sold by weight (kg or g).
+- **Formula:** `sum(units_sold) per product; sum(units_sold x pack weight in kg)`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** daily_sales, products  
 - **Unit:** units and kg
-- **Caveat:** 1 to 28 June only.
+- **Caveat:** Packs of different sizes are counted, not weighed, in the units total; the weight total is the one to add up. Packs sold by volume (ml, L) have no weight here.
 
 ```sql
-select sum(d.units_sold) units, sum(d.units_sold*cast(substr(p.pack,1,instr(p.pack,' ')-1) as real)) kg from daily_sales d join products p on p.sku=d.sku where d.sku like 'ATTA%'
+with w as (select sku, case when pack like '% kg' then cast(substr(pack,1,instr(pack,' ')-1) as real) when pack like '% g' then cast(substr(pack,1,instr(pack,' ')-1) as real)/1000 end kg from products),
+r as (select d.sku sku, sum(d.units_sold) units, sum(d.units_sold*w.kg) kg from daily_sales d join w on w.sku=d.sku where {product:d.sku} and {window:d.date} group by d.sku)
+select 0 _order, sku, units, round(kg,2) kg from r union all select 1, 'all chosen products', sum(units), round(sum(kg),2) from r order by 1, 2
 ```
 
 **June value:**
 
-| units | kg |
-|---|---|
-| 1,680 | 6,531 |
+| sku | units | kg |
+|---|---|---|
+| ATTA-WW-10KG | 287 | 2,870 |
+| ATTA-WW-1KG | 826 | 826 |
+| ATTA-WW-5KG | 567 | 2,835 |
+| BREAD-WHITE-400G | 1,674 | 669.6 |
+| CURD-500G | 1,942 | 971 |
+| DAL-TOOR-1KG | 539 | 539 |
+| MILK-FC-500ML | 2,916 |  |
+| MILK-TONED-500ML | 8,649 |  |
+| OIL-SUN-1L | 747 |  |
+| RICE-SM-5KG | 609 | 3,045 |
+| SUGAR-1KG | 509 | 509 |
+| all chosen products | 19,265 | 12,264.6 |
 
 ### Share of daily takings by tender
 
@@ -473,7 +485,7 @@ select substr(ts,1,10) day, tender, round(sum(amount_inr),2) rupees, round(100.0
 
 ### Largest single-day drop in units sold
 
-- **Definition:** Per product, the biggest percentage fall in units sold between two consecutive days; the largest fall overall is listed first, ties together.
+- **Definition:** Per product, the biggest percentage fall in units sold between two consecutive days; the largest fall overall is listed, ties together.
 - **Formula:** `(units - previous day's units) / previous day's units`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -492,48 +504,49 @@ select d.sku, d.date, p.units_sold prev_units, d.units_sold units, round(100.0*(
 | ATTA-WW-5KG | 2026-06-12 | 1 | 0 | -100 |
 | ATTA-WW-5KG | 2026-06-24 | 5 | 0 | -100 |
 
-### Bags of 5 kg atta per day, two ways
+### Units sold per day
 
-- **Definition:** Bags sold on the till lines from 4 May to 28 June, divided by selling days and by all calendar days.
-- **Formula:** `sum(qty) / days with a sale; sum(qty) / days from 4 May to 28 June`
+- **Definition:** Units of the chosen products on the till lines, divided by the days with a sale and by all the days asked about (cut to the days the till lines cover).
+- **Formula:** `sum(qty) / days with a sale; sum(qty) / calendar days`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_lines  
-- **Unit:** bags
-- **Caveat:** Zero-sale days (stock-outs) are counted only in the calendar-day figure.
+- **Unit:** units per day
+- **Caveat:** A day with no sale (for example an empty shelf) counts only in the per-calendar-day figure.
 
 ```sql
-select sum(qty) bags, count(distinct substr(bill_ts,1,10)) selling_days, 56 calendar_days, round(1.0*sum(qty)/count(distinct substr(bill_ts,1,10)),2) per_selling_day, round(1.0*sum(qty)/56,2) per_calendar_day from pos_lines where sku_scanned='ATTA-WW-5KG'
+select sum(qty) units, count(distinct substr(bill_ts,1,10)) selling_days, cast(julianday(:w_to)-julianday(:w_from)+1 as int) calendar_days, round(1.0*sum(qty)/count(distinct substr(bill_ts,1,10)),2) per_selling_day, round(1.0*sum(qty)/(julianday(:w_to)-julianday(:w_from)+1),2) per_calendar_day from pos_lines where {product:sku_scanned} and {window:bill_ts}
 ```
 
 **June value:**
 
-| bags | selling_days | calendar_days | per_selling_day | per_calendar_day |
+| units | selling_days | calendar_days | per_selling_day | per_calendar_day |
 |---|---|---|---|---|
-| 1,198 | 50 | 56 | 23.96 | 21.39 |
+| 39,004 | 56 | 56 | 696.5 | 696.5 |
 
-### Sugar units sold by week
+### Units sold by week
 
-- **Definition:** Units of sugar sold in each week of June (1 to 28), seven days each.
+- **Definition:** Units of the chosen products sold in each 7-day week, counted from the first day asked about, and the total.
 - **Formula:** `sum(units_sold) by 7-day week`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** daily_sales  
 - **Unit:** units
-
+- **Caveat:** A last week shorter than 7 days is shown with its own dates. The row with no week number is the total.
 
 ```sql
-select (cast(substr(date,9,2) as int)-1)/7+1 week, min(date) from_day, max(date) to_day, sum(units_sold) units from daily_sales where sku like 'SUGAR%' group by 1 order by 1
+select 0 _order, cast((julianday(date)-julianday(:w_from))/7 as int)+1 week, min(date) from_day, max(date) to_day, sum(units_sold) units from daily_sales where {product:sku} and {window:date} group by 2 union all select 1, null, min(date), max(date), sum(units_sold) from daily_sales where {product:sku} and {window:date} order by 1, 2
 ```
 
 **June value:**
 
 | week | from_day | to_day | units |
 |---|---|---|---|
-| 1 | 2026-06-01 | 2026-06-07 | 164 |
-| 2 | 2026-06-08 | 2026-06-14 | 117 |
-| 3 | 2026-06-15 | 2026-06-21 | 102 |
-| 4 | 2026-06-22 | 2026-06-28 | 126 |
+| 1 | 2026-06-01 | 2026-06-07 | 4,968 |
+| 2 | 2026-06-08 | 2026-06-14 | 4,748 |
+| 3 | 2026-06-15 | 2026-06-21 | 4,916 |
+| 4 | 2026-06-22 | 2026-06-28 | 4,633 |
+|  | 2026-06-01 | 2026-06-28 | 19,265 |
 
 
 ## Stock
@@ -615,7 +628,7 @@ select sum(units) from write_offs
 
 
 ```sql
-select reason, sum(units) from write_offs group by reason
+select reason, sum(units) from write_offs group by reason order by reason
 ```
 
 **June value:**
@@ -847,16 +860,16 @@ select round(avg(julianday(use_by)-julianday(substr(delivery_ts,1,10))),2) from 
 
 ### Longest run of days with no write-off
 
-- **Definition:** The longest run of consecutive days, among the days the records cover (1 to 28 June), with no write-off row.
+- **Definition:** The longest run of consecutive days, among the days the records cover, with no write-off row.
 - **Formula:** `longest run of days not in write_offs.date`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** daily_sales, write_offs  
 - **Unit:** days
-- **Caveat:** The records end on 28 June; later days are not recorded, so they are not counted.
+- **Caveat:** Days after the last recorded day are not counted.
 
 ```sql
-with days as (select distinct date d from daily_sales), z as (select d, row_number() over (order by d) rn from days where d not in (select date from write_offs)) select count(*) longest_run_days, min(d) from_day, max(d) to_day from z group by julianday(d)-rn order by 1 desc limit 1
+with days as (select distinct date d from daily_sales), z as (select d, row_number() over (order by d) rn from days where d not in (select date from write_offs)) select count(*) longest_run_days, min(d) from_day, max(d) to_day from z group by julianday(d)-rn order by 1 desc, 2 limit 1
 ```
 
 **June value:**
@@ -867,13 +880,13 @@ with days as (select distinct date d from daily_sales), z as (select d, row_numb
 
 ### Share of delivered fresh units written off
 
-- **Definition:** For each fresh SKU: units delivered in June, units written off, and the share.
+- **Definition:** For each fresh SKU: units delivered, units written off, and the share.
 - **Formula:** `sum(write-off units) / sum(delivered units) per fresh SKU`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** fresh_deliveries, write_offs  
 - **Unit:** percent
-- **Caveat:** Write-offs of a SKU are not tied to a delivery, so this is a share of the month's units.
+- **Caveat:** Write-offs of a SKU are not tied to a delivery, so this is a share of the period's units.
 
 ```sql
 select f.sku, f.delivered, coalesce(w.written_off,0) written_off, round(100.0*coalesce(w.written_off,0)/f.delivered,2) pct from (select sku, sum(units) delivered from fresh_deliveries group by sku) f left join (select sku, sum(units) written_off from write_offs group by sku) w on w.sku=f.sku order by f.sku
@@ -913,7 +926,7 @@ select sku, name from products where sku not in (select sku from write_offs) and
 
 ### Inventory value at cost on the last day
 
-- **Definition:** Book stock at the close of 28 June times each product's single cost, per product and in total.
+- **Definition:** Book stock at the close of the last recorded day times each product's single cost, per product and in total.
 - **Formula:** `sum(book_on_hand_close * cost_inr) at the last date`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -922,29 +935,29 @@ select sku, name from products where sku not in (select sku from write_offs) and
 - **Caveat:** The book figure is what the books believed; counts show it can be off.
 
 ```sql
-select i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_close*p.cost_inr,2) value_inr from inventory_book i join products p on p.sku=i.sku where i.date=(select max(date) from inventory_book) union all select 'TOTAL', sum(i.book_on_hand_close), null, round(sum(i.book_on_hand_close*p.cost_inr),2) from inventory_book i join products p on p.sku=i.sku where i.date=(select max(date) from inventory_book)
+select 0 _order, i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_close*p.cost_inr,2) value_inr from inventory_book i join products p on p.sku=i.sku where i.date=(select max(date) from inventory_book) union all select 1, 'TOTAL', sum(i.book_on_hand_close), null, round(sum(i.book_on_hand_close*p.cost_inr),2) from inventory_book i join products p on p.sku=i.sku where i.date=(select max(date) from inventory_book) order by 1, 2
 ```
 
 **June value:**
 
 | sku | book_on_hand_close | cost_inr | value_inr |
 |---|---|---|---|
-| ATTA-WW-5KG | 63 | 228 | 14,364 |
-| ATTA-WW-1KG | 168 | 49.5 | 8,316 |
 | ATTA-WW-10KG | 27 | 431 | 11,637 |
-| RICE-SM-5KG | 49 | 301 | 14,749 |
-| DAL-TOOR-1KG | 13 | 146 | 1,898 |
-| OIL-SUN-1L | 20 | 134 | 2,680 |
-| SUGAR-1KG | 24 | 42 | 1,008 |
-| MILK-TONED-500ML | 95 | 24.7 | 2,346.5 |
-| MILK-FC-500ML | 30 | 32.3 | 969 |
-| CURD-500G | 94 | 29.5 | 2,773 |
+| ATTA-WW-1KG | 168 | 49.5 | 8,316 |
+| ATTA-WW-5KG | 63 | 228 | 14,364 |
 | BREAD-WHITE-400G | 34 | 39 | 1,326 |
+| CURD-500G | 94 | 29.5 | 2,773 |
+| DAL-TOOR-1KG | 13 | 146 | 1,898 |
+| MILK-FC-500ML | 30 | 32.3 | 969 |
+| MILK-TONED-500ML | 95 | 24.7 | 2,346.5 |
+| OIL-SUN-1L | 20 | 134 | 2,680 |
+| RICE-SM-5KG | 49 | 301 | 14,749 |
+| SUGAR-1KG | 24 | 42 | 1,008 |
 | TOTAL | 617 |  | 62,066.5 |
 
 ### Stock corrections at cost: warehouse and store
 
-- **Definition:** Atta stock corrections valued at cost: warehouse adjustments, and store count adjustments times each product's single cost; net and gross (ignoring the sign).
+- **Definition:** Stock corrections of the chosen products valued at cost: warehouse adjustments, and store count adjustments times each product's single cost; net and gross (ignoring the sign).
 - **Formula:** `sum(value); sum(abs(value))`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -953,7 +966,7 @@ select i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_close*p.cos
 - **Caveat:** Uses the single cost per product; a real cost may differ.
 
 ```sql
-select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where sku like 'ATTA%' union all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where c.sku like 'ATTA%'
+select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where {product:sku} union all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where {product:c.sku} order by 1 desc
 ```
 
 **June value:**
@@ -961,7 +974,7 @@ select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(
 | side | net_inr | gross_inr |
 |---|---|---|
 | warehouse | 6,672 | 22,512 |
-| store | -7,018.5 | 23,522.5 |
+| store | -10,720.3 | 31,294.1 |
 
 ### Units lost: written off, and count corrections
 
@@ -974,7 +987,7 @@ select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(
 - **Caveat:** Theft has no reason code; a count loss may be theft, error or mis-pick, the records cannot say.
 
 ```sql
-select 'write-off: '||reason kind, sum(units) units from write_offs group by reason union all select 'count correction: losses', sum(adjustment) from stock_counts where adjustment<0 union all select 'count correction: gains', sum(adjustment) from stock_counts where adjustment>0 union all select 'count correction: net', sum(adjustment) from stock_counts
+select 0 _order, 'write-off: '||reason kind, sum(units) units from write_offs group by reason union all select 1, 'count correction: losses', sum(adjustment) from stock_counts where adjustment<0 union all select 2, 'count correction: gains', sum(adjustment) from stock_counts where adjustment>0 union all select 3, 'count correction: net', sum(adjustment) from stock_counts order by 1, 2
 ```
 
 **June value:**
@@ -1496,7 +1509,7 @@ select count(*) n, round(sum(amount_inr),2) rupees from psp_upi_report where sta
 
 
 ```sql
-select kind, count(*) n, round(sum(amount_inr),2) rupees from customer_complaints group by kind
+select kind, count(*) n, round(sum(amount_inr),2) rupees from customer_complaints group by kind order by kind
 ```
 
 **June value:**
@@ -1670,7 +1683,7 @@ select sum(abs(gross_inr-refunds_inr-mdr_inr-net_inr)<0.01) ok, count(*) days fr
 
 ```sql
 select coalesce((select a.tender from pos_payments a where a.bill_id=p.bill_id and a.till_status='approved'),'none (gave up)') final_tender, count(*) bills
-from (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved') p group by 1 order by 2 desc
+from (select distinct bill_id from pos_payments where tender='UPI' and till_status<>'approved') p group by 1 order by 2 desc, 1
 ```
 
 **June value:**
@@ -1689,7 +1702,7 @@ from (select distinct bill_id from pos_payments where tender='UPI' and till_stat
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments  
 - **Unit:** bills
-- **Caveat:** Every bill has exactly one approved payment, so no bill is paid two ways; a failed attempt followed by another tender is a retry, not a split payment.
+- **Caveat:** A failed attempt followed by another tender is a retry, not a split payment.
 
 ```sql
 select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_more_than_one_tender, count(*) bills from
@@ -1750,10 +1763,10 @@ select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (se
 - **Source of definition:** defined in the ontology
 - **Reads:** pos_payments, psp_upi_report  
 - **Unit:** timeouts
-- **Caveat:** Matched on time and amount, not rrn; the three bills with two matches are counted once per match.
+- **Caveat:** Matched on time and amount, not rrn; a timeout with two matches is counted once per match.
 
 ```sql
-select s.status provider_status, count(*) timeouts from pos_payments p join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response' group by 1 order by 2 desc
+select s.status provider_status, count(*) timeouts from pos_payments p join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response' group by 1 order by 2 desc, 1
 ```
 
 **June value:**
@@ -1818,47 +1831,23 @@ select (julianday(status_ts)-julianday(initiated_ts))*86400 from psp_upi_report 
 
 median 0.0, max 97206.0 (n = 18410)
 
-### UPI bills above 2,000 rupees and a 0.4% fee capped at 300
+### UPI fee at a given rate and cap
 
-- **Definition:** UPI bills whose approved amount is above 2,000, their takings, and the fee at 0.4% of each bill capped at 300 rupees.
-- **Formula:** `count(bills); sum(amount); sum(min(0.4% x amount, 300))`
+- **Definition:** Approved UPI bills above a given amount, their takings, and what a fee of a given percentage per bill, capped at a given amount, would cost.
+- **Formula:** `count(bills); sum(amount); sum(min(rate x amount, cap))`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments  
 - **Unit:** rupees
-- **Caveat:** The 0.4% rate and the 300 cap come from the question; the records show no fee (mdr_inr is 0.0).
+- **Caveat:** A what-if: the amount, the rate and the cap come from the question, not from the records.
 
 ```sql
-select count(*) bills, round(sum(amount_inr),2) rupees, round(sum(min(amount_inr*0.004,300)),2) fee_at_0_4pct_capped_300, sum(amount_inr*0.004>300) bills_where_cap_binds from pos_payments where till_status='approved' and tender='UPI' and amount_inr>2000
+select count(*) bills, round(sum(amount_inr),2) rupees, round(sum(min(amount_inr*:rate_pct/100.0, :cap)),2) fee, sum(amount_inr*:rate_pct/100.0 > :cap) bills_where_cap_applies from pos_payments where till_status='approved' and tender='UPI' and amount_inr > :above
 ```
 
 **June value:**
 
-| bills | rupees | fee_at_0_4pct_capped_300 | bills_where_cap_binds |
-|---|---|---|---|
-| 653 | 1,976,389.91 | 7,905.56 | 0 |
-
-### UPI technical decline rate
-
-- **Definition:** Till UPI attempts that failed, with and without the 'no response' timeouts, as a share of the provider's transactions.
-- **Formula:** `failed / provider rows; (failed + timeouts) / provider rows`
-- **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
-- **Reads:** pos_payments, psp_upi_report  
-- **Unit:** percent
-- **Caveat:** Which of the two rates is the 'technical decline rate' is the owner's choice; both are shown.
-
-```sql
-select (select count(*) from pos_payments where tender='UPI' and till_status='failed') failed, (select count(*) from pos_payments where till_status='failed: no response') timeouts, (select count(*) from psp_upi_report) provider_rows,
- round(100.0*(select count(*) from pos_payments where tender='UPI' and till_status='failed')/(select count(*) from psp_upi_report),2) pct_excluding_timeouts,
- round(100.0*((select count(*) from pos_payments where tender='UPI' and till_status='failed')+(select count(*) from pos_payments where till_status='failed: no response'))/(select count(*) from psp_upi_report),2) pct_including_timeouts
-```
-
-**June value:**
-
-| failed | timeouts | provider_rows | pct_excluding_timeouts | pct_including_timeouts |
-|---|---|---|---|---|
-| 145 | 48 | 19,166 | 0.76 | 1.01 |
+set by the question: above, cap, rate pct
 
 ### Bills retried by UPI after a decline
 
@@ -1880,38 +1869,36 @@ select count(distinct a.bill_id) bills, count(*) declined_attempts_retried from 
 |---|---|
 | 301 | 306 |
 
-### Refunds slower than 5 days, counted from the customer's debit
+### Refunds slower than a given number of days, counted from the customer's debit
 
-- **Definition:** Refunds whose completion came more than 5 days after the provider debit, with the longest wait, and extra debits with no refund by month end.
-- **Formula:** `count(refunds where completed_ts - debit status_ts > 5 days)`
+- **Definition:** Refunds whose completion came more than a given number of days after the provider's debit, and the longest wait.
+- **Formula:** `count(refunds where completed_ts - debit status_ts > days)`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
-- **Reads:** upi_refunds, psp_upi_report, pos_payments  
+- **Reads:** upi_refunds, psp_upi_report  
 - **Unit:** refunds
-- **Caveat:** The 5-day rule is applied from the debit; from the request the wait is shorter.
+- **Caveat:** The clock starts at the debit; from the refund request the wait is shorter.
 
 ```sql
-select count(*) refunds, sum(julianday(r.completed_ts)-julianday(s.status_ts)>5) over_5_days, round(max(julianday(r.completed_ts)-julianday(s.status_ts)),1) longest_days, (select count(*) from psp_upi_report x where x.status='success' and x.rrn not in (select rrn from pos_payments where rrn is not null) and x.rrn not in (select rrn from upi_refunds)) extra_debits_never_refunded from upi_refunds r join psp_upi_report s on s.rrn=r.rrn where r.completed_ts is not null
+select count(*) refunds, sum(julianday(r.completed_ts)-julianday(s.status_ts) > :days) over_the_limit, round(max(julianday(r.completed_ts)-julianday(s.status_ts)),1) longest_days from upi_refunds r join psp_upi_report s on s.rrn=r.rrn where r.completed_ts is not null
 ```
 
 **June value:**
 
-| refunds | over_5_days | longest_days | extra_debits_never_refunded |
-|---|---|---|---|
-| 23 | 10 | 7.8 | 3 |
+set by the question: days
 
 ### UPI share of approved payments by day
 
-- **Definition:** For each day: UPI approved payments as a share of all approved payments, and the month's overall share.
+- **Definition:** For each day: UPI approved payments as a share of all approved payments, and the overall share for all the days.
 - **Formula:** `count(approved UPI) / count(approved) per day`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments  
 - **Unit:** percent
-- **Caveat:** June only: the records hold no payments outside June.
+- **Caveat:** The payments cover June only.
 
 ```sql
-select substr(ts,1,10) day, count(*) approved, sum(tender='UPI') upi, round(100.0*sum(tender='UPI')/count(*),1) upi_share_pct from pos_payments where till_status='approved' group by 1 union all select 'June overall', count(*), sum(tender='UPI'), round(100.0*sum(tender='UPI')/count(*),1) from pos_payments where till_status='approved'
+select 0 _order, substr(ts,1,10) day, count(*) approved, sum(tender='UPI') upi, round(100.0*sum(tender='UPI')/count(*),1) upi_share_pct from pos_payments where till_status='approved' group by 2 union all select 1, 'all days', count(*), sum(tender='UPI'), round(100.0*sum(tender='UPI')/count(*),1) from pos_payments where till_status='approved' order by 1, 2
 ```
 
 **June value:**
@@ -1946,12 +1933,12 @@ select substr(ts,1,10) day, count(*) approved, sum(tender='UPI') upi, round(100.
 | 2026-06-26 | 1,375 | 844 | 61.4 |
 | 2026-06-27 | 1,039 | 609 | 58.6 |
 | 2026-06-28 | 1,256 | 780 | 62.1 |
-| June overall | 30,077 | 18,384 | 61.1 |
+| all days | 30,077 | 18,384 | 61.1 |
 
-### UPI timeouts matched to provider rows within 60 seconds on amount
+### UPI timeouts matched to provider rows within a number of seconds
 
-- **Definition:** For each till timeout: how many provider success rows with the same amount started within 60 seconds.
-- **Formula:** `count(provider success rows within 60 s with the same amount) per timeout`
+- **Definition:** For each till timeout: how many provider success rows with the same amount started within the given number of seconds.
+- **Formula:** `count(provider success rows within the seconds, same amount) per timeout`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments, psp_upi_report  
@@ -1959,16 +1946,12 @@ select substr(ts,1,10) day, count(*) approved, sum(tender='UPI') upi, round(100.
 - **Caveat:** Not one-to-one when any timeout has 0 or 2 or more candidates.
 
 ```sql
-select n success_candidates, count(*) timeouts from (select p.bill_id||p.attempt id, (select count(*) from psp_upi_report s where s.status='success' and s.amount_inr=p.amount_inr and abs(julianday(s.initiated_ts)-julianday(p.ts))*86400<=60) n from pos_payments p where p.till_status='failed: no response') group by n order by n
+select n success_candidates, count(*) timeouts from (select (select count(*) from psp_upi_report s where s.status='success' and s.amount_inr=p.amount_inr and abs(julianday(s.initiated_ts)-julianday(p.ts))*86400 <= :seconds) n from pos_payments p where p.till_status='failed: no response') group by n order by n
 ```
 
 **June value:**
 
-| success_candidates | timeouts |
-|---|---|
-| 0 | 12 |
-| 1 | 24 |
-| 2 | 12 |
+set by the question: seconds
 
 ### UPI payments started and not finished: till and provider views
 
@@ -1990,10 +1973,10 @@ select (select count(*) from pos_payments where tender='UPI' and till_status='fa
 |---|---|---|---|---|
 | 145 | 48 | 26 | 750 | 6 |
 
-### Bills with three or more payment attempts, with the sequence
+### Bills with at least a given number of payment attempts, with the sequence
 
-- **Definition:** Each such bill's attempts in order: tender and till status.
-- **Formula:** `group_concat(tender:till_status order by attempt) for bills with 3+ attempts`
+- **Definition:** Each bill with at least the given number of attempts, with its attempts in order: tender and till status.
+- **Formula:** `group_concat(tender:till_status ordered by attempt) for bills with at least n attempts`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** pos_payments  
@@ -2001,38 +1984,12 @@ select (select count(*) from pos_payments where tender='UPI' and till_status='fa
 
 
 ```sql
-select bill_id, count(*) attempts, group_concat(tender||':'||till_status, ' > ') sequence from (select * from pos_payments order by bill_id, cast(attempt as int)) group by bill_id having count(*)>=3 order by attempts desc, bill_id
+select bill_id, count(*) attempts, group_concat(tender||':'||till_status, ' > ' order by cast(attempt as int)) sequence from pos_payments group by bill_id having count(*) >= :min_attempts order by attempts desc, bill_id
 ```
 
 **June value:**
 
-| bill_id | attempts | sequence |
-|---|---|---|
-| B260620-110032 | 4 | UPI:failed: no response > UPI:failed: no response > UPI:failed: no response > cash:approved |
-| B260602-090020 | 3 | UPI:declined > UPI:declined > UPI:approved |
-| B260603-120096 | 3 | UPI:failed > UPI:declined > cash:approved |
-| B260605-110039 | 3 | UPI:declined > UPI:declined > UPI:approved |
-| B260607-010075 | 3 | UPI:declined > UPI:declined > UPI:approved |
-| B260607-130002 | 3 | UPI:declined > UPI:failed > cash:approved |
-| B260609-030032 | 3 | UPI:declined > UPI:failed: no response > UPI:approved |
-| B260609-080039 | 3 | UPI:declined > UPI:failed > UPI:approved |
-| B260609-090000 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260609-110054 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260612-100067 | 3 | UPI:failed > UPI:declined > cash:approved |
-| B260612-120040 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260615-000056 | 3 | UPI:declined > UPI:declined > UPI:approved |
-| B260615-000073 | 3 | UPI:declined > UPI:failed > cash:approved |
-| B260618-060025 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260619-080036 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260619-110143 | 3 | UPI:failed > UPI:declined > cash:approved |
-| B260620-010048 | 3 | UPI:declined > UPI:declined > cash:approved |
-| B260620-030007 | 3 | UPI:declined > UPI:declined > card:approved |
-| B260620-110016 | 3 | UPI:declined > UPI:declined > UPI:approved |
-| B260620-110055 | 3 | UPI:failed: no response > UPI:failed: no response > cash:approved |
-| B260620-120034 | 3 | UPI:failed: no response > UPI:failed: no response > UPI:approved |
-| B260620-120041 | 3 | UPI:failed: no response > UPI:failed > cash:approved |
-| B260620-120072 | 3 | UPI:declined > UPI:failed: no response > UPI:approved |
-| B260625-060004 | 3 | UPI:failed: no response > UPI:declined > cash:approved |
+set by the question: min attempts
 
 
 ## Not recorded: stand-ins only (knowledge layer)
