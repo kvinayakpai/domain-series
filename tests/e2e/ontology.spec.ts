@@ -823,7 +823,9 @@ test('post 19 reports the gaps in the records as listed', async ({ page }) => {
   expect(all.filter((q) => q.kind === 'P')).toHaveLength(gaps.only_a_proxy);
   expect(all.filter((q) => q.kind === 'N')).toHaveLength(gaps.no_answer_at_all);
   expect(all.filter((q) => q.test).map((q) => q.n)).toEqual([1, 2]);
-  expect(all.map((q) => q.n)).toEqual(Array.from({ length: all.length }, (_, i) => i + 1));
+  // Numbers stay fixed: an entry the records turned out to answer is removed and listed under `removed`, never renumbered.
+  const removed = (gaps.removed ?? []).map((r: { n: number }) => r.n);
+  expect([...all.map((q) => q.n), ...removed].sort((x, y) => x - y)).toEqual(Array.from({ length: all.length + removed.length }, (_, i) => i + 1));
   expect(text).toContain(`All ${gaps.questions_listed} questions Store 014 cannot answer`);
   // The groups are folded shut, so read the list's own text rather than what is showing.
   const listText = ((await page.locator('.gaps-list').textContent()) ?? '').replace(/\s+/g, ' ').replace(/[’‘]/g, "'").replace(/[“”]/g, '"');

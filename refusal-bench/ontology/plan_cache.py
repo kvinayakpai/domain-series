@@ -49,7 +49,7 @@ def data_fingerprint():
 
 def logic_fingerprint():
     """A hash of the written-down logic the answer path reads: the metrics' definitions (not their computed values), the knowledge
-    layer's list of questions the records cannot answer, the ontology (less the dates the records cover, which come from the records)
+    layer's list of questions the records cannot answer and what checks taught it (learned.json), the ontology (less the dates the records cover, which come from the records)
     and the date rules. When it changes, stored plans wait for `refresh`. New records alone do not change it."""
     global _LFP
     if _LFP is None:
@@ -57,6 +57,7 @@ def logic_fingerprint():
         h.update(json.dumps([{k: v for k, v in m.items() if k != "value"} for m in json.load(open(SEMANTIC))], sort_keys=True).encode())
         h.update(json.dumps(json.load(open(KNOWLEDGE))["unanswerable"], sort_keys=True).encode())
         h.update((KNOWLEDGE.parent / "gap-questions-in-benchmark.json").read_bytes())
+        h.update((KNOWLEDGE.parent / "learned.json").read_bytes())
         for f in ONTOLOGY:
             h.update("\n".join(l for l in f.read_text().splitlines() if "coverageStart" not in l and "coverageEnd" not in l).encode())
         h.update((ROOT / "refusal-bench" / "guards" / "registry.json").read_bytes())
@@ -131,6 +132,29 @@ def scope_check(question):
     return None
 
 _GAPQ = None
+_LEARNED = None
+def learned_registry():
+    """The knowledge layer's learned entries (learned.json), as normalised question -> entry: questions a check showed the records can
+    answer in full or in part, with who decided. They live in the knowledge layer, so clearing the plan cache does not undo them."""
+    global _LEARNED
+    if _LEARNED is None: _LEARNED = {normalise(e["question"]): e for e in json.load(open(KNOWLEDGE.parent / "learned.json"))["entries"]}
+    return _LEARNED
+
+
+def run_learned(question, e):
+    """The reply for a learned entry: each metric it names, with the entry's fixed settings, then what the records do not hold, taken
+    from the gap entry it points to. Nothing in the reply comes from the question's words."""
+    parts = [run_metric(question, x["metric"], x.get("settings")) for x in e["records_show"]]
+    ok = all(p["decision"] == "answer" for p in parts)
+    text = "\n".join((f"Part {i + 1}: " if len(parts) > 1 else "") + (render_metric(p) if p["decision"] == "answer" else p["message"]) for i, p in enumerate(parts))
+    lim = e.get("records_do_not_show")
+    if lim:
+        g = gap_entry(lim["gap_n"])
+        if g is None: ok = False; text += f"\nGap {lim['gap_n']} is not in the knowledge layer."
+        else: text += "\nWhat the records do not hold: " + g["why_not"] + " To answer that, Store 014 would need: " + g["would_answer_it"] + "."
+    return dict(decision="answer" if ok else "no_record", layers=sorted({p["layers"][0] for p in parts}), learned=e["id"], message=text), text
+
+
 def gap_registry():
     """The knowledge layer's list of questions the records cannot answer, as normalised question -> gap number. A question on it is refused without asking a model."""
     global _GAPQ
@@ -188,11 +212,16 @@ def stored(question, cache=None):
 
 
 def answer(question, plan_fn=None, cache=None, save_new=True):
-    """Stored plan first (no model). A question on the knowledge layer's gap list is refused. Else, when a planner is given, plan once,
+    """A question the knowledge layer learned from a check is answered from its entry; then the stored plan (no model). A question on
+    the knowledge layer's gap list is refused. Else, when a planner is given, plan once,
     check, store, serve. deterministic_answer.py is the path with no planner at all."""
     c = cache if cache is not None else load(); k = key_of(question)
     why = scope_check(question)
     if why: return dict(reply=PREFIX + why, source="scope-check", key=k, status="checked", decision="no_record", layer="knowledge")
+    e = learned_registry().get(normalise(question))
+    if e is not None:    # the knowledge layer learned this one from a check: no plan, no model call
+        r, reply = run_learned(question, e)
+        return dict(reply=reply, source="knowledge-layer learned", key=k, status="checked", decision=r["decision"], layer="semantic")
     hit = stored(question, c)
     if hit: return hit
     n = gap_registry().get(normalise(question))

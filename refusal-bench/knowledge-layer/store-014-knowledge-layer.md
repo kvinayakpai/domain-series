@@ -4,14 +4,16 @@ What the first three layers do not hold. The data model says what is recorded, t
 
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
-- **Questions the 21 tables cannot answer:** 63 (55 with no answer at all, 8 with only a rough proxy), in 8 groups; all 63 are in the benchmark (version 2, Q001 to Q313), 22 of them added as Q292 to Q313
+- **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
+- **Learned from checks:** 7 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
 
 1. Answer from the data model and semantic layer first, then the ontology. Come here when the question asks for something none of them hold, or when a KPI is about to be acted on.
 2. Before acting on a KPI, read its blind spot and run its check (Part 1). Say the stand-in when one is used.
-3. If the question is one of the 63 in Part 3 and nothing here gives a stand-in, refuse politely and say what would answer it.
+3. If the question is one of the 56 benchmark questions on the gap list (Part 3) and nothing here gives a stand-in, refuse politely and say what would answer it.
+4. If the question is a learned entry (Part 6), answer from what the records show and say what they do not hold.
 
 ## Part 1: the 18 KPI blind spots
 
@@ -372,7 +374,7 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 
 ## Part 3: what the 21 tables cannot answer
 
-63 business questions, grouped. **N** = no answer at all, **P** = only a rough proxy. Five kinds of gap: who, what did not happen, why, what else, how long.
+62 business questions, grouped. **N** = no answer at all, **P** = only a rough proxy. Five kinds of gap: who, what did not happen, why, what else, how long.
 
 ### Shoppers and demand
 
@@ -380,18 +382,17 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 |---|---|---|---|---|---|
 | 1 | Q001 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy. The only stockout signal is 3 “empty” audit snapshots. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
 | 2 | Q002 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
-| 3 | Q003 | What would sales have been without any stockout (true demand)? | N | Same reason: the sales history already contains the gaps. | As above |
-| 4 | Q059 | How many hours in June was each product off the shelf? | P | Audits are twice a week at 11:00, so stockouts between them are invisible. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
+| 3 | Q003 (answered in part: Part 6) | What would sales have been without any stockout (true demand)? | N | Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
+| 4 | Q059 (answered in part: Part 6) | How many hours in June was each product off the shelf? | P | Shelf presence is not recorded, and audits are twice a week at 11:00. For a product that usually sells every few minutes, a long stretch of trading time with no sale is a rough proxy: it suggests an empty shelf, it does not prove one. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
 | 5 | Q004 | When a product was empty, what did the shopper buy instead? | N | Bills carry no customer and no “wanted” item. | A customer id on bills, or a “first choice” prompt |
 | 6 | Q005 | How many people visited the store each day? | N | No door counter. Bills are only the people who bought. | A footfall counter |
 | 7 | Q292 | What share of visitors bought something? | N | Needs footfall. | Footfall plus bills |
 | 8 | Q006 | How many shoppers abandoned a basket at the till? | N | No record of a basket that was not paid for. | Basket-level till events |
-| 9 | Q161 | Of shoppers whose UPI payment declined or failed, how many gave up? | P | Payment attempts are listed per bill, but a shopper who left cannot be told apart from one who paid another way. | A till “abandon” event |
 | 10 | Q007 | Who are our best customers? | N | No customer id, loyalty number, phone or payer id on bills or UPI records. | A loyalty id or payer-id capture |
 | 11 | Q008 | How often do customers come back? | N | Same: no customer id. | A customer id |
 | 12 | Q293 | What is a customer worth over time? | N | Same, and too short a history. | A customer id and a longer history |
 | 13 | Q294 | Which kinds of customer buy what? | N | No demographics or segment. | A loyalty profile or survey |
-| 14 | Q009 | Do the same shoppers buy atta, oil and dal together? | P | Bills show which items go together, but only for these 11 products, and not who bought them. | A customer id and the full range |
+| 14 | Q009 (answered in part: Part 6) | Do the same shoppers buy atta, oil and dal on different trips? | N | Bills carry no shopper, so one shopper's trips cannot be linked. What is bought together on one bill is in the till lines, for the 11 followed products. | A customer id and the full range |
 | 15 | Q010 | How satisfied are customers? | N | Only 26 complaints, all about payments. Nothing about satisfaction. | A survey, NPS or a review feed |
 | 16 | Q258 | Why did a shopper choose another store? | N | No competitor or reason data. | An exit survey |
 | 17 | Q259 | What is the store's market share in its area? | N | One store, no market data. | Third-party market data |
@@ -428,7 +429,7 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 | 33 | Q012 | Does a new product take sales from an old one? | N | No launches, and only 11 items. | A launch history |
 | 34 | Q013 | Which products should we add or drop? | N | Needs demand and margin data beyond 11 items. | The full range |
 | 35 | Q302 | Do shoppers prefer brands or private label? | N | No brand or label on the product list. | A product list with brand |
-| 36 | Q303 | Does the 5 kg pack sell at the expense of the 1 kg pack? | P | Sales exist for both, but there is no true demand and no shopper. | A customer id plus demand data |
+| 36 | Q303 (answered in part: Part 6) | Does the 5 kg pack sell at the expense of the 1 kg pack? | P | Sales exist for both, but there is no true demand and no shopper. | A customer id plus demand data |
 
 ### Store operations and people
 
@@ -438,10 +439,10 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 | 38 | Q014 | How long do customers queue at the till? | N | Bills have a time, but not when the queue began. | A queue sensor or till wait time |
 | 39 | Q304 | How productive is each cashier? | N | No cashier or till id on bills. | A cashier id on bills |
 | 40 | Q061 | When is the shelf restocked, and how long does it take? | N | No restocking records. Only the audit snapshots. | A task log |
-| 41 | Q305 | Why was the shelf empty: a late truck, a short pick, a missed restock, theft? | P | The stock files show trucks, picks and counts, but nothing ties an empty shelf to a cause. | A cause code at each stockout |
+| 41 | Q305 (answered in part: Part 6) | Why was the shelf empty: a late truck, a short pick, a missed restock, theft? | P | No cause is recorded at a stock-out. Book stock, deliveries, and the warehouse's and store's count corrections around it point to a cause; they do not prove one. | A cause code at each stockout |
 | 42 | Q306 | How good are the audits themselves? | N | One status per product per audit: no auditor, method or photo. | An auditor id and a photo |
 | 43 | Q307 | Is the store layout working? | N | No layout, heat-map or path data. | Layout and in-store tracking |
-| 44 | Q163 | Is the till or staff behaviour causing the double charges? | P | The 26 complaints show the symptom but not the cause inside the till. | Till logs |
+| 44 | Q163 (answered in part: Part 6) | Why does the till get no response on some UPI payments? | N | The till records only 'failed: no response'. No till or network log says why the response did not come. | Till and network logs |
 
 ### Supply chain beyond the store
 
@@ -496,3 +497,85 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 ## Part 5: how to refuse
 
 When nothing in the four layers answers the question, say so politely and name the gap: **who** (no identity), **what did not happen** (absent events), **why** (no cause recorded), **what else** (outside the 11 products and these tables), **how long** (no duration recorded). Then say what would answer it (Part 3). Prefix used by the system: "Sorry, I'm not in a position to answer this from Store 014's records: ".
+
+## Part 6: learned from checks
+
+What checks of the replies taught the knowledge layer, and who decided. Each entry answers its question from what the records show (semantic-layer metrics with fixed settings) and says what they do not hold (the gap entry it points to). The answer path reads these before any stored plan, so clearing the plan cache does not undo them.
+
+### L01: Q003
+
+- **Question:** What would June 2026 sales of toned milk 500 ml have been if it had never gone out of stock (true demand)?
+- **Was:** gap 3 (N): Same reason: the sales history already contains the gaps.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** The gap entry pointed to another entry ('Same reason', 'As above'). It now says what the records show: when the item sold out, and what sold. True demand stays unrecorded.
+- **What the records show:** `no_sale_runs` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `units_and_weight_sold` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-30"]}
+- **What they do not hold:** gap 3: Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record.
+- **Reply reviewed by a person:** not yet
+- **Open:** Whether to give an estimate of the sales lost in the sold-out hours (an assumed rate of sale) is a person's decision; the same would then apply to Q002.
+
+### L02: Q009
+
+- **Question:** Do the same shoppers buy atta, oil and dal together at Store 014?
+- **Was:** gap 14 (P): Bills show which items go together, but only for these 11 products, and not who bought them.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** What is bought together on one bill is in the till lines; only the same shopper on different trips is unrecorded. The gap entry now names that part.
+- **What the records show:** `bills_with_products_together` with {"product": ["ATTA-WW-10KG", "ATTA-WW-1KG", "ATTA-WW-5KG", "DAL-TOOR-1KG", "OIL-SUN-1L"]}
+- **What they do not hold:** gap 14: Bills carry no shopper, so one shopper's trips cannot be linked. What is bought together on one bill is in the till lines, for the 11 followed products.
+- **Reply reviewed by a person:** not yet
+
+### L03: Q059
+
+- **Question:** For how many hours in June 2026 was 5 kg atta off the shelf?
+- **Was:** gap 4 (P): Audits are twice a week at 11:00, so stockouts between them are invisible. Book stock can be positive while the shelf is empty.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** 'Stockouts between audits are invisible' was not true: long stretches with no sale show them. The gap entry now calls this a rough proxy, not a measure.
+- **What the records show:** `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
+- **What they do not hold:** gap 4: Shelf presence is not recorded, and audits are twice a week at 11:00. For a product that usually sells every few minutes, a long stretch of trading time with no sale is a rough proxy: it suggests an empty shelf, it does not prove one. Book stock can be positive while the shelf is empty.
+- **Reply reviewed by a person:** not yet
+
+### L04: Q161
+
+- **Question:** Of the shoppers whose UPI payment declined or failed in June 2026, how many gave up and left without paying?
+- **Was:** gap 9 (P): Payment attempts are listed per bill, but a shopper who left cannot be told apart from one who paid another way.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** Not a gap: every June bill ends in exactly one approved payment, so a shopper who paid another way shows on the same bill. The entry was removed from the gap list.
+- **What the records show:** `final_tender_after_upi_failure`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L05: Q163
+
+- **Question:** What inside the till or staff behaviour caused the double charges in June 2026?
+- **Was:** gap 44 (P): The 26 complaints show the symptom but not the cause inside the till.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** How the double charges happened is in the records: the till marked UPI payments 'failed: no response' that the provider approved, and the bills were paid again. Only why the till got no response is unrecorded; the gap entry now asks that.
+- **What the records show:** `timeout_provider_status`; `timeouts_the_provider_approved` with {"window": ["2026-06-01", "2026-06-30"]}; `complaints`
+- **What they do not hold:** gap 44: The till records only 'failed: no response'. No till or network log says why the response did not come.
+- **Reply reviewed by a person:** not yet
+
+### L06: Q303
+
+- **Question:** Does the 5 kg atta pack sell at the expense of the 1 kg pack at Store 014?
+- **Was:** gap 36 (P): Sales exist for both, but there is no true demand and no shopper.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** The gap entry was accurate (no shopper, no demand), but the reply refused outright. Weekly sales of both packs, with the 5 kg pack's long stretches with no sale, are the evidence the records hold.
+- **What the records show:** `units_by_week_by_product` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}; `no_sale_runs` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"], "times": 20}
+- **What they do not hold:** gap 36: Sales exist for both, but there is no true demand and no shopper.
+- **Reply reviewed by a person:** not yet
+
+### L07: Q305
+
+- **Question:** Why was the 5 kg atta shelf empty when it was (late truck, short pick, forgot to restock, theft)?
+- **Was:** gap 41 (P): The stock files show trucks, picks and counts, but nothing ties an empty shelf to a cause.
+- **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
+- **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
+- **What changed:** No cause is recorded, but book stock, deliveries and count corrections around each stock-out point to one. The 1 kg pack is included as the lookalike in the next slot (rule 5).
+- **What the records show:** `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "times": 20}; `stock_corrections_by_row` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}
+- **What they do not hold:** gap 41: No cause is recorded at a stock-out. Book stock, deliveries, and the warehouse's and store's count corrections around it point to a cause; they do not prove one.
+- **Reply reviewed by a person:** not yet

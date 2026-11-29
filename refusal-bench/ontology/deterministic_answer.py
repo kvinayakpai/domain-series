@@ -3,6 +3,7 @@ same metric and settings, or the same record query, get the same reply too, beca
 Order (the first that applies wins; each step is code reading written-down knowledge):
   1 scope check     a store the records are not about -> refuse
   2 gap list        the knowledge layer's questions the records cannot answer -> refuse, with the layer's reason
+  2b learned       the knowledge layer's entries learned from checks (learned.json) -> what the records show, and what they do not hold
   3 meaning         meaning.py: the question is one metric of the semantic layer with its settings (products, dates, values) -> run it
   4 resolver        resolver.py: the question is one record kind with filters and dates, matched to the ontology -> code writes the SQL
   5 stored plan     a plan accepted earlier for this exact wording (plan_cache.stored); other wordings of it do not reach it
@@ -48,6 +49,10 @@ def answer(question, cache=None):
     if n is not None:
         r, reply = C.run_plan_any(question, {"gap": n})
         return dict(reply=reply, source="gap-list", key=k, decision="no_record")
+    e = C.learned_registry().get(C.normalise(question))
+    if e is not None:
+        r, reply = C.run_learned(question, e)
+        return dict(reply=reply, source="knowledge-learned", key=k, decision=r["decision"], learned=e["id"])
     mr = meaning.read(question)
     if "metric" in mr:
         r = C.run_metric(question, mr["metric"], mr["settings"])
