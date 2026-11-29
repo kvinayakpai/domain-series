@@ -49,25 +49,9 @@ const heroes = [
   },
 ];
 
-test('the opener quotes the world correctly', async ({ page }) => {
-  const text = await articleText(page, 'why-domain/');
-  const [osa, otif, pay] = heroes;
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-  const expected = [
-    `I followed ${words[retail.record_accuracy.items]} everyday items on its shelves hour by hour through June 2026`,
-    // The three KPIs, each measured twice and named in plain text: since 2 November 2026 posts link
-    // only to outside sources.
-    `On-shelf availability of 5 kg atta in June: ${osa.reported} by the books, ${osa.observed} on the shelf.`,
-    `On time, in full for June's deliveries: ${otif.reported} by the warehouse's report, ${otif.observed} with every case right.`,
-    `Payment success for UPI one Saturday evening: ${pay.reported} at the till, ${pay.observed} at the store's bank.`,
-    "Book stock cannot see the shelf, a shipping notice cannot see inside a pallet, and a till cannot see the customer's bank.",
-    'The series has 24 short blogs, one idea each, counting Part 1.',
-    'Eighteen KPI blogs, one KPI each',
-    'Four linking blogs',
-  ];
-  for (const e of expected) expect(text, e).toContain(e);
-  await expect(page.locator('article figure.picture img')).toHaveCount(3);
-  // The opener has no x-ray of its own; it starts the series.
+// The opener and the second article are LinkedIn's text; linkedin.spec.ts checks them.
+test('the opener starts the series', async ({ page }) => {
+  await page.goto('why-domain/');
   await expect(page.locator('.xray')).toHaveCount(0);
   await expect(page.locator('.post-domain')).toHaveText('Start here');
 });
@@ -152,7 +136,7 @@ test('each domain post opens with its KPI x-rayed, linked to the KPI page', asyn
   }
 });
 
-test('the home page lists the twenty-three posts by part, each with what actually happened', async ({ page }) => {
+test('the home page lists the twenty-four posts by part, each with what actually happened', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.part')).toHaveCount(4);
   const counts = { shelf: 8, truck: 5, money: 5, together: 4 } as const;
@@ -166,7 +150,7 @@ test('the home page lists the twenty-three posts by part, each with what actuall
     await expect(row.locator('.note')).toContainText(h.observed);
   }
   for (const slug of ['retail', 'logistics', 'payments', 'who-saw-what']) await expect(page.locator(`#part-together ~ .part-posts .is-story a[href$="/${slug}/"]`)).toHaveCount(1);
-  await expect(page.locator('#contents-title')).toHaveText('Season 1: Store 014, in 23 short posts');
+  await expect(page.locator('#contents-title')).toHaveText('Season 1: Store 014, in 24 short posts');
   // Every page leads readers to the opener and the KPI page.
   await expect(page.locator('header nav a[href$="/why-domain/"]')).toHaveText('Start here');
   await expect(page.locator('header nav a[href$="/kpis/"]')).toHaveText('KPIs');
