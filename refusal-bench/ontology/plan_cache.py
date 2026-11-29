@@ -57,7 +57,7 @@ def logic_fingerprint():
         h.update(json.dumps([{k: v for k, v in m.items() if k != "value"} for m in json.load(open(SEMANTIC))], sort_keys=True).encode())
         h.update(json.dumps(json.load(open(KNOWLEDGE))["unanswerable"], sort_keys=True).encode())
         h.update((KNOWLEDGE.parent / "gap-questions-in-benchmark.json").read_bytes())
-        h.update((KNOWLEDGE.parent / "learned.json").read_bytes())
+        h.update((KNOWLEDGE.parent / "learned.json").read_bytes()); h.update((KNOWLEDGE.parent / "readings.json").read_bytes())
         for f in ONTOLOGY:
             h.update("\n".join(l for l in f.read_text().splitlines() if "coverageStart" not in l and "coverageEnd" not in l).encode())
         h.update((ROOT / "refusal-bench" / "guards" / "registry.json").read_bytes())
@@ -141,12 +141,59 @@ def learned_registry():
     return _LEARNED
 
 
+_READINGS = None
+def reading_registry():
+    """The knowledge layer's readings (readings.json) as normalised question -> entry: what the figures of an answered reply show, written once, with who decided."""
+    global _READINGS
+    if _READINGS is None: _READINGS = {normalise(e["question"]): e for e in json.load(open(KNOWLEDGE.parent / "readings.json"))["entries"]}
+    return _READINGS
+
+
+def apply_reading(question, e, reply):
+    """The reply, then the extra figures the entry names, then its reading lines."""
+    parts = [run_metric(question, x["metric"], x.get("settings")) for x in e.get("also_show", [])]
+    text = reply + "".join("\nAlso: " + (render_metric(p) if p["decision"] == "answer" else p["message"]) for p in parts)
+    return text + "".join("\nWhat the records show: " + line for line in e["reading"])
+
+
+_NUM = None
+def numbers_in(t):
+    """The numbers in a text, as comparable strings: no thousands commas, no sign, no trailing zeros after a decimal point, no leading zeros (09 is 9)."""
+    import re
+    out = set()
+    for n in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", t):
+        n = n.replace(",", "").lstrip("-+")
+        n = n.rstrip("0").rstrip(".") if "." in n else n
+        out.add(n.lstrip("0") or "0")
+    return out
+
+
+def reading_numbers_missing(question, e, reply):
+    """Numbers in an entry's reading that its reply (with the extra figures) does not print and the question does not hold."""
+    parts = [run_metric(question, x["metric"], x.get("settings")) for x in e.get("also_show", [])]
+    shown = reply + "\n" + question + "".join("\n" + (render_metric(p) if p["decision"] == "answer" else p["message"]) for p in parts)
+    have = numbers_in(shown)
+    return sorted(n for line in e["reading"] for n in numbers_in(line) if n not in have)
+
+
+def _old_reading_numbers_missing(question, e):
+    """Numbers in an entry's reading that are not in the figures it shows (or in the question). A reading may not hold a number the records did not just print."""
+    import re
+    parts = [run_metric(question, x["metric"], x.get("settings")) for x in e["records_show"]]
+    shown = "\n".join(render_metric(p) if p["decision"] == "answer" else p["message"] for p in parts) + "\n" + question
+    num = lambda t: {n.replace(",", "").rstrip(".").lstrip("-+") for n in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", t)}
+    have = num(shown)
+    return sorted(n for line in e.get("reading", []) for n in num(line) if n not in have and n.rstrip("0").rstrip(".") not in {h.rstrip("0").rstrip(".") for h in have})
+
+
 def run_learned(question, e):
     """The reply for a learned entry: each metric it names, with the entry's fixed settings, then what the records do not hold, taken
     from the gap entry it points to. Nothing in the reply comes from the question's words."""
     parts = [run_metric(question, x["metric"], x.get("settings")) for x in e["records_show"]]
     ok = all(p["decision"] == "answer" for p in parts)
     text = "\n".join((f"Part {i + 1}: " if len(parts) > 1 else "") + (render_metric(p) if p["decision"] == "answer" else p["message"]) for i, p in enumerate(parts))
+    for line in e.get("reading", []):    # a reading: what the figures above show, written once and checked (every number in it must be in the figures above or the question)
+        text += "\nWhat the records show: " + line
     lim = e.get("records_do_not_show")
     if lim:
         g = gap_entry(lim["gap_n"]) if "gap_n" in lim else lim    # a gap on the list, or the entry's own text for what the records do not hold

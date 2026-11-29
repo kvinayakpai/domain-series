@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 96
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 78
+- **Metrics:** 136
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 118
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -89,7 +89,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Provider confirmation delay (success rows) | schema | median 0.0, max 97206.0 (n = 18410)  |
 | Sales | Units and weight sold | schema | see below  |
 | Payments | UPI fee at a given rate and cap | ontology | set by the question: above, cap, rate pct rupees |
-| Payments | Bills retried by UPI after a decline | ontology | 301 / 306  |
+| Payments | Bills retried by UPI after a decline | ontology | 577 / 301 / 306 / 285  |
 | Payments | Refunds slower than a given number of days, counted from the customer's debit | ontology | set by the question: days refunds |
 | Sales | Share of daily takings by tender | schema | see below  |
 | Payments | UPI share of approved payments by day | schema | see below  |
@@ -118,6 +118,46 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Provider rows with a bill reference | schema | 19166 / 0 / 19166  |
 | Sales | Till lines priced below the list price | schema | see below  |
 | Stock | Sales missed in the long stretches without a sale, at the product's ordinary rate | knowledge | set by the question: times units |
+| Payments | Refund wait, request to completion | schema | 23 / 48 / 77.2 / 72 / 120  |
+| Payments | Complaint resolution, median and mean | schema | 26 / 1 / 71.19 / 72 / 120  |
+| Sales | Weekly units, week 1 to week 2 | schema | see below  |
+| Sales | Daily units on weekdays and weekends | schema | see below  |
+| Sales | Units sold each day | schema | see below  |
+| Stock | Book stock at each day's close | schema | see below  |
+| Stock | Shelf audits | schema | see below  |
+| Stock | Availability: shelf audits against book stock | schema | see below  |
+| Stock | Expired write-offs as a share of fresh deliveries | schema | see below  |
+| Stock | Forecast against sales | schema | 4122.25 / 4084 / 38.25 / 0.9 / 0.9  |
+| Sales | Sales in May and June, same length | schema | 1275071 / 1243937 / -31134 / -2.4  |
+| Logistics | Order lines shipped short | schema | see below  |
+| Payments | Refunds in the settlements against the refunds table | schema | see below  |
+| Logistics | Shipment arrivals against their slots | schema | see below  |
+| Logistics | Fresh deliveries by route and item | schema | see below  |
+| Payments | UPI timeouts by day | schema | see below  |
+| Payments | UPI timeouts by hour, against the monthly rate | schema | set by the question: min timeouts hours |
+| Payments | UPI attempts not approved at the till | schema | see below  |
+| Payments | Provider confirmation delay by day | schema | see below  |
+| Payments | UPI settlement by day | schema | see below  |
+| Payments | Till line totals against approved payments | schema | 27760 / 0 / 13851 / 16226  |
+| Sales | Margin at list price and cost | schema | see below  |
+| Payments | How bills with an extra debit finally paid | schema | see below  |
+| Sales | Revenue by flow with share | schema | see below  |
+| Supply | Shelf life on arrival by item | schema | see below  |
+| Payments | UPI timeouts in a time window by the provider's final status | schema | set by the question: from minute, to minute timeouts |
+| Supply | Delivered, sold and written off | schema | see below  |
+| Stock | Stock corrections at cost, day by day | schema | see below  |
+| Sales | Average units per day, selling days and all days | schema | see below  |
+| Supply | Days with no shipment arriving | schema | see below  |
+| Supply | Vehicles used by shipments | schema | TRK-07 / 25 / 1.85  |
+| Payments | UPI settlement against the day before, by weekday | schema | see below  |
+| Payments | Lowest settlement days | schema | see below  |
+| Payments | UPI attempts not approved, by kind and rate | schema | 19166 / 589 / 145 / 48 / 193 / 0.76 / 1.01 / 782  |
+| Payments | Fees recorded in the UPI settlements | schema | 0 / 10798593.78 / 0 / 29  |
+| Sales | Takings by day with weekday | schema | see below  |
+| Sales | Till-line revenue by tender, by day | schema | see below  |
+| Stock | Write-offs by reason with the total | schema | see below  |
+| Supply | How often the tables agree where they join | schema | see below  |
+| Stock | Units lost together | schema | see below  |
 
 ## Sales
 
@@ -790,6 +830,618 @@ from pos_lines l join products p on p.sku = l.sku_scanned where {product:l.sku_s
 | RICE-SM-5KG | 349 | 349 | 349 | 1,234 | 1,252 | 0 | 0 |
 | SUGAR-1KG | 48 | 48 | 48 | 1,050 | 1,065 | 0 | 0 |
 
+### Weekly units, week 1 to week 2
+
+- **Definition:** For each followed item: units sold in the first 7 days of June (1 to 7 June) and in the next 7 (8 to 14 June), and the change in percent, largest fall first.
+- **Formula:** `sum(units_sold) by 7-day week from 1 June`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** daily_sales  
+- **Unit:** units
+- **Caveat:** Weeks here are 1 to 7 and 8 to 14 June, not calendar weeks.
+
+```sql
+with w as (select sku, sum(case when date between '2026-06-01' and '2026-06-07' then units_sold end) week_1, sum(case when date between '2026-06-08' and '2026-06-14' then units_sold end) week_2 from daily_sales where {product:sku} group by sku)
+select sku, week_1, week_2, round(100.0*(week_2-week_1)/week_1,1) change_pct, case when week_2 < week_1/2.0 then 'fell by more than half' else '' end flag from w order by 4
+```
+
+**June value:**
+
+| sku | week_1 | week_2 | change_pct | flag |
+|---|---|---|---|---|
+| ATTA-WW-5KG | 217 | 88 | -59.4 | fell by more than half |
+| ATTA-WW-10KG | 87 | 61 | -29.9 |  |
+| SUGAR-1KG | 164 | 117 | -28.7 |  |
+| CURD-500G | 542 | 454 | -16.2 |  |
+| RICE-SM-5KG | 180 | 153 | -15 |  |
+| ATTA-WW-1KG | 238 | 207 | -13 |  |
+| DAL-TOOR-1KG | 158 | 139 | -12 |  |
+| OIL-SUN-1L | 210 | 195 | -7.1 |  |
+| MILK-TONED-500ML | 2,094 | 2,064 | -1.4 |  |
+| MILK-FC-500ML | 728 | 829 | 13.9 |  |
+| BREAD-WHITE-400G | 350 | 441 | 26 |  |
+
+### Daily units on weekdays and weekends
+
+- **Definition:** For the chosen item over the chosen dates (till lines): selling days, units and the average per selling day on weekdays (Monday to Friday) and on weekends.
+- **Formula:** `avg(units per selling day) by day type`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines  
+- **Unit:** units
+- **Caveat:** A day with no sale is not counted. Till lines hold the followed items only.
+
+```sql
+select case when strftime('%w', d) in ('0','6') then 'weekend' else 'weekday' end day_type, count(*) selling_days, sum(u) units, round(1.0*sum(u)/count(*),1) per_selling_day from (select substr(bill_ts,1,10) d, sum(qty) u from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1) group by 1 order by 1 desc
+```
+
+**June value:**
+
+| day_type | selling_days | units | per_selling_day |
+|---|---|---|---|
+| weekend | 16 | 12,539 | 783.7 |
+| weekday | 40 | 26,465 | 661.6 |
+
+### Units sold each day
+
+- **Definition:** Packs sold of the chosen items on each of the chosen days (a day with no sale shows 0).
+- **Formula:** `daily_sales.units_sold by date`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** daily_sales  
+- **Unit:** units
+- **Caveat:** Only the eleven followed items. A zero is a day with no sale, which is not the same as a day without demand.
+
+```sql
+select date, sku, units_sold from daily_sales where {product:sku} and {window:date} order by sku, date
+```
+
+**June value:**
+
+| date | sku | units_sold |
+|---|---|---|
+| 2026-06-01 | ATTA-WW-10KG | 10 |
+| 2026-06-02 | ATTA-WW-10KG | 13 |
+| 2026-06-03 | ATTA-WW-10KG | 12 |
+| 2026-06-04 | ATTA-WW-10KG | 7 |
+| 2026-06-05 | ATTA-WW-10KG | 17 |
+| 2026-06-06 | ATTA-WW-10KG | 11 |
+| 2026-06-07 | ATTA-WW-10KG | 17 |
+| 2026-06-08 | ATTA-WW-10KG | 4 |
+| 2026-06-09 | ATTA-WW-10KG | 5 |
+| 2026-06-10 | ATTA-WW-10KG | 7 |
+| 2026-06-11 | ATTA-WW-10KG | 6 |
+| 2026-06-12 | ATTA-WW-10KG | 16 |
+| 2026-06-13 | ATTA-WW-10KG | 13 |
+| 2026-06-14 | ATTA-WW-10KG | 10 |
+| 2026-06-15 | ATTA-WW-10KG | 10 |
+| 2026-06-16 | ATTA-WW-10KG | 4 |
+| 2026-06-17 | ATTA-WW-10KG | 10 |
+| 2026-06-18 | ATTA-WW-10KG | 9 |
+| 2026-06-19 | ATTA-WW-10KG | 14 |
+| 2026-06-20 | ATTA-WW-10KG | 10 |
+| 2026-06-21 | ATTA-WW-10KG | 9 |
+| 2026-06-22 | ATTA-WW-10KG | 9 |
+| 2026-06-23 | ATTA-WW-10KG | 12 |
+| 2026-06-24 | ATTA-WW-10KG | 15 |
+| 2026-06-25 | ATTA-WW-10KG | 11 |
+| 2026-06-26 | ATTA-WW-10KG | 13 |
+| 2026-06-27 | ATTA-WW-10KG | 8 |
+| 2026-06-28 | ATTA-WW-10KG | 5 |
+| 2026-06-01 | ATTA-WW-1KG | 22 |
+| 2026-06-02 | ATTA-WW-1KG | 35 |
+| 2026-06-03 | ATTA-WW-1KG | 41 |
+| 2026-06-04 | ATTA-WW-1KG | 24 |
+| 2026-06-05 | ATTA-WW-1KG | 24 |
+| 2026-06-06 | ATTA-WW-1KG | 52 |
+| 2026-06-07 | ATTA-WW-1KG | 40 |
+| 2026-06-08 | ATTA-WW-1KG | 27 |
+| 2026-06-09 | ATTA-WW-1KG | 24 |
+| 2026-06-10 | ATTA-WW-1KG | 41 |
+| 2026-06-11 | ATTA-WW-1KG | 31 |
+| 2026-06-12 | ATTA-WW-1KG | 24 |
+| 2026-06-13 | ATTA-WW-1KG | 28 |
+| 2026-06-14 | ATTA-WW-1KG | 32 |
+| 2026-06-15 | ATTA-WW-1KG | 24 |
+| 2026-06-16 | ATTA-WW-1KG | 22 |
+| 2026-06-17 | ATTA-WW-1KG | 45 |
+| 2026-06-18 | ATTA-WW-1KG | 28 |
+| 2026-06-19 | ATTA-WW-1KG | 25 |
+| 2026-06-20 | ATTA-WW-1KG | 25 |
+| 2026-06-21 | ATTA-WW-1KG | 35 |
+| 2026-06-22 | ATTA-WW-1KG | 14 |
+| 2026-06-23 | ATTA-WW-1KG | 24 |
+| 2026-06-24 | ATTA-WW-1KG | 28 |
+| 2026-06-25 | ATTA-WW-1KG | 15 |
+| 2026-06-26 | ATTA-WW-1KG | 26 |
+| 2026-06-27 | ATTA-WW-1KG | 25 |
+| 2026-06-28 | ATTA-WW-1KG | 45 |
+| 2026-06-01 | ATTA-WW-5KG | 30 |
+| 2026-06-02 | ATTA-WW-5KG | 36 |
+| 2026-06-03 | ATTA-WW-5KG | 22 |
+| 2026-06-04 | ATTA-WW-5KG | 28 |
+| 2026-06-05 | ATTA-WW-5KG | 32 |
+| 2026-06-06 | ATTA-WW-5KG | 25 |
+| 2026-06-07 | ATTA-WW-5KG | 44 |
+| 2026-06-08 | ATTA-WW-5KG | 9 |
+| 2026-06-09 | ATTA-WW-5KG | 11 |
+| 2026-06-10 | ATTA-WW-5KG | 22 |
+| 2026-06-11 | ATTA-WW-5KG | 1 |
+| 2026-06-12 | ATTA-WW-5KG | 0 |
+| 2026-06-13 | ATTA-WW-5KG | 22 |
+| 2026-06-14 | ATTA-WW-5KG | 23 |
+| 2026-06-15 | ATTA-WW-5KG | 22 |
+| 2026-06-16 | ATTA-WW-5KG | 17 |
+| 2026-06-17 | ATTA-WW-5KG | 11 |
+| 2026-06-18 | ATTA-WW-5KG | 31 |
+| 2026-06-19 | ATTA-WW-5KG | 27 |
+| 2026-06-20 | ATTA-WW-5KG | 21 |
+| 2026-06-21 | ATTA-WW-5KG | 43 |
+| 2026-06-22 | ATTA-WW-5KG | 20 |
+| 2026-06-23 | ATTA-WW-5KG | 5 |
+| 2026-06-24 | ATTA-WW-5KG | 0 |
+| 2026-06-25 | ATTA-WW-5KG | 0 |
+| 2026-06-26 | ATTA-WW-5KG | 0 |
+| 2026-06-27 | ATTA-WW-5KG | 44 |
+| 2026-06-28 | ATTA-WW-5KG | 21 |
+| 2026-06-01 | BREAD-WHITE-400G | 59 |
+| 2026-06-02 | BREAD-WHITE-400G | 59 |
+| 2026-06-03 | BREAD-WHITE-400G | 31 |
+| 2026-06-04 | BREAD-WHITE-400G | 54 |
+| 2026-06-05 | BREAD-WHITE-400G | 30 |
+| 2026-06-06 | BREAD-WHITE-400G | 73 |
+| 2026-06-07 | BREAD-WHITE-400G | 44 |
+| 2026-06-08 | BREAD-WHITE-400G | 40 |
+| 2026-06-09 | BREAD-WHITE-400G | 37 |
+| 2026-06-10 | BREAD-WHITE-400G | 73 |
+| 2026-06-11 | BREAD-WHITE-400G | 68 |
+| 2026-06-12 | BREAD-WHITE-400G | 74 |
+| 2026-06-13 | BREAD-WHITE-400G | 79 |
+| 2026-06-14 | BREAD-WHITE-400G | 70 |
+| 2026-06-15 | BREAD-WHITE-400G | 63 |
+| 2026-06-16 | BREAD-WHITE-400G | 39 |
+| 2026-06-17 | BREAD-WHITE-400G | 79 |
+| 2026-06-18 | BREAD-WHITE-400G | 49 |
+| 2026-06-19 | BREAD-WHITE-400G | 78 |
+| 2026-06-20 | BREAD-WHITE-400G | 105 |
+| 2026-06-21 | BREAD-WHITE-400G | 51 |
+| 2026-06-22 | BREAD-WHITE-400G | 49 |
+| 2026-06-23 | BREAD-WHITE-400G | 45 |
+| 2026-06-24 | BREAD-WHITE-400G | 48 |
+| 2026-06-25 | BREAD-WHITE-400G | 52 |
+| 2026-06-26 | BREAD-WHITE-400G | 67 |
+| 2026-06-27 | BREAD-WHITE-400G | 100 |
+| 2026-06-28 | BREAD-WHITE-400G | 58 |
+| 2026-06-01 | CURD-500G | 112 |
+| 2026-06-02 | CURD-500G | 38 |
+| 2026-06-03 | CURD-500G | 59 |
+| 2026-06-04 | CURD-500G | 88 |
+| 2026-06-05 | CURD-500G | 58 |
+| 2026-06-06 | CURD-500G | 58 |
+| 2026-06-07 | CURD-500G | 129 |
+| 2026-06-08 | CURD-500G | 50 |
+| 2026-06-09 | CURD-500G | 72 |
+| 2026-06-10 | CURD-500G | 74 |
+| 2026-06-11 | CURD-500G | 66 |
+| 2026-06-12 | CURD-500G | 53 |
+| 2026-06-13 | CURD-500G | 77 |
+| 2026-06-14 | CURD-500G | 62 |
+| 2026-06-15 | CURD-500G | 47 |
+| 2026-06-16 | CURD-500G | 133 |
+| 2026-06-17 | CURD-500G | 34 |
+| 2026-06-18 | CURD-500G | 72 |
+| 2026-06-19 | CURD-500G | 55 |
+| 2026-06-20 | CURD-500G | 55 |
+| 2026-06-21 | CURD-500G | 79 |
+| 2026-06-22 | CURD-500G | 53 |
+| 2026-06-23 | CURD-500G | 62 |
+| 2026-06-24 | CURD-500G | 48 |
+| 2026-06-25 | CURD-500G | 63 |
+| 2026-06-26 | CURD-500G | 53 |
+| 2026-06-27 | CURD-500G | 87 |
+| 2026-06-28 | CURD-500G | 105 |
+| 2026-06-01 | DAL-TOOR-1KG | 16 |
+| 2026-06-02 | DAL-TOOR-1KG | 13 |
+| 2026-06-03 | DAL-TOOR-1KG | 34 |
+| 2026-06-04 | DAL-TOOR-1KG | 10 |
+| 2026-06-05 | DAL-TOOR-1KG | 42 |
+| 2026-06-06 | DAL-TOOR-1KG | 27 |
+| 2026-06-07 | DAL-TOOR-1KG | 16 |
+| 2026-06-08 | DAL-TOOR-1KG | 11 |
+| 2026-06-09 | DAL-TOOR-1KG | 15 |
+| 2026-06-10 | DAL-TOOR-1KG | 29 |
+| 2026-06-11 | DAL-TOOR-1KG | 19 |
+| 2026-06-12 | DAL-TOOR-1KG | 22 |
+| 2026-06-13 | DAL-TOOR-1KG | 14 |
+| 2026-06-14 | DAL-TOOR-1KG | 29 |
+| 2026-06-15 | DAL-TOOR-1KG | 14 |
+| 2026-06-16 | DAL-TOOR-1KG | 12 |
+| 2026-06-17 | DAL-TOOR-1KG | 10 |
+| 2026-06-18 | DAL-TOOR-1KG | 19 |
+| 2026-06-19 | DAL-TOOR-1KG | 21 |
+| 2026-06-20 | DAL-TOOR-1KG | 22 |
+| 2026-06-21 | DAL-TOOR-1KG | 22 |
+| 2026-06-22 | DAL-TOOR-1KG | 15 |
+| 2026-06-23 | DAL-TOOR-1KG | 12 |
+| 2026-06-24 | DAL-TOOR-1KG | 14 |
+| 2026-06-25 | DAL-TOOR-1KG | 21 |
+| 2026-06-26 | DAL-TOOR-1KG | 16 |
+| 2026-06-27 | DAL-TOOR-1KG | 20 |
+| 2026-06-28 | DAL-TOOR-1KG | 24 |
+| 2026-06-01 | MILK-FC-500ML | 99 |
+| 2026-06-02 | MILK-FC-500ML | 123 |
+| 2026-06-03 | MILK-FC-500ML | 81 |
+| 2026-06-04 | MILK-FC-500ML | 74 |
+| 2026-06-05 | MILK-FC-500ML | 99 |
+| 2026-06-06 | MILK-FC-500ML | 151 |
+| 2026-06-07 | MILK-FC-500ML | 101 |
+| 2026-06-08 | MILK-FC-500ML | 121 |
+| 2026-06-09 | MILK-FC-500ML | 158 |
+| 2026-06-10 | MILK-FC-500ML | 87 |
+| 2026-06-11 | MILK-FC-500ML | 142 |
+| 2026-06-12 | MILK-FC-500ML | 109 |
+| 2026-06-13 | MILK-FC-500ML | 122 |
+| 2026-06-14 | MILK-FC-500ML | 90 |
+| 2026-06-15 | MILK-FC-500ML | 88 |
+| 2026-06-16 | MILK-FC-500ML | 84 |
+| 2026-06-17 | MILK-FC-500ML | 90 |
+| 2026-06-18 | MILK-FC-500ML | 94 |
+| 2026-06-19 | MILK-FC-500ML | 84 |
+| 2026-06-20 | MILK-FC-500ML | 186 |
+| 2026-06-21 | MILK-FC-500ML | 76 |
+| 2026-06-22 | MILK-FC-500ML | 114 |
+| 2026-06-23 | MILK-FC-500ML | 102 |
+| 2026-06-24 | MILK-FC-500ML | 61 |
+| 2026-06-25 | MILK-FC-500ML | 109 |
+| 2026-06-26 | MILK-FC-500ML | 98 |
+| 2026-06-27 | MILK-FC-500ML | 76 |
+| 2026-06-28 | MILK-FC-500ML | 97 |
+| 2026-06-01 | MILK-TONED-500ML | 265 |
+| 2026-06-02 | MILK-TONED-500ML | 395 |
+| 2026-06-03 | MILK-TONED-500ML | 313 |
+| 2026-06-04 | MILK-TONED-500ML | 224 |
+| 2026-06-05 | MILK-TONED-500ML | 292 |
+| 2026-06-06 | MILK-TONED-500ML | 340 |
+| 2026-06-07 | MILK-TONED-500ML | 265 |
+| 2026-06-08 | MILK-TONED-500ML | 289 |
+| 2026-06-09 | MILK-TONED-500ML | 389 |
+| 2026-06-10 | MILK-TONED-500ML | 280 |
+| 2026-06-11 | MILK-TONED-500ML | 274 |
+| 2026-06-12 | MILK-TONED-500ML | 222 |
+| 2026-06-13 | MILK-TONED-500ML | 335 |
+| 2026-06-14 | MILK-TONED-500ML | 275 |
+| 2026-06-15 | MILK-TONED-500ML | 299 |
+| 2026-06-16 | MILK-TONED-500ML | 290 |
+| 2026-06-17 | MILK-TONED-500ML | 355 |
+| 2026-06-18 | MILK-TONED-500ML | 211 |
+| 2026-06-19 | MILK-TONED-500ML | 356 |
+| 2026-06-20 | MILK-TONED-500ML | 428 |
+| 2026-06-21 | MILK-TONED-500ML | 377 |
+| 2026-06-22 | MILK-TONED-500ML | 302 |
+| 2026-06-23 | MILK-TONED-500ML | 278 |
+| 2026-06-24 | MILK-TONED-500ML | 381 |
+| 2026-06-25 | MILK-TONED-500ML | 182 |
+| 2026-06-26 | MILK-TONED-500ML | 163 |
+| 2026-06-27 | MILK-TONED-500ML | 355 |
+| 2026-06-28 | MILK-TONED-500ML | 514 |
+| 2026-06-01 | OIL-SUN-1L | 27 |
+| 2026-06-02 | OIL-SUN-1L | 22 |
+| 2026-06-03 | OIL-SUN-1L | 29 |
+| 2026-06-04 | OIL-SUN-1L | 23 |
+| 2026-06-05 | OIL-SUN-1L | 35 |
+| 2026-06-06 | OIL-SUN-1L | 44 |
+| 2026-06-07 | OIL-SUN-1L | 30 |
+| 2026-06-08 | OIL-SUN-1L | 19 |
+| 2026-06-09 | OIL-SUN-1L | 23 |
+| 2026-06-10 | OIL-SUN-1L | 38 |
+| 2026-06-11 | OIL-SUN-1L | 30 |
+| 2026-06-12 | OIL-SUN-1L | 27 |
+| 2026-06-13 | OIL-SUN-1L | 22 |
+| 2026-06-14 | OIL-SUN-1L | 36 |
+| 2026-06-15 | OIL-SUN-1L | 22 |
+| 2026-06-16 | OIL-SUN-1L | 18 |
+| 2026-06-17 | OIL-SUN-1L | 18 |
+| 2026-06-18 | OIL-SUN-1L | 27 |
+| 2026-06-19 | OIL-SUN-1L | 31 |
+| 2026-06-20 | OIL-SUN-1L | 21 |
+| 2026-06-21 | OIL-SUN-1L | 29 |
+| 2026-06-22 | OIL-SUN-1L | 31 |
+| 2026-06-23 | OIL-SUN-1L | 18 |
+| 2026-06-24 | OIL-SUN-1L | 34 |
+| 2026-06-25 | OIL-SUN-1L | 16 |
+| 2026-06-26 | OIL-SUN-1L | 37 |
+| 2026-06-27 | OIL-SUN-1L | 14 |
+| 2026-06-28 | OIL-SUN-1L | 26 |
+| 2026-06-01 | RICE-SM-5KG | 22 |
+| 2026-06-02 | RICE-SM-5KG | 19 |
+| 2026-06-03 | RICE-SM-5KG | 23 |
+| 2026-06-04 | RICE-SM-5KG | 24 |
+| 2026-06-05 | RICE-SM-5KG | 24 |
+| 2026-06-06 | RICE-SM-5KG | 40 |
+| 2026-06-07 | RICE-SM-5KG | 28 |
+| 2026-06-08 | RICE-SM-5KG | 24 |
+| 2026-06-09 | RICE-SM-5KG | 20 |
+| 2026-06-10 | RICE-SM-5KG | 20 |
+| 2026-06-11 | RICE-SM-5KG | 22 |
+| 2026-06-12 | RICE-SM-5KG | 24 |
+| 2026-06-13 | RICE-SM-5KG | 23 |
+| 2026-06-14 | RICE-SM-5KG | 20 |
+| 2026-06-15 | RICE-SM-5KG | 16 |
+| 2026-06-16 | RICE-SM-5KG | 17 |
+| 2026-06-17 | RICE-SM-5KG | 20 |
+| 2026-06-18 | RICE-SM-5KG | 16 |
+| 2026-06-19 | RICE-SM-5KG | 15 |
+| 2026-06-20 | RICE-SM-5KG | 21 |
+| 2026-06-21 | RICE-SM-5KG | 24 |
+| 2026-06-22 | RICE-SM-5KG | 19 |
+| 2026-06-23 | RICE-SM-5KG | 9 |
+| 2026-06-24 | RICE-SM-5KG | 29 |
+| 2026-06-25 | RICE-SM-5KG | 17 |
+| 2026-06-26 | RICE-SM-5KG | 27 |
+| 2026-06-27 | RICE-SM-5KG | 19 |
+| 2026-06-28 | RICE-SM-5KG | 27 |
+| 2026-06-01 | SUGAR-1KG | 23 |
+| 2026-06-02 | SUGAR-1KG | 15 |
+| 2026-06-03 | SUGAR-1KG | 21 |
+| 2026-06-04 | SUGAR-1KG | 31 |
+| 2026-06-05 | SUGAR-1KG | 19 |
+| 2026-06-06 | SUGAR-1KG | 25 |
+| 2026-06-07 | SUGAR-1KG | 30 |
+| 2026-06-08 | SUGAR-1KG | 11 |
+| 2026-06-09 | SUGAR-1KG | 9 |
+| 2026-06-10 | SUGAR-1KG | 20 |
+| 2026-06-11 | SUGAR-1KG | 16 |
+| 2026-06-12 | SUGAR-1KG | 36 |
+| 2026-06-13 | SUGAR-1KG | 12 |
+| 2026-06-14 | SUGAR-1KG | 13 |
+| 2026-06-15 | SUGAR-1KG | 9 |
+| 2026-06-16 | SUGAR-1KG | 7 |
+| 2026-06-17 | SUGAR-1KG | 13 |
+| 2026-06-18 | SUGAR-1KG | 27 |
+| 2026-06-19 | SUGAR-1KG | 21 |
+| 2026-06-20 | SUGAR-1KG | 14 |
+| 2026-06-21 | SUGAR-1KG | 11 |
+| 2026-06-22 | SUGAR-1KG | 23 |
+| 2026-06-23 | SUGAR-1KG | 18 |
+| 2026-06-24 | SUGAR-1KG | 14 |
+| 2026-06-25 | SUGAR-1KG | 19 |
+| 2026-06-26 | SUGAR-1KG | 8 |
+| 2026-06-27 | SUGAR-1KG | 22 |
+| 2026-06-28 | SUGAR-1KG | 22 |
+
+### Sales in May and June, same length
+
+- **Definition:** Rupees sold of the eleven followed items from the till lines over 4 to 31 May and over 1 to 28 June (28 days each), and the difference in rupees and percent.
+- **Formula:** `sum(line_amount) by period`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines  
+- **Unit:** rupees
+- **Caveat:** Till lines start on 4 May; daily_sales starts on 1 June. Only the followed items.
+
+```sql
+select round(sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end),0) may_4_to_31_inr, round(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end),0) june_1_to_28_inr, round(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end)-sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end),0) difference_inr, round(100.0*(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end)/sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end)-1),1) change_pct from pos_lines
+```
+
+**June value:**
+
+| may_4_to_31_inr | june_1_to_28_inr | difference_inr | change_pct |
+|---|---|---|---|
+| 1,275,071 | 1,243,937 | -31,134 | -2.4 |
+
+### Margin at list price and cost
+
+- **Definition:** For the chosen items in June: units sold, revenue, the single cost and list price, and units x (price - cost) as the stand-in margin (product cost only).
+- **Formula:** `units * (price_inr - cost_inr)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** daily_sales, products  
+- **Unit:** rupees
+- **Caveat:** Each item has one cost and one list price, so this is not the profit actually made: promotions, shrink, wages and overheads are not in it.
+
+```sql
+select d.sku, sum(d.units_sold) units, round(sum(d.revenue_inr),0) revenue_inr, p.cost_inr, p.price_inr, round(sum(d.units_sold)*(p.price_inr-p.cost_inr),0) margin_at_list_inr from daily_sales d join products p on p.sku=d.sku where {product:d.sku} group by d.sku order by d.sku
+```
+
+**June value:**
+
+| sku | units | revenue_inr | cost_inr | price_inr | margin_at_list_inr |
+|---|---|---|---|---|---|
+| ATTA-WW-10KG | 287 | 143,213 | 431 | 499 | 19,516 |
+| ATTA-WW-1KG | 826 | 47,908 | 49.5 | 58 | 7,021 |
+| ATTA-WW-5KG | 567 | 150,255 | 228 | 265 | 20,979 |
+| BREAD-WHITE-400G | 1,674 | 75,330 | 39 | 45 | 10,044 |
+| CURD-500G | 1,942 | 62,144 | 29.5 | 32 | 4,855 |
+| DAL-TOOR-1KG | 539 | 90,552 | 146 | 168 | 11,858 |
+| MILK-FC-500ML | 2,916 | 99,144 | 32.3 | 34 | 4,957 |
+| MILK-TONED-500ML | 8,649 | 224,874 | 24.7 | 26 | 11,244 |
+| OIL-SUN-1L | 747 | 113,544 | 134 | 152 | 13,446 |
+| RICE-SM-5KG | 609 | 212,541 | 301 | 349 | 29,232 |
+| SUGAR-1KG | 509 | 24,432 | 42 | 48 | 3,054 |
+
+### Revenue by flow with share
+
+- **Definition:** June revenue of the eleven followed items by product flow (DC = warehouse, DSD = direct to store), with each flow's share of the total.
+- **Formula:** `sum(revenue_inr) by products.flow / total`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** daily_sales, products  
+- **Unit:** rupees
+- **Caveat:** Only the eleven followed items are in the records.
+
+```sql
+select p.flow, round(sum(d.revenue_inr),0) revenue_inr, round(100.0*sum(d.revenue_inr)/(select sum(revenue_inr) from daily_sales),1) share_pct from daily_sales d join products p on p.sku=d.sku group by p.flow order by p.flow
+```
+
+**June value:**
+
+| flow | revenue_inr | share_pct |
+|---|---|---|
+| DC | 782,445 | 62.9 |
+| DSD | 461,492 | 37.1 |
+
+### Average units per day, selling days and all days
+
+- **Definition:** For the chosen items on the till lines (first to last day they cover): units, days with a sale, days the till lines cover, the average per selling day and the average per calendar day, and the days with no sale.
+- **Formula:** `units / days`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines  
+- **Unit:** units
+- **Caveat:** Till lines hold only the eleven followed items and cover the days shown, not all of May.
+
+```sql
+with t as (select substr(bill_ts,1,10) day, sku_scanned sku, sum(qty) q from pos_lines where {product:sku_scanned} group by 1,2), span as (select min(substr(bill_ts,1,10)) first_day, max(substr(bill_ts,1,10)) last_day from pos_lines)
+select sku, sum(q) units, count(*) selling_days, cast(julianday((select last_day from span))-julianday((select first_day from span))+1 as int) days_covered, round(1.0*sum(q)/count(*),2) avg_per_selling_day, round(1.0*sum(q)/(julianday((select last_day from span))-julianday((select first_day from span))+1),2) avg_per_calendar_day, (select first_day from span) from_day, (select last_day from span) to_day from t group by sku order by sku
+```
+
+**June value:**
+
+| sku | units | selling_days | days_covered | avg_per_selling_day | avg_per_calendar_day | from_day | to_day |
+|---|---|---|---|---|---|---|---|
+| ATTA-WW-10KG | 568 | 54 | 56 | 10.52 | 10.14 | 2026-05-04 | 2026-06-28 |
+| ATTA-WW-1KG | 1,569 | 53 | 56 | 29.6 | 28.02 | 2026-05-04 | 2026-06-28 |
+| ATTA-WW-5KG | 1,198 | 50 | 56 | 23.96 | 21.39 | 2026-05-04 | 2026-06-28 |
+| BREAD-WHITE-400G | 3,384 | 56 | 56 | 60.43 | 60.43 | 2026-05-04 | 2026-06-28 |
+| CURD-500G | 3,900 | 56 | 56 | 69.64 | 69.64 | 2026-05-04 | 2026-06-28 |
+| DAL-TOOR-1KG | 1,012 | 56 | 56 | 18.07 | 18.07 | 2026-05-04 | 2026-06-28 |
+| MILK-FC-500ML | 6,089 | 56 | 56 | 108.73 | 108.73 | 2026-05-04 | 2026-06-28 |
+| MILK-TONED-500ML | 17,445 | 56 | 56 | 311.52 | 311.52 | 2026-05-04 | 2026-06-28 |
+| OIL-SUN-1L | 1,522 | 56 | 56 | 27.18 | 27.18 | 2026-05-04 | 2026-06-28 |
+| RICE-SM-5KG | 1,252 | 56 | 56 | 22.36 | 22.36 | 2026-05-04 | 2026-06-28 |
+| SUGAR-1KG | 1,065 | 56 | 56 | 19.02 | 19.02 | 2026-05-04 | 2026-06-28 |
+
+### Takings by day with weekday
+
+- **Definition:** Revenue of the followed items for each day with its weekday, the average for the month, and the top five days.
+- **Formula:** `daily_sales revenue`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** daily_sales  
+- **Unit:** rupees
+- **Caveat:** Only the eleven followed items are in the records; festivals are not recorded.
+
+```sql
+select d.date, case strftime('%w', d.date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, round(sum(d.revenue_inr),0) revenue_inr, round((select sum(revenue_inr)/count(distinct date) from daily_sales),0) average_day_inr from daily_sales d group by d.date order by 3 desc limit 5
+```
+
+**June value:**
+
+| date | weekday | revenue_inr | average_day_inr |
+|---|---|---|---|
+| 2026-06-06 | Sat | 60,629 | 44,426 |
+| 2026-06-07 | Sun | 57,355 | 44,426 |
+| 2026-06-05 | Fri | 54,183 | 44,426 |
+| 2026-06-21 | Sun | 52,133 | 44,426 |
+| 2026-06-28 | Sun | 51,765 | 44,426 |
+
+### Till-line revenue by tender, by day
+
+- **Definition:** For each day: the revenue of the till lines (eleven followed items) on bills whose approved payment was UPI, card or cash, and each tender's share of the day's till-line revenue; then the same for the whole month.
+- **Formula:** `pos_lines.line_amount joined to approved pos_payments on bill_id`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines, pos_payments  
+- **Unit:** rupees
+- **Caveat:** Only the eleven followed items are on the till lines, so this is not the whole basket; bills without till lines are not in it.
+
+```sql
+with a as (select bill_id, tender from pos_payments where till_status='approved' group by bill_id having count(distinct tender)=1), l as (select substr(l.bill_ts,1,10) day, a.tender, sum(l.line_amount) rev from pos_lines l join a on a.bill_id=l.bill_id where substr(l.bill_ts,1,7)='2026-06' group by 1,2)
+select day, tender, round(rev,2) revenue_inr, round(100.0*rev/sum(rev) over (partition by day),1) share_pct from l union all select 'all June', tender, round(sum(rev),2), round(100.0*sum(rev)/(select sum(rev) from l),1) from l group by tender order by 1,2
+```
+
+**June value:**
+
+| day | tender | revenue_inr | share_pct |
+|---|---|---|---|
+| 2026-06-01 | UPI | 25,976 | 56.1 |
+| 2026-06-01 | card | 6,658 | 14.4 |
+| 2026-06-01 | cash | 13,651 | 29.5 |
+| 2026-06-02 | UPI | 30,682 | 62.3 |
+| 2026-06-02 | card | 7,127 | 14.5 |
+| 2026-06-02 | cash | 11,450 | 23.2 |
+| 2026-06-03 | UPI | 30,326 | 63.8 |
+| 2026-06-03 | card | 4,794 | 10.1 |
+| 2026-06-03 | cash | 12,406 | 26.1 |
+| 2026-06-04 | UPI | 25,267 | 61.7 |
+| 2026-06-04 | card | 4,630 | 11.3 |
+| 2026-06-04 | cash | 11,034 | 27 |
+| 2026-06-05 | UPI | 36,492 | 67.3 |
+| 2026-06-05 | card | 4,601 | 8.5 |
+| 2026-06-05 | cash | 13,090 | 24.2 |
+| 2026-06-06 | UPI | 37,668 | 62.1 |
+| 2026-06-06 | card | 7,628 | 12.6 |
+| 2026-06-06 | cash | 15,333 | 25.3 |
+| 2026-06-07 | UPI | 38,101 | 66.4 |
+| 2026-06-07 | card | 7,226 | 12.6 |
+| 2026-06-07 | cash | 12,028 | 21 |
+| 2026-06-08 | UPI | 21,503 | 62.1 |
+| 2026-06-08 | card | 3,717 | 10.7 |
+| 2026-06-08 | cash | 9,395 | 27.1 |
+| 2026-06-09 | UPI | 24,022 | 60.5 |
+| 2026-06-09 | card | 4,728 | 11.9 |
+| 2026-06-09 | cash | 10,935 | 27.6 |
+| 2026-06-10 | UPI | 28,167 | 61 |
+| 2026-06-10 | card | 5,514 | 11.9 |
+| 2026-06-10 | cash | 12,499 | 27.1 |
+| 2026-06-11 | UPI | 24,051 | 62.7 |
+| 2026-06-11 | card | 5,534 | 14.4 |
+| 2026-06-11 | cash | 8,794 | 22.9 |
+| 2026-06-12 | UPI | 26,106 | 62.5 |
+| 2026-06-12 | card | 4,415 | 10.6 |
+| 2026-06-12 | cash | 11,263 | 27 |
+| 2026-06-13 | UPI | 27,805 | 59 |
+| 2026-06-13 | card | 7,146 | 15.2 |
+| 2026-06-13 | cash | 12,166 | 25.8 |
+| 2026-06-14 | UPI | 29,118 | 63 |
+| 2026-06-14 | card | 6,919 | 15 |
+| 2026-06-14 | cash | 10,196 | 22.1 |
+| 2026-06-15 | UPI | 24,057 | 61.6 |
+| 2026-06-15 | card | 4,256 | 10.9 |
+| 2026-06-15 | cash | 10,716 | 27.5 |
+| 2026-06-16 | UPI | 21,085 | 59.9 |
+| 2026-06-16 | card | 4,985 | 14.2 |
+| 2026-06-16 | cash | 9,135 | 25.9 |
+| 2026-06-17 | UPI | 24,361 | 61.7 |
+| 2026-06-17 | card | 6,283 | 15.9 |
+| 2026-06-17 | cash | 8,824 | 22.4 |
+| 2026-06-18 | UPI | 25,703 | 61.6 |
+| 2026-06-18 | card | 4,939 | 11.8 |
+| 2026-06-18 | cash | 11,055 | 26.5 |
+| 2026-06-19 | UPI | 29,253 | 61.6 |
+| 2026-06-19 | card | 6,338 | 13.4 |
+| 2026-06-19 | cash | 11,865 | 25 |
+| 2026-06-20 | UPI | 32,184 | 63.3 |
+| 2026-06-20 | card | 5,741 | 11.3 |
+| 2026-06-20 | cash | 12,906 | 25.4 |
+| 2026-06-21 | UPI | 31,830 | 61.1 |
+| 2026-06-21 | card | 6,604 | 12.7 |
+| 2026-06-21 | cash | 13,699 | 26.3 |
+| 2026-06-22 | UPI | 28,475 | 69.1 |
+| 2026-06-22 | card | 5,987 | 14.5 |
+| 2026-06-22 | cash | 6,737 | 16.4 |
+| 2026-06-23 | UPI | 20,163 | 62.7 |
+| 2026-06-23 | card | 4,201 | 13.1 |
+| 2026-06-23 | cash | 7,803 | 24.3 |
+| 2026-06-24 | UPI | 22,634 | 52.5 |
+| 2026-06-24 | card | 8,731 | 20.3 |
+| 2026-06-24 | cash | 11,733 | 27.2 |
+| 2026-06-25 | UPI | 20,250 | 63.4 |
+| 2026-06-25 | card | 4,591 | 14.4 |
+| 2026-06-25 | cash | 7,117 | 22.3 |
+| 2026-06-26 | UPI | 25,923 | 67.5 |
+| 2026-06-26 | card | 3,987 | 10.4 |
+| 2026-06-26 | cash | 8,485 | 22.1 |
+| 2026-06-27 | UPI | 28,991 | 58.7 |
+| 2026-06-27 | card | 7,641 | 15.5 |
+| 2026-06-27 | cash | 12,743 | 25.8 |
+| 2026-06-28 | UPI | 31,691 | 61.2 |
+| 2026-06-28 | card | 5,553 | 10.7 |
+| 2026-06-28 | cash | 14,521 | 28.1 |
+| all June | UPI | 771,884 | 62.1 |
+| all June | card | 160,474 | 12.9 |
+| all June | cash | 311,579 | 25 |
+
 
 ## Stock
 
@@ -1199,7 +1851,7 @@ select 0 _order, i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_c
 
 ### Stock corrections at cost: warehouse and store
 
-- **Definition:** Stock corrections of the chosen products valued at cost: warehouse adjustments, and store count adjustments times each product's single cost; net and gross (ignoring the sign).
+- **Definition:** Stock corrections of the chosen products valued at cost: warehouse adjustments, and store count adjustments times each product's single cost; net and gross (ignoring the sign), for each side and for both together.
 - **Formula:** `sum(value); sum(abs(value))`
 - **Layer:** Schema (data model)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -1208,7 +1860,7 @@ select 0 _order, i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_c
 - **Caveat:** Uses the single cost per product; a real cost may differ.
 
 ```sql
-select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where {product:sku} union all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where {product:c.sku} order by 1 desc
+with t as (select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(value_at_cost_inr)),2) gross_inr from dc_stock_adjustments where {product:sku} union all select 'store', round(sum(c.adjustment*p.cost_inr),2), round(sum(abs(c.adjustment*p.cost_inr)),2) from stock_counts c join products p on p.sku=c.sku where {product:c.sku}) select side, net_inr, gross_inr from t union all select 'both together', round(sum(net_inr),2), round(sum(gross_inr),2) from t order by 1 desc
 ```
 
 **June value:**
@@ -1217,6 +1869,7 @@ select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, round(sum(abs(
 |---|---|---|
 | warehouse | 6,672 | 22,512 |
 | store | -10,720.3 | 31,294.1 |
+| both together | -4,048.3 | 53,806.1 |
 
 ### Units lost: written off, and count corrections
 
@@ -1387,6 +2040,575 @@ from sold s join all_h a on a.sku = s.sku left join run_h r on r.sku = s.sku ord
 **June value:**
 
 set by the question: times
+
+### Book stock at each day's close
+
+- **Definition:** What the books believed was on hand at the close of each chosen day, for the chosen items.
+- **Formula:** `inventory_book.book_on_hand_close by date`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** inventory_book  
+- **Unit:** packs
+- **Caveat:** A belief (last count + receipts - sales - write-offs), not a count.
+
+```sql
+select date, sku, book_on_hand_close from inventory_book where {product:sku} and {window:date} order by sku, date
+```
+
+**June value:**
+
+| date | sku | book_on_hand_close |
+|---|---|---|
+| 2026-06-01 | ATTA-WW-10KG | 19 |
+| 2026-06-02 | ATTA-WW-10KG | 6 |
+| 2026-06-03 | ATTA-WW-10KG | 28 |
+| 2026-06-04 | ATTA-WW-10KG | 21 |
+| 2026-06-05 | ATTA-WW-10KG | 4 |
+| 2026-06-06 | ATTA-WW-10KG | 29 |
+| 2026-06-07 | ATTA-WW-10KG | 12 |
+| 2026-06-08 | ATTA-WW-10KG | 36 |
+| 2026-06-09 | ATTA-WW-10KG | 31 |
+| 2026-06-10 | ATTA-WW-10KG | 24 |
+| 2026-06-11 | ATTA-WW-10KG | 18 |
+| 2026-06-12 | ATTA-WW-10KG | 2 |
+| 2026-06-13 | ATTA-WW-10KG | 23 |
+| 2026-06-14 | ATTA-WW-10KG | 13 |
+| 2026-06-15 | ATTA-WW-10KG | 29 |
+| 2026-06-16 | ATTA-WW-10KG | 25 |
+| 2026-06-17 | ATTA-WW-10KG | 15 |
+| 2026-06-18 | ATTA-WW-10KG | 28 |
+| 2026-06-19 | ATTA-WW-10KG | 14 |
+| 2026-06-20 | ATTA-WW-10KG | 28 |
+| 2026-06-21 | ATTA-WW-10KG | 19 |
+| 2026-06-22 | ATTA-WW-10KG | 10 |
+| 2026-06-23 | ATTA-WW-10KG | 24 |
+| 2026-06-24 | ATTA-WW-10KG | 9 |
+| 2026-06-25 | ATTA-WW-10KG | 26 |
+| 2026-06-26 | ATTA-WW-10KG | 12 |
+| 2026-06-27 | ATTA-WW-10KG | 32 |
+| 2026-06-28 | ATTA-WW-10KG | 27 |
+| 2026-06-01 | ATTA-WW-1KG | 65 |
+| 2026-06-02 | ATTA-WW-1KG | 30 |
+| 2026-06-03 | ATTA-WW-1KG | 69 |
+| 2026-06-04 | ATTA-WW-1KG | 45 |
+| 2026-06-05 | ATTA-WW-1KG | 81 |
+| 2026-06-06 | ATTA-WW-1KG | 29 |
+| 2026-06-07 | ATTA-WW-1KG | 69 |
+| 2026-06-08 | ATTA-WW-1KG | 42 |
+| 2026-06-09 | ATTA-WW-1KG | 88 |
+| 2026-06-10 | ATTA-WW-1KG | 47 |
+| 2026-06-11 | ATTA-WW-1KG | 86 |
+| 2026-06-12 | ATTA-WW-1KG | 62 |
+| 2026-06-13 | ATTA-WW-1KG | 34 |
+| 2026-06-14 | ATTA-WW-1KG | 82 |
+| 2026-06-15 | ATTA-WW-1KG | 58 |
+| 2026-06-16 | ATTA-WW-1KG | 36 |
+| 2026-06-17 | ATTA-WW-1KG | 61 |
+| 2026-06-18 | ATTA-WW-1KG | 33 |
+| 2026-06-19 | ATTA-WW-1KG | 88 |
+| 2026-06-20 | ATTA-WW-1KG | 63 |
+| 2026-06-21 | ATTA-WW-1KG | 28 |
+| 2026-06-22 | ATTA-WW-1KG | 104 |
+| 2026-06-23 | ATTA-WW-1KG | 80 |
+| 2026-06-24 | ATTA-WW-1KG | 52 |
+| 2026-06-25 | ATTA-WW-1KG | 37 |
+| 2026-06-26 | ATTA-WW-1KG | 238 |
+| 2026-06-27 | ATTA-WW-1KG | 213 |
+| 2026-06-28 | ATTA-WW-1KG | 168 |
+| 2026-06-01 | ATTA-WW-5KG | 58 |
+| 2026-06-02 | ATTA-WW-5KG | 22 |
+| 2026-06-03 | ATTA-WW-5KG | 64 |
+| 2026-06-04 | ATTA-WW-5KG | 36 |
+| 2026-06-05 | ATTA-WW-5KG | 52 |
+| 2026-06-06 | ATTA-WW-5KG | 27 |
+| 2026-06-07 | ATTA-WW-5KG | 43 |
+| 2026-06-08 | ATTA-WW-5KG | 34 |
+| 2026-06-09 | ATTA-WW-5KG | 78 |
+| 2026-06-10 | ATTA-WW-5KG | 56 |
+| 2026-06-11 | ATTA-WW-5KG | 55 |
+| 2026-06-12 | ATTA-WW-5KG | 55 |
+| 2026-06-13 | ATTA-WW-5KG | 33 |
+| 2026-06-14 | ATTA-WW-5KG | 66 |
+| 2026-06-15 | ATTA-WW-5KG | 44 |
+| 2026-06-16 | ATTA-WW-5KG | 27 |
+| 2026-06-17 | ATTA-WW-5KG | 76 |
+| 2026-06-18 | ATTA-WW-5KG | 45 |
+| 2026-06-19 | ATTA-WW-5KG | 17 |
+| 2026-06-20 | ATTA-WW-5KG | 68 |
+| 2026-06-21 | ATTA-WW-5KG | 25 |
+| 2026-06-22 | ATTA-WW-5KG | 68 |
+| 2026-06-23 | ATTA-WW-5KG | 63 |
+| 2026-06-24 | ATTA-WW-5KG | 63 |
+| 2026-06-25 | ATTA-WW-5KG | 63 |
+| 2026-06-26 | ATTA-WW-5KG | 0 |
+| 2026-06-27 | ATTA-WW-5KG | 40 |
+| 2026-06-28 | ATTA-WW-5KG | 63 |
+| 2026-06-01 | BREAD-WHITE-400G | 0 |
+| 2026-06-02 | BREAD-WHITE-400G | 0 |
+| 2026-06-03 | BREAD-WHITE-400G | 28 |
+| 2026-06-04 | BREAD-WHITE-400G | 34 |
+| 2026-06-05 | BREAD-WHITE-400G | 65 |
+| 2026-06-06 | BREAD-WHITE-400G | 57 |
+| 2026-06-07 | BREAD-WHITE-400G | 77 |
+| 2026-06-08 | BREAD-WHITE-400G | 96 |
+| 2026-06-09 | BREAD-WHITE-400G | 118 |
+| 2026-06-10 | BREAD-WHITE-400G | 104 |
+| 2026-06-11 | BREAD-WHITE-400G | 96 |
+| 2026-06-12 | BREAD-WHITE-400G | 83 |
+| 2026-06-13 | BREAD-WHITE-400G | 69 |
+| 2026-06-14 | BREAD-WHITE-400G | 63 |
+| 2026-06-15 | BREAD-WHITE-400G | 59 |
+| 2026-06-16 | BREAD-WHITE-400G | 79 |
+| 2026-06-17 | BREAD-WHITE-400G | 59 |
+| 2026-06-18 | BREAD-WHITE-400G | 70 |
+| 2026-06-19 | BREAD-WHITE-400G | 53 |
+| 2026-06-20 | BREAD-WHITE-400G | 13 |
+| 2026-06-21 | BREAD-WHITE-400G | 26 |
+| 2026-06-22 | BREAD-WHITE-400G | 36 |
+| 2026-06-23 | BREAD-WHITE-400G | 50 |
+| 2026-06-24 | BREAD-WHITE-400G | 61 |
+| 2026-06-25 | BREAD-WHITE-400G | 69 |
+| 2026-06-26 | BREAD-WHITE-400G | 63 |
+| 2026-06-27 | BREAD-WHITE-400G | 28 |
+| 2026-06-28 | BREAD-WHITE-400G | 34 |
+| 2026-06-01 | CURD-500G | 0 |
+| 2026-06-02 | CURD-500G | 31 |
+| 2026-06-03 | CURD-500G | 41 |
+| 2026-06-04 | CURD-500G | 23 |
+| 2026-06-05 | CURD-500G | 36 |
+| 2026-06-06 | CURD-500G | 54 |
+| 2026-06-07 | CURD-500G | 0 |
+| 2026-06-08 | CURD-500G | 19 |
+| 2026-06-09 | CURD-500G | 16 |
+| 2026-06-10 | CURD-500G | 11 |
+| 2026-06-11 | CURD-500G | 14 |
+| 2026-06-12 | CURD-500G | 32 |
+| 2026-06-13 | CURD-500G | 31 |
+| 2026-06-14 | CURD-500G | 44 |
+| 2026-06-15 | CURD-500G | 66 |
+| 2026-06-16 | CURD-500G | 2 |
+| 2026-06-17 | CURD-500G | 37 |
+| 2026-06-18 | CURD-500G | 34 |
+| 2026-06-19 | CURD-500G | 50 |
+| 2026-06-20 | CURD-500G | 71 |
+| 2026-06-21 | CURD-500G | 67 |
+| 2026-06-22 | CURD-500G | 83 |
+| 2026-06-23 | CURD-500G | 90 |
+| 2026-06-24 | CURD-500G | 110 |
+| 2026-06-25 | CURD-500G | 117 |
+| 2026-06-26 | CURD-500G | 135 |
+| 2026-06-27 | CURD-500G | 124 |
+| 2026-06-28 | CURD-500G | 94 |
+| 2026-06-01 | DAL-TOOR-1KG | 47 |
+| 2026-06-02 | DAL-TOOR-1KG | 34 |
+| 2026-06-03 | DAL-TOOR-1KG | 0 |
+| 2026-06-04 | DAL-TOOR-1KG | 60 |
+| 2026-06-05 | DAL-TOOR-1KG | 18 |
+| 2026-06-06 | DAL-TOOR-1KG | 51 |
+| 2026-06-07 | DAL-TOOR-1KG | 35 |
+| 2026-06-08 | DAL-TOOR-1KG | 24 |
+| 2026-06-09 | DAL-TOOR-1KG | 59 |
+| 2026-06-10 | DAL-TOOR-1KG | 30 |
+| 2026-06-11 | DAL-TOOR-1KG | 41 |
+| 2026-06-12 | DAL-TOOR-1KG | 19 |
+| 2026-06-13 | DAL-TOOR-1KG | 64 |
+| 2026-06-14 | DAL-TOOR-1KG | 35 |
+| 2026-06-15 | DAL-TOOR-1KG | 21 |
+| 2026-06-16 | DAL-TOOR-1KG | 69 |
+| 2026-06-17 | DAL-TOOR-1KG | 59 |
+| 2026-06-18 | DAL-TOOR-1KG | 40 |
+| 2026-06-19 | DAL-TOOR-1KG | 19 |
+| 2026-06-20 | DAL-TOOR-1KG | 57 |
+| 2026-06-21 | DAL-TOOR-1KG | 35 |
+| 2026-06-22 | DAL-TOOR-1KG | 20 |
+| 2026-06-23 | DAL-TOOR-1KG | 68 |
+| 2026-06-24 | DAL-TOOR-1KG | 54 |
+| 2026-06-25 | DAL-TOOR-1KG | 33 |
+| 2026-06-26 | DAL-TOOR-1KG | 57 |
+| 2026-06-27 | DAL-TOOR-1KG | 37 |
+| 2026-06-28 | DAL-TOOR-1KG | 13 |
+| 2026-06-01 | MILK-FC-500ML | 10 |
+| 2026-06-02 | MILK-FC-500ML | -5 |
+| 2026-06-03 | MILK-FC-500ML | 23 |
+| 2026-06-04 | MILK-FC-500ML | 59 |
+| 2026-06-05 | MILK-FC-500ML | 71 |
+| 2026-06-06 | MILK-FC-500ML | 40 |
+| 2026-06-07 | MILK-FC-500ML | 57 |
+| 2026-06-08 | MILK-FC-500ML | 45 |
+| 2026-06-09 | MILK-FC-500ML | -5 |
+| 2026-06-10 | MILK-FC-500ML | 17 |
+| 2026-06-11 | MILK-FC-500ML | -15 |
+| 2026-06-12 | MILK-FC-500ML | -12 |
+| 2026-06-13 | MILK-FC-500ML | -14 |
+| 2026-06-14 | MILK-FC-500ML | 14 |
+| 2026-06-15 | MILK-FC-500ML | 35 |
+| 2026-06-16 | MILK-FC-500ML | 59 |
+| 2026-06-17 | MILK-FC-500ML | 63 |
+| 2026-06-18 | MILK-FC-500ML | 55 |
+| 2026-06-19 | MILK-FC-500ML | 53 |
+| 2026-06-20 | MILK-FC-500ML | -13 |
+| 2026-06-21 | MILK-FC-500ML | 29 |
+| 2026-06-22 | MILK-FC-500ML | 24 |
+| 2026-06-23 | MILK-FC-500ML | 30 |
+| 2026-06-24 | MILK-FC-500ML | 46 |
+| 2026-06-25 | MILK-FC-500ML | 28 |
+| 2026-06-26 | MILK-FC-500ML | 36 |
+| 2026-06-27 | MILK-FC-500ML | 49 |
+| 2026-06-28 | MILK-FC-500ML | 30 |
+| 2026-06-01 | MILK-TONED-500ML | 85 |
+| 2026-06-02 | MILK-TONED-500ML | 5 |
+| 2026-06-03 | MILK-TONED-500ML | 7 |
+| 2026-06-04 | MILK-TONED-500ML | 98 |
+| 2026-06-05 | MILK-TONED-500ML | 121 |
+| 2026-06-06 | MILK-TONED-500ML | 119 |
+| 2026-06-07 | MILK-TONED-500ML | 192 |
+| 2026-06-08 | MILK-TONED-500ML | 214 |
+| 2026-06-09 | MILK-TONED-500ML | 139 |
+| 2026-06-10 | MILK-TONED-500ML | 173 |
+| 2026-06-11 | MILK-TONED-500ML | 213 |
+| 2026-06-12 | MILK-TONED-500ML | 258 |
+| 2026-06-13 | MILK-TONED-500ML | 236 |
+| 2026-06-14 | MILK-TONED-500ML | 257 |
+| 2026-06-15 | MILK-TONED-500ML | 223 |
+| 2026-06-16 | MILK-TONED-500ML | 238 |
+| 2026-06-17 | MILK-TONED-500ML | 198 |
+| 2026-06-18 | MILK-TONED-500ML | 275 |
+| 2026-06-19 | MILK-TONED-500ML | 229 |
+| 2026-06-20 | MILK-TONED-500ML | 139 |
+| 2026-06-21 | MILK-TONED-500ML | 100 |
+| 2026-06-22 | MILK-TONED-500ML | 113 |
+| 2026-06-23 | MILK-TONED-500ML | 150 |
+| 2026-06-24 | MILK-TONED-500ML | 83 |
+| 2026-06-25 | MILK-TONED-500ML | 216 |
+| 2026-06-26 | MILK-TONED-500ML | 294 |
+| 2026-06-27 | MILK-TONED-500ML | 271 |
+| 2026-06-28 | MILK-TONED-500ML | 95 |
+| 2026-06-01 | OIL-SUN-1L | 50 |
+| 2026-06-02 | OIL-SUN-1L | 28 |
+| 2026-06-03 | OIL-SUN-1L | 69 |
+| 2026-06-04 | OIL-SUN-1L | 46 |
+| 2026-06-05 | OIL-SUN-1L | 11 |
+| 2026-06-06 | OIL-SUN-1L | 57 |
+| 2026-06-07 | OIL-SUN-1L | 27 |
+| 2026-06-08 | OIL-SUN-1L | 78 |
+| 2026-06-09 | OIL-SUN-1L | 55 |
+| 2026-06-10 | OIL-SUN-1L | 17 |
+| 2026-06-11 | OIL-SUN-1L | 67 |
+| 2026-06-12 | OIL-SUN-1L | 40 |
+| 2026-06-13 | OIL-SUN-1L | 18 |
+| 2026-06-14 | OIL-SUN-1L | 62 |
+| 2026-06-15 | OIL-SUN-1L | 40 |
+| 2026-06-16 | OIL-SUN-1L | 22 |
+| 2026-06-17 | OIL-SUN-1L | 84 |
+| 2026-06-18 | OIL-SUN-1L | 57 |
+| 2026-06-19 | OIL-SUN-1L | 26 |
+| 2026-06-20 | OIL-SUN-1L | 75 |
+| 2026-06-21 | OIL-SUN-1L | 46 |
+| 2026-06-22 | OIL-SUN-1L | 15 |
+| 2026-06-23 | OIL-SUN-1L | 77 |
+| 2026-06-24 | OIL-SUN-1L | 43 |
+| 2026-06-25 | OIL-SUN-1L | 27 |
+| 2026-06-26 | OIL-SUN-1L | 60 |
+| 2026-06-27 | OIL-SUN-1L | 46 |
+| 2026-06-28 | OIL-SUN-1L | 20 |
+| 2026-06-01 | RICE-SM-5KG | 42 |
+| 2026-06-02 | RICE-SM-5KG | 23 |
+| 2026-06-03 | RICE-SM-5KG | 59 |
+| 2026-06-04 | RICE-SM-5KG | 35 |
+| 2026-06-05 | RICE-SM-5KG | 11 |
+| 2026-06-06 | RICE-SM-5KG | 39 |
+| 2026-06-07 | RICE-SM-5KG | 11 |
+| 2026-06-08 | RICE-SM-5KG | 55 |
+| 2026-06-09 | RICE-SM-5KG | 35 |
+| 2026-06-10 | RICE-SM-5KG | 15 |
+| 2026-06-11 | RICE-SM-5KG | 57 |
+| 2026-06-12 | RICE-SM-5KG | 33 |
+| 2026-06-13 | RICE-SM-5KG | 58 |
+| 2026-06-14 | RICE-SM-5KG | 38 |
+| 2026-06-15 | RICE-SM-5KG | 21 |
+| 2026-06-16 | RICE-SM-5KG | 64 |
+| 2026-06-17 | RICE-SM-5KG | 44 |
+| 2026-06-18 | RICE-SM-5KG | 28 |
+| 2026-06-19 | RICE-SM-5KG | 65 |
+| 2026-06-20 | RICE-SM-5KG | 44 |
+| 2026-06-21 | RICE-SM-5KG | 20 |
+| 2026-06-22 | RICE-SM-5KG | 57 |
+| 2026-06-23 | RICE-SM-5KG | 48 |
+| 2026-06-24 | RICE-SM-5KG | 19 |
+| 2026-06-25 | RICE-SM-5KG | 62 |
+| 2026-06-26 | RICE-SM-5KG | 35 |
+| 2026-06-27 | RICE-SM-5KG | 16 |
+| 2026-06-28 | RICE-SM-5KG | 49 |
+| 2026-06-01 | SUGAR-1KG | 21 |
+| 2026-06-02 | SUGAR-1KG | 56 |
+| 2026-06-03 | SUGAR-1KG | 35 |
+| 2026-06-04 | SUGAR-1KG | 4 |
+| 2026-06-05 | SUGAR-1KG | 55 |
+| 2026-06-06 | SUGAR-1KG | 30 |
+| 2026-06-07 | SUGAR-1KG | 0 |
+| 2026-06-08 | SUGAR-1KG | 59 |
+| 2026-06-09 | SUGAR-1KG | 50 |
+| 2026-06-10 | SUGAR-1KG | 30 |
+| 2026-06-11 | SUGAR-1KG | 54 |
+| 2026-06-12 | SUGAR-1KG | 18 |
+| 2026-06-13 | SUGAR-1KG | 46 |
+| 2026-06-14 | SUGAR-1KG | 33 |
+| 2026-06-15 | SUGAR-1KG | 24 |
+| 2026-06-16 | SUGAR-1KG | 67 |
+| 2026-06-17 | SUGAR-1KG | 54 |
+| 2026-06-18 | SUGAR-1KG | 27 |
+| 2026-06-19 | SUGAR-1KG | 46 |
+| 2026-06-20 | SUGAR-1KG | 32 |
+| 2026-06-21 | SUGAR-1KG | 20 |
+| 2026-06-22 | SUGAR-1KG | 47 |
+| 2026-06-23 | SUGAR-1KG | 29 |
+| 2026-06-24 | SUGAR-1KG | 55 |
+| 2026-06-25 | SUGAR-1KG | 36 |
+| 2026-06-26 | SUGAR-1KG | 28 |
+| 2026-06-27 | SUGAR-1KG | 46 |
+| 2026-06-28 | SUGAR-1KG | 24 |
+
+### Shelf audits
+
+- **Definition:** Each recorded shelf audit of the chosen items on the chosen days: when, which item, on shelf or empty.
+- **Formula:** `shelf_audits rows`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shelf_audits  
+- **Unit:** audits
+- **Caveat:** Audits are 11:00 snapshots on Tuesdays and Fridays, so most days have none.
+
+```sql
+select audit_ts, sku, status from shelf_audits where {product:sku} and {window:audit_ts} order by sku, audit_ts
+```
+
+**June value:**
+
+| audit_ts | sku | status |
+|---|---|---|
+| 2026-06-02T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-05T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-09T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-12T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-16T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-19T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-23T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-26T11:00 | ATTA-WW-10KG | on shelf |
+| 2026-06-02T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-05T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-09T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-12T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-16T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-19T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-23T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-26T11:00 | ATTA-WW-1KG | on shelf |
+| 2026-06-02T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-05T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-09T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-12T11:00 | ATTA-WW-5KG | empty |
+| 2026-06-16T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-19T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-23T11:00 | ATTA-WW-5KG | on shelf |
+| 2026-06-26T11:00 | ATTA-WW-5KG | empty |
+| 2026-06-02T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-05T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-09T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-12T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-16T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-19T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-23T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-26T11:00 | BREAD-WHITE-400G | on shelf |
+| 2026-06-02T11:00 | CURD-500G | on shelf |
+| 2026-06-05T11:00 | CURD-500G | on shelf |
+| 2026-06-09T11:00 | CURD-500G | on shelf |
+| 2026-06-12T11:00 | CURD-500G | on shelf |
+| 2026-06-16T11:00 | CURD-500G | on shelf |
+| 2026-06-19T11:00 | CURD-500G | on shelf |
+| 2026-06-23T11:00 | CURD-500G | on shelf |
+| 2026-06-26T11:00 | CURD-500G | on shelf |
+| 2026-06-02T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-05T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-09T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-12T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-16T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-19T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-23T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-26T11:00 | DAL-TOOR-1KG | on shelf |
+| 2026-06-02T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-05T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-09T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-12T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-16T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-19T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-23T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-26T11:00 | MILK-FC-500ML | on shelf |
+| 2026-06-02T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-05T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-09T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-12T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-16T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-19T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-23T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-26T11:00 | MILK-TONED-500ML | on shelf |
+| 2026-06-02T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-05T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-09T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-12T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-16T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-19T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-23T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-26T11:00 | OIL-SUN-1L | on shelf |
+| 2026-06-02T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-05T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-09T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-12T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-16T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-19T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-23T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-26T11:00 | RICE-SM-5KG | on shelf |
+| 2026-06-02T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-05T11:00 | SUGAR-1KG | empty |
+| 2026-06-09T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-12T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-16T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-19T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-23T11:00 | SUGAR-1KG | on shelf |
+| 2026-06-26T11:00 | SUGAR-1KG | on shelf |
+
+### Availability: shelf audits against book stock
+
+- **Definition:** For the chosen items: how many shelf audits found the item on shelf out of all audits, and on how many days the book showed stock at the close out of all days, each in percent.
+- **Formula:** `avg(status = on shelf); avg(book_on_hand_close > 0)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shelf_audits, inventory_book  
+- **Unit:** percent
+- **Caveat:** Audits are 11:00 snapshots on two days a week; the book is a daily belief. A gap between them is the finding.
+
+```sql
+select 'shelf audits (on shelf)' source, sum(status='on shelf') on_shelf, count(*) total, round(100.0*avg(status='on shelf'),1) pct from shelf_audits where {product:sku}
+union all select 'book stock above zero at close', sum(book_on_hand_close>0), count(*), round(100.0*avg(book_on_hand_close>0),1) from inventory_book where {product:sku}
+```
+
+**June value:**
+
+| source | on_shelf | total | pct |
+|---|---|---|---|
+| shelf audits (on shelf) | 85 | 88 | 96.6 |
+| book stock above zero at close | 295 | 308 | 95.8 |
+
+### Expired write-offs as a share of fresh deliveries
+
+- **Definition:** For each fresh item: units delivered in June, units written off as expired, and the share in percent (an item with no expired write-off shows 0).
+- **Formula:** `expired units / delivered units`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** fresh_deliveries, write_offs  
+- **Unit:** percent
+- **Caveat:** A write-off is dated by the day it was recorded, not by the delivery it came from.
+
+```sql
+select d.sku, d.delivered, coalesce(w.expired,0) expired, round(100.0*coalesce(w.expired,0)/d.delivered,1) expired_pct from (select sku, sum(units) delivered from fresh_deliveries where {product:sku} group by sku) d left join (select sku, sum(units) expired from write_offs where reason='expired' group by sku) w on w.sku=d.sku order by 4 desc
+```
+
+**June value:**
+
+| sku | delivered | expired | expired_pct |
+|---|---|---|---|
+| MILK-FC-500ML | 3,144 | 198 | 6.3 |
+| MILK-TONED-500ML | 9,004 | 291 | 3.2 |
+| BREAD-WHITE-400G | 1,708 | 0 | 0 |
+| CURD-500G | 1,996 | 0 | 0 |
+
+### Forecast against sales
+
+- **Definition:** For the chosen item over the chosen days: the sum of the forecast's units per day, the units sold, the difference and the forecast's excess over sales in percent.
+- **Formula:** `sum(forecast_units_per_day) vs sum(units_sold)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** forecasts, daily_sales  
+- **Unit:** units
+- **Caveat:** Sales are what shoppers could buy, not what they wanted: on a day the shelf was empty, sales understate demand.
+
+```sql
+select round(sum(f.forecast_units_per_day),2) forecast_units, sum(s.units_sold) units_sold, round(sum(f.forecast_units_per_day)-sum(s.units_sold),2) difference, round(100.0*(sum(f.forecast_units_per_day)-sum(s.units_sold))/sum(s.units_sold),1) forecast_above_sales_pct, round(100.0*(sum(f.forecast_units_per_day)-sum(s.units_sold))/sum(f.forecast_units_per_day),1) sales_below_forecast_pct from forecasts f join daily_sales s on s.sku=f.sku and s.date=f.date where {product:f.sku} and {window:f.date}
+```
+
+**June value:**
+
+| forecast_units | units_sold | difference | forecast_above_sales_pct | sales_below_forecast_pct |
+|---|---|---|---|---|
+| 4,122.25 | 4,084 | 38.25 | 0.9 | 0.9 |
+
+### Stock corrections at cost, day by day
+
+- **Definition:** Net value at cost of the chosen products' corrections for each day that has any, by side (warehouse adjustment, store count), with the running net of both sides together.
+- **Formula:** `adjustment value at cost by day and side`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** dc_stock_adjustments, stock_counts, products  
+- **Unit:** rupees
+- **Caveat:** Same single cost per product as the other cost figures.
+
+```sql
+with e as (select substr(adjusted_ts,1,10) day, 'warehouse' side, value_at_cost_inr v from dc_stock_adjustments where {product:sku} union all select substr(c.count_ts,1,10), 'store count', c.adjustment*p.cost_inr from stock_counts c join products p on p.sku=c.sku where {product:c.sku}), d as (select day, side, round(sum(v),2) net_inr from e group by day, side having sum(v)<>0)
+select day, side, net_inr, round(sum(net_inr) over (order by day, side),2) running_net_inr from d order by day, side
+```
+
+**June value:**
+
+| day | side | net_inr | running_net_inr |
+|---|---|---|---|
+| 2026-06-01 | store count | -1,905.7 | -1,905.7 |
+| 2026-06-23 | warehouse | -7,920 | -9,825.7 |
+| 2026-06-25 | warehouse | 14,592 | 4,766.3 |
+| 2026-06-26 | store count | -7,023.5 | -2,257.2 |
+| 2026-06-28 | store count | -1,791.1 | -4,048.3 |
+
+### Write-offs by reason with the total
+
+- **Definition:** June write-offs of the chosen items by reason, and all reasons together.
+- **Formula:** `sum(units) by reason`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** write_offs  
+- **Unit:** units
+- **Caveat:** Theft is not a write-off reason in these records.
+
+```sql
+select 0 _order, reason, sum(units) units from write_offs where {product:sku} group by reason union all select 1, 'all reasons', sum(units) from write_offs where {product:sku} order by 1, 2
+```
+
+**June value:**
+
+| reason | units |
+|---|---|
+| damaged | 15 |
+| expired | 489 |
+| all reasons | 504 |
+
+### Units lost together
+
+- **Definition:** Units lost in June: written off (damaged and expired), lost in count corrections, and both together; the units found in counts are shown apart, since they are not a loss. Theft has no reason code.
+- **Formula:** `write-offs + count-correction losses`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** write_offs, stock_counts  
+- **Unit:** units
+- **Caveat:** A count loss may be theft, error or mis-pick; the records cannot say.
+
+```sql
+select 0 _order, 'written off (damaged and expired)' what, sum(units) units from write_offs union all select 1, 'lost in count corrections', -sum(adjustment) from stock_counts where adjustment<0 union all select 2, 'lost together', (select sum(units) from write_offs)+(select -sum(adjustment) from stock_counts where adjustment<0) union all select 3, 'found in count corrections (not a loss)', sum(adjustment) from stock_counts where adjustment>0 order by 1
+```
+
+**June value:**
+
+| what | units |
+|---|---|
+| written off (damaged and expired) | 504 |
+| lost in count corrections | 184 |
+| lost together | 688 |
+| found in count corrections (not a loss) | 222 |
 
 
 ## Forecast
@@ -1744,6 +2966,148 @@ select p.sscc, round(p.notice_kg - sum(n.cases*pr.case_kg),1) tare_kg from palle
 | 029000010000010597 | 22 |
 | 029000010000010603 | 22 |
 | 029000010000010610 | 22 |
+
+### Shelf life on arrival by item
+
+- **Definition:** For each fresh item: deliveries, and the fewest and most days of shelf life (use-by date minus delivery date) on arrival.
+- **Formula:** `use_by - delivery date`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** fresh_deliveries  
+- **Unit:** days
+
+
+```sql
+select sku, count(*) deliveries, min(cast(julianday(use_by)-julianday(substr(delivery_ts,1,10)) as int)) fewest_days, max(cast(julianday(use_by)-julianday(substr(delivery_ts,1,10)) as int)) most_days from fresh_deliveries group by sku order by sku
+```
+
+**June value:**
+
+| sku | deliveries | fewest_days | most_days |
+|---|---|---|---|
+| BREAD-WHITE-400G | 28 | 3 | 3 |
+| CURD-500G | 28 | 3 | 3 |
+| MILK-FC-500ML | 28 | 1 | 1 |
+| MILK-TONED-500ML | 28 | 1 | 1 |
+
+### Delivered, sold and written off
+
+- **Definition:** For the chosen items in June: units delivered, units sold at the till and units written off, with the written-off units as a share of delivered.
+- **Formula:** `fresh_deliveries, daily_sales, write_offs by sku`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** fresh_deliveries, daily_sales, write_offs  
+- **Unit:** units
+- **Caveat:** Delivered minus sold minus written off need not be zero: counts and shrink are not tracked here.
+
+```sql
+select d.sku, d.delivered, coalesce(s.sold,0) sold, coalesce(w.written_off,0) written_off, round(100.0*coalesce(w.written_off,0)/d.delivered,1) written_off_pct from (select sku, sum(units) delivered from fresh_deliveries where {product:sku} group by sku) d left join (select sku, sum(units_sold) sold from daily_sales group by sku) s on s.sku=d.sku left join (select sku, sum(units) written_off from write_offs group by sku) w on w.sku=d.sku order by d.sku
+```
+
+**June value:**
+
+| sku | delivered | sold | written_off | written_off_pct |
+|---|---|---|---|---|
+| BREAD-WHITE-400G | 1,708 | 1,674 | 0 | 0 |
+| CURD-500G | 1,996 | 1,942 | 3 | 0.2 |
+| MILK-FC-500ML | 3,144 | 2,916 | 198 | 6.3 |
+| MILK-TONED-500ML | 9,004 | 8,649 | 296 | 3.3 |
+
+### Days with no shipment arriving
+
+- **Definition:** Each day of June on which no shipment arrived, and the shipments that did arrive late (after the end of their slot) with how many hours late.
+- **Formula:** `shipments by arrival day`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shipments  
+- **Unit:** days
+- **Caveat:** No record gives the reason for a late arrival or for a day without a shipment.
+
+```sql
+with d(day) as (select '2026-06-01' union all select date(day,'+1 day') from d where day<'2026-06-28')
+select 0 _order, day what, 'no shipment arrived' note, null hours_late from d where day not in (select substr(arrived_ts,1,10) from shipments)
+union all select 1, shipment_id, 'arrived '||substr(arrived_ts,1,16)||', slot '||substr(slot_start,12,5)||'-'||substr(slot_end,12,5), round((julianday(arrived_ts)-julianday(slot_end))*24,2) from shipments where arrived_ts>slot_end order by 1,2
+```
+
+**June value:**
+
+| what | note | hours_late |
+|---|---|---|
+| 2026-06-10 | no shipment arrived |  |
+| 2026-06-12 | no shipment arrived |  |
+| 2026-06-21 | no shipment arrived |  |
+| SHP-260611 | arrived 2026-06-11T08:21, slot 06:00-06:30 | 1.85 |
+| SHP-260615 | arrived 2026-06-15T08:08, slot 06:00-06:30 | 1.63 |
+
+### Vehicles used by shipments
+
+- **Definition:** Each vehicle on the June shipments with how many shipments it carried and the most hours after slot end any of them arrived; no driver is recorded.
+- **Formula:** `shipments by vehicle`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** shipments  
+- **Unit:** shipments
+- **Caveat:** Drivers are not recorded; the vehicle is the nearest stand-in.
+
+```sql
+select vehicle, count(*) shipments, round(max((julianday(arrived_ts)-julianday(slot_end))*24),2) max_hours_after_slot_end from shipments group by vehicle order by 2 desc, 1
+```
+
+**June value:**
+
+| vehicle | shipments | max_hours_after_slot_end |
+|---|---|---|
+| TRK-07 | 25 | 1.85 |
+
+### How often the tables agree where they join
+
+- **Definition:** The twelve joins between Store 014's tables (pick confirmations, shipping notice, pallet labels, goods receipts, book stock, stock counts, shelf audits, till lines, payments, provider, settlements, refunds): rows compared, rows that agree, and whether the pair agrees on every row (a copy) or only on some (an observation).
+- **Formula:** `agree / compared per join`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pick_confirmations, shipping_notice_lines, pallets, goods_receipts, stock_counts, inventory_book, fresh_deliveries, daily_sales, write_offs, shelf_audits, pos_lines, pos_payments, psp_upi_report, upi_settlements, upi_refunds  
+- **Unit:** joins
+- **Caveat:** Where a join has no exact rule (timeouts and the provider) agreement means the provider also shows a failure.
+
+```sql
+with pairs as (select c.count_ts, c.sku, c.adjustment, r.units_booked, row_number() over (partition by c.count_ts, c.sku order by r.received_ts desc) k from stock_counts c join goods_receipts r on r.sku_booked=c.sku and r.received_ts<c.count_ts),
+inflow as (select substr(received_ts,1,10) date, sku_booked sku, sum(units_booked) u from goods_receipts group by 1,2 union all select substr(delivery_ts,1,10), sku, sum(units) from fresh_deliveries group by 1,2),
+adj as (select substr(count_ts,1,10) date, sku, sum(adjustment) a from stock_counts where substr(count_ts,12,5)<'22:00' group by 1,2 union all select date(substr(count_ts,1,10),'+1 day'), sku, sum(adjustment) from stock_counts where substr(count_ts,12,5)>='22:00' group by 1,2),
+d as (select b.date, b.sku, b.book_on_hand_close book, lag(b.book_on_hand_close) over (partition by b.sku order by b.date) prev, coalesce((select sum(u) from inflow i where i.date=b.date and i.sku=b.sku),0) inflow, coalesce((select sum(units_sold) from daily_sales s where s.date=b.date and s.sku=b.sku),0) sold, coalesce((select sum(units) from write_offs w where w.date=b.date and w.sku=b.sku),0) written_off, coalesce((select sum(a) from adj where adj.date=b.date and adj.sku=b.sku),0) counted from inventory_book b),
+a as (select audit_ts, sku, status, substr(audit_ts,1,10) date from shelf_audits),
+ba as (select a.*, coalesce((select book_on_hand_close from inventory_book k where k.sku=a.sku and k.date=date(a.date,'-1 day')),0) + coalesce((select sum(units_booked) from goods_receipts r where r.sku_booked=a.sku and substr(r.received_ts,1,10)=a.date and r.received_ts<=a.audit_ts),0) + coalesce((select sum(units) from fresh_deliveries f where f.sku=a.sku and substr(f.delivery_ts,1,10)=a.date and f.delivery_ts<=a.audit_ts),0) - coalesce((select sum(qty) from pos_lines l where l.sku_scanned=a.sku and substr(l.bill_ts,1,10)=a.date and l.bill_ts<=a.audit_ts),0) + coalesce((select sum(adjustment) from stock_counts c where c.sku=a.sku and substr(c.count_ts,1,10)=a.date and c.count_ts<=a.audit_ts),0) book_at_audit from a),
+sd as (select date(substr(status_ts,1,10),'+1 day') settlement_date, count(*) credits, round(sum(amount_inr),2) gross from psp_upi_report where status='success' group by 1)
+select _n _order, pair, how, compared, agree, case when agree=compared then 'agrees on every row (a copy)' else 'disagrees on some rows (an observation)' end kind from (select 1 _n, 'picks and shipping notice' pair, 'item and cases, by shipment and line' how, count(*) compared, sum(p.sku=n.sku and p.cases_confirmed=n.cases) agree from pick_confirmations p join shipping_notice_lines n using (shipment_id, line)
+union all select 2, 'shipping notice and pallet labels', 'cases per pallet (SSCC)', count(*), sum(n.cases=p.cases) from (select sscc, sum(cases) cases from shipping_notice_lines group by sscc) n join pallets p using (sscc)
+union all select 3, 'shipping notice and goods receipts', 'item and units, by shipment and line', count(*), sum(r.sku_booked=n.sku and r.units_booked=n.units) from goods_receipts r join shipping_notice_lines n on r.shipment_id=n.shipment_id and r.line=n.line
+union all select 4, 'goods receipts and stock counts', 'the last receipt before each count survives it', count(*), sum(adjustment > -0.5*units_booked) from pairs where k=1
+union all select 5, 'book stock and the day''s movements', 'yesterday''s book plus receipts and deliveries, minus sales and write-offs, plus counts', count(*), sum(book = prev+inflow-sold-written_off+counted) from d where prev is not null
+union all select 6, 'book stock and stock counts', 'a count finds no difference from the book', count(*), sum(adjustment=0) from stock_counts
+union all select 7, 'book stock and shelf audits', 'an empty shelf when the book is at or below zero', count(*), sum((status='empty')=(book_at_audit<=0)) from ba
+union all select 8, 'till lines and payments', 'each June bill on the till lines has one approved payment', count(*), sum(approved=1) from (select l.bill_id, (select count(*) from pos_payments p where p.bill_id=l.bill_id and p.till_status='approved') approved from (select distinct bill_id from pos_lines where substr(bill_ts,1,7)='2026-06') l)
+union all select 9, 'approved UPI payments and the provider', 'rrn: provider success for the same amount', count(*), sum(p.status='success' and p.amount_inr=t.amount_inr) from pos_payments t left join psp_upi_report p using (rrn) where t.tender='UPI' and t.till_status='approved'
+union all select 10, 'UPI timeouts and the provider', 'start time and amount: the provider also shows a failure', count(*), sum(s.status='failed') from pos_payments p left join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response'
+union all select 11, 'provider and settlements', 'each settlement against the previous day''s successes', count(*), sum(coalesce(sd.credits,0)=u.upi_credits and abs(coalesce(sd.gross,0)-u.gross_inr)<0.01) from upi_settlements u left join sd using (settlement_date)
+union all select 12, 'provider and refunds', 'rrn: each refund names a success for the same amount', count(*), sum(p.status='success' and p.amount_inr=r.amount_inr) from upi_refunds r left join psp_upi_report p using (rrn)
+) order by 1
+```
+
+**June value:**
+
+| pair | how | compared | agree | kind |
+|---|---|---|---|---|
+| picks and shipping notice | item and cases, by shipment and line | 70 | 70 | agrees on every row (a copy) |
+| shipping notice and pallet labels | cases per pallet (SSCC) | 30 | 30 | agrees on every row (a copy) |
+| shipping notice and goods receipts | item and units, by shipment and line | 70 | 70 | agrees on every row (a copy) |
+| goods receipts and stock counts | the last receipt before each count survives it | 10 | 9 | disagrees on some rows (an observation) |
+| book stock and the day's movements | yesterday's book plus receipts and deliveries, minus sales and write-offs, plus counts | 297 | 297 | agrees on every row (a copy) |
+| book stock and stock counts | a count finds no difference from the book | 25 | 4 | disagrees on some rows (an observation) |
+| book stock and shelf audits | an empty shelf when the book is at or below zero | 88 | 86 | disagrees on some rows (an observation) |
+| till lines and payments | each June bill on the till lines has one approved payment | 13,851 | 13,851 | agrees on every row (a copy) |
+| approved UPI payments and the provider | rrn: provider success for the same amount | 18,384 | 18,384 | agrees on every row (a copy) |
+| UPI timeouts and the provider | start time and amount: the provider also shows a failure | 48 | 16 | disagrees on some rows (an observation) |
+| provider and settlements | each settlement against the previous day's successes | 29 | 29 | agrees on every row (a copy) |
+| provider and refunds | rrn: each refund names a success for the same amount | 23 | 23 | agrees on every row (a copy) |
 
 
 ## Payments
@@ -2107,16 +3471,16 @@ select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_mor
 
 ### Times a bill was charged (extra debits counted)
 
-- **Definition:** For each bill with extra debits: its approved payment plus the provider successes with no till payment that the refunds table links to the bill by rrn.
+- **Definition:** For each bill with extra debits: its approved payment plus the provider successes with no till payment that the refunds table links to the bill by rrn, or, with no refund, that match a till timeout on start time and amount.
 - **Formula:** `1 + count(refunded provider successes with no till payment) per bill`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
 - **Reads:** upi_refunds, psp_upi_report, pos_payments  
 - **Unit:** bills
-- **Caveat:** Bills are not customers: shopper identity is not recorded. Extra debits with no refund cannot be tied to a bill.
+- **Caveat:** Bills are not customers: shopper identity is not recorded. An extra debit with no refund is tied to its bill by start time and amount, a match and not a link (the till keeps no rrn for a timeout).
 
 ```sql
-select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (select rrn from psp_upi_report where status='success') and r.rrn not in (select rrn from pos_payments where rrn is not null) group by r.bill_id order by 2 desc, 1
+with e as (select s.rrn, coalesce((select r.bill_id from upi_refunds r where r.rrn = s.rrn), (select p.bill_id from pos_payments p where p.ts = s.initiated_ts and p.amount_inr = s.amount_inr and p.till_status = 'failed: no response')) bill_id from psp_upi_report s where s.status = 'success' and s.rrn not in (select rrn from pos_payments where till_status = 'approved' and rrn is not null)) select bill_id, 1 + count(*) times_charged from e where bill_id is not null group by bill_id order by 2 desc, 1
 ```
 
 **June value:**
@@ -2127,6 +3491,8 @@ select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (se
 | B260620-110055 | 3 |
 | B260604-140026 | 2 |
 | B260605-120088 | 2 |
+| B260608-010027 | 2 |
+| B260608-020011 | 2 |
 | B260609-040018 | 2 |
 | B260614-100001 | 2 |
 | B260618-110082 | 2 |
@@ -2141,6 +3507,7 @@ select r.bill_id, 1+count(*) times_charged from upi_refunds r where r.rrn in (se
 | B260620-120045 | 2 |
 | B260620-120047 | 2 |
 | B260620-120058 | 2 |
+| B260620-120063 | 2 |
 | B260620-120072 | 2 |
 | B260622-140016 | 2 |
 | B260624-090007 | 2 |
@@ -2241,7 +3608,7 @@ set by the question: above, cap, rate pct
 
 ### Bills retried by UPI after a decline
 
-- **Definition:** Bills where a declined UPI attempt was followed by another UPI attempt on the same bill.
+- **Definition:** Bills with a declined attempt; of them, the bills where a declined UPI attempt was followed by another UPI attempt on the same bill (and how many declined attempts that was), and the bills where a declined attempt was followed by an attempt with another tender.
 - **Formula:** `count(distinct bills with a declined UPI attempt followed by a later UPI attempt)`
 - **Layer:** Ontology (business definition)
 - **Source of definition:** proposed here from the recorded columns (owner to confirm)
@@ -2250,14 +3617,14 @@ set by the question: above, cap, rate pct
 
 
 ```sql
-select count(distinct a.bill_id) bills, count(*) declined_attempts_retried from pos_payments a where a.tender='UPI' and a.till_status='declined' and exists (select 1 from pos_payments b where b.bill_id=a.bill_id and b.tender='UPI' and b.attempt>a.attempt)
+select (select count(distinct bill_id) from pos_payments where tender='UPI' and till_status='declined') declined_bills, count(distinct a.bill_id) bills_retried_by_upi, count(*) declined_attempts_retried, (select count(distinct d.bill_id) from pos_payments d where d.tender='UPI' and d.till_status='declined' and exists (select 1 from pos_payments b where b.bill_id=d.bill_id and b.attempt>d.attempt and b.tender<>'UPI')) bills_that_then_used_another_tender from pos_payments a where a.tender='UPI' and a.till_status='declined' and exists (select 1 from pos_payments b where b.bill_id=a.bill_id and b.tender='UPI' and b.attempt>a.attempt)
 ```
 
 **June value:**
 
-| bills | declined_attempts_retried |
-|---|---|
-| 301 | 306 |
+| declined_bills | bills_retried_by_upi | declined_attempts_retried | bills_that_then_used_another_tender |
+|---|---|---|---|
+| 577 | 301 | 306 | 285 |
 
 ### Refunds slower than a given number of days, counted from the customer's debit
 
@@ -2428,11 +3795,13 @@ order by 1, 2
 
 ```sql
 with recursive d(day) as (select :w_from union all select date(day, '+1 day') from d where day < :w_to),
-y as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr, substr(s.initiated_ts, 1, 10) day,
+y as materialized (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr, substr(s.initiated_ts, 1, 10) day,
   (select count(*) from customer_complaints c where c.rrn = s.rrn) complained,
   (select count(*) from upi_refunds r where r.rrn = s.rrn and r.completed_ts is not null) refunded
- from psp_upi_report s where s.status = 'success' and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved')),
-x as (select * from y where day between :w_from and :w_to)
+ from (select * from psp_upi_report where status = 'success' and rrn not in (select rrn from pos_payments where till_status = 'approved' and rrn is not null)) s),
+x as materialized (select * from y where day between :w_from and :w_to),
+tb as (select ts, amount_inr, min(bill_id) bill_id from pos_payments where till_status = 'failed: no response' group by ts, amount_inr),
+ap as (select bill_id, group_concat(tender) t from pos_payments where till_status = 'approved' group by bill_id)
 select 0 _order, d.day what, count(x.rrn) extra_debits, round(coalesce(sum(x.amount_inr), 0), 2) amount_inr, coalesce(sum(x.complained > 0), 0) complained, coalesce(sum(x.refunded > 0), 0) refunded, coalesce(sum(x.refunded = 0), 0) not_refunded, round(coalesce(sum(case when x.refunded = 0 then x.amount_inr else 0 end), 0), 2) not_refunded_inr, '' note from d left join x on x.day = d.day group by d.day
 union all
 select 1, 'all days asked about', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from x
@@ -2440,8 +3809,8 @@ union all
 select 2, 'all days in the records', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from y
 union all
 select 3, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,
- 'bill ' || coalesce((select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response'), 'not found') || ', paid again by ' || coalesce((select group_concat(a.tender) from pos_payments a where a.till_status = 'approved' and a.bill_id = (select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response')), 'not found')
-from x where x.refunded = 0
+ 'bill ' || coalesce(tb.bill_id, 'not found') || ', paid again by ' || coalesce(ap.t, 'not found')
+from x left join tb on tb.ts = x.initiated_ts and tb.amount_inr = x.amount_inr left join ap on ap.bill_id = tb.bill_id where x.refunded = 0
 order by 1, 2
 ```
 
@@ -2529,6 +3898,440 @@ select count(*) rows_, count(bill_ref) with_bill_ref, count(*) - count(bill_ref)
 | rows_ | with_bill_ref | without_bill_ref |
 |---|---|---|
 | 19,166 | 0 | 19,166 |
+
+### Refund wait, request to completion
+
+- **Definition:** For the completed refunds: how many, and the shortest, mean, median and longest time from the store's request (requested_ts) to completion (completed_ts), in hours.
+- **Formula:** `completed_ts - requested_ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_refunds  
+- **Unit:** hours
+- **Caveat:** This is the store's clock from its own request; the customer's wait from the provider's debit is a different clock (refund_wait_debit).
+
+```sql
+with w as (select (julianday(completed_ts)-julianday(requested_ts))*24 h from upi_refunds where completed_ts is not null), o as (select h, row_number() over (order by h) rn, count(*) over () n from w)
+select (select count(*) from w) refunds, round((select min(h) from w),1) shortest_hours, round((select avg(h) from w),1) mean_hours, round((select avg(h) from o where rn in ((n+1)/2,(n+2)/2)),1) median_hours, round((select max(h) from w),1) longest_hours
+```
+
+**June value:**
+
+| refunds | shortest_hours | mean_hours | median_hours | longest_hours |
+|---|---|---|---|---|
+| 23 | 48 | 77.2 | 72 | 120 |
+
+### Complaint resolution, median and mean
+
+- **Definition:** For resolved complaints: how many, and the shortest, mean, median and longest time from complaint_ts to resolved_ts, in hours.
+- **Formula:** `resolved_ts - complaint_ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** customer_complaints  
+- **Unit:** hours
+- **Caveat:** Only resolved complaints count.
+
+```sql
+with w as (select (julianday(resolved_ts)-julianday(complaint_ts))*24 h from customer_complaints where resolved_ts is not null), o as (select h, row_number() over (order by h) rn, count(*) over () n from w)
+select (select count(*) from w) resolved, round((select min(h) from w),1) shortest_hours, round((select avg(h) from w),2) mean_hours, round((select avg(h) from o where rn in ((n+1)/2,(n+2)/2)),1) median_hours, round((select max(h) from w),1) longest_hours
+```
+
+**June value:**
+
+| resolved | shortest_hours | mean_hours | median_hours | longest_hours |
+|---|---|---|---|---|
+| 26 | 1 | 71.19 | 72 | 120 |
+
+### Refunds in the settlements against the refunds table
+
+- **Definition:** Each settlement date with refunds above zero and the refunds taken off that day; then the total of those and the total of the completed refunds in the refunds table, with how many there are.
+- **Formula:** `sum(upi_settlements.refunds_inr) vs sum(upi_refunds.amount_inr)`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements, upi_refunds  
+- **Unit:** rupees
+- **Caveat:** The settlement files hold daily totals with no rrn, so a refund cannot be matched to its day line by line.
+
+```sql
+select 0 _order, settlement_date what, round(refunds_inr,2) refunds_inr, '' refunds_count from upi_settlements where refunds_inr > 0
+union all select 1, 'all settlement dates', round(sum(refunds_inr),2), count(*) from upi_settlements where refunds_inr > 0
+union all select 2, 'refunds table (completed)', round(sum(amount_inr),2), count(*) from upi_refunds where completed_ts is not null
+order by 1, 2
+```
+
+**June value:**
+
+| what | refunds_inr | refunds_count |
+|---|---|---|
+| 2026-06-09 | 224.51 |  |
+| 2026-06-11 | 143.11 |  |
+| 2026-06-15 | 532.71 |  |
+| 2026-06-19 | 362.94 |  |
+| 2026-06-23 | 963.27 |  |
+| 2026-06-25 | 1,255.46 |  |
+| 2026-06-26 | 3,261.02 |  |
+| 2026-06-27 | 556.8 |  |
+| 2026-06-28 | 1,523.72 |  |
+| 2026-06-29 | 1,696.46 |  |
+| 2026-06-30 | 781.86 |  |
+| all settlement dates | 11,301.86 | 11 |
+| refunds table (completed) | 11,301.86 | 23 |
+
+### UPI timeouts by day
+
+- **Definition:** For each day with a UPI timeout ('failed: no response'): how many, and the share of the day's UPI attempts; then the total.
+- **Formula:** `count(till_status = failed: no response) by day`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** attempts
+- **Caveat:** Only UPI attempts can time out in these records.
+
+```sql
+select 0 _order, substr(ts,1,10) day, sum(till_status='failed: no response') timeouts, count(*) upi_attempts, round(100.0*sum(till_status='failed: no response')/count(*),2) pct from pos_payments where tender='UPI' group by 2 having timeouts>0
+union all select 1, 'all days', sum(till_status='failed: no response'), count(*), round(100.0*sum(till_status='failed: no response')/count(*),2) from pos_payments where tender='UPI' order by 1, 2
+```
+
+**June value:**
+
+| day | timeouts | upi_attempts | pct |
+|---|---|---|---|
+| 2026-06-03 | 1 | 638 | 0.16 |
+| 2026-06-04 | 1 | 625 | 0.16 |
+| 2026-06-05 | 2 | 631 | 0.32 |
+| 2026-06-06 | 1 | 875 | 0.11 |
+| 2026-06-08 | 2 | 514 | 0.39 |
+| 2026-06-09 | 2 | 496 | 0.4 |
+| 2026-06-10 | 1 | 755 | 0.13 |
+| 2026-06-14 | 1 | 933 | 0.11 |
+| 2026-06-16 | 1 | 666 | 0.15 |
+| 2026-06-18 | 1 | 791 | 0.13 |
+| 2026-06-19 | 1 | 867 | 0.12 |
+| 2026-06-20 | 29 | 653 | 4.44 |
+| 2026-06-22 | 1 | 758 | 0.13 |
+| 2026-06-24 | 1 | 643 | 0.16 |
+| 2026-06-25 | 1 | 603 | 0.17 |
+| 2026-06-26 | 1 | 868 | 0.12 |
+| 2026-06-28 | 1 | 824 | 0.12 |
+| all days | 48 | 19,166 | 0.25 |
+
+### UPI timeouts by hour, against the monthly rate
+
+- **Definition:** Each hour with at least the chosen number of UPI timeouts: timeouts, UPI attempts that hour, the hour's timeout rate and how many times the month's overall rate that is.
+- **Formula:** `hourly timeout rate / monthly timeout rate`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** hours
+- **Caveat:** The hour is the till's clock hour.
+
+```sql
+with m as (select 1.0*sum(till_status='failed: no response')/count(*) r from pos_payments where tender='UPI'), h as (select substr(ts,1,13) hour, sum(till_status='failed: no response') timeouts, count(*) attempts from pos_payments where tender='UPI' group by 1)
+select hour, timeouts, attempts, round(100.0*timeouts/attempts,1) hour_rate_pct, round(100.0*(select r from m),2) month_rate_pct, round((1.0*timeouts/attempts)/(select r from m),0) times_the_month_rate from h where timeouts >= :min_timeouts order by hour
+```
+
+**June value:**
+
+set by the question: min timeouts
+
+### UPI attempts not approved at the till
+
+- **Definition:** Every UPI attempt the till did not approve, by till status, with the total; and how many bills ended with an approved payment out of all bills with a payment attempt.
+- **Formula:** `count by till_status`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** attempts
+- **Caveat:** A not-approved attempt is not a lost sale: the shopper may have paid again.
+
+```sql
+select 0 _order, till_status what, count(*) n from pos_payments where tender='UPI' and till_status<>'approved' group by 2
+union all select 1, 'all not approved', count(*) from pos_payments where tender='UPI' and till_status<>'approved'
+union all select 2, 'bills with any attempt', count(distinct bill_id) from pos_payments
+union all select 3, 'bills with an approved payment', count(distinct bill_id) from pos_payments where till_status='approved' order by 1, 2
+```
+
+**June value:**
+
+| what | n |
+|---|---|
+| declined | 589 |
+| failed | 145 |
+| failed: no response | 48 |
+| all not approved | 782 |
+| bills with any attempt | 30,077 |
+| bills with an approved payment | 30,077 |
+
+### Provider confirmation delay by day
+
+- **Definition:** For each day (by start time) of the provider's success rows: how many, and the mean, median and longest delay from initiated_ts to status_ts in seconds; the days where the longest delay passes a minute are shown first.
+- **Formula:** `status_ts - initiated_ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report  
+- **Unit:** seconds
+- **Caveat:** A success row's delay is the provider's own clock.
+
+```sql
+with w as (select substr(initiated_ts,1,10) day, (julianday(status_ts)-julianday(initiated_ts))*86400 s from psp_upi_report where status='success'), o as (select day, s, row_number() over (partition by day order by s) rn, count(*) over (partition by day) n from w)
+select day, count(*) rows_, round(avg(s),1) mean_seconds, round((select avg(s) from o o2 where o2.day=o.day and o2.rn in ((o2.n+1)/2,(o2.n+2)/2)),1) median_seconds, round(max(s),0) longest_seconds from o group by day order by max(s) desc, day
+```
+
+**June value:**
+
+| day | rows_ | mean_seconds | median_seconds | longest_seconds |
+|---|---|---|---|---|
+| 2026-06-20 | 614 | 651.2 | 0 | 97,206 |
+| 2026-06-09 | 475 | 19 | 0 | 9,024 |
+| 2026-06-24 | 613 | 0.1 | 0 | 88 |
+| 2026-06-14 | 906 | 0.1 | 0 | 83 |
+| 2026-06-22 | 735 | 0.1 | 0 | 66 |
+| 2026-06-18 | 764 | 0.1 | 0 | 64 |
+| 2026-06-04 | 606 | 0.1 | 0 | 54 |
+| 2026-06-08 | 485 | 0.2 | 0 | 54 |
+| 2026-06-05 | 610 | 0.1 | 0 | 47 |
+| 2026-06-01 | 789 | 0 | 0 | 0 |
+| 2026-06-02 | 686 | 0 | 0 | 0 |
+| 2026-06-03 | 624 | 0 | 0 | 0 |
+| 2026-06-06 | 842 | 0 | 0 | 0 |
+| 2026-06-07 | 574 | 0 | 0 | 0 |
+| 2026-06-10 | 711 | 0 | 0 | 0 |
+| 2026-06-11 | 590 | 0 | 0 | 0 |
+| 2026-06-12 | 527 | 0 | 0 | 0 |
+| 2026-06-13 | 587 | 0 | 0 | 0 |
+| 2026-06-15 | 564 | 0 | 0 | 0 |
+| 2026-06-16 | 637 | 0 | 0 | 0 |
+| 2026-06-17 | 535 | 0 | 0 | 0 |
+| 2026-06-19 | 824 | 0 | 0 | 0 |
+| 2026-06-21 | 663 | 0 | 0 | 0 |
+| 2026-06-23 | 630 | 0 | 0 | 0 |
+| 2026-06-25 | 586 | 0 | 0 | 0 |
+| 2026-06-26 | 844 | 0 | 0 | 0 |
+| 2026-06-27 | 609 | 0 | 0 | 0 |
+| 2026-06-28 | 780 | 0 | 0 | 0 |
+
+### UPI settlement by day
+
+- **Definition:** For each settlement day in the chosen window: day of week, credits, gross, refunds taken off and net, in rupees.
+- **Formula:** `upi_settlements by settlement_date`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements  
+- **Unit:** rupees
+- **Caveat:** A settlement day holds the previous day's provider successes (see settlement_vs_provider_successes).
+
+```sql
+select settlement_date, case strftime('%w', settlement_date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, cast(upi_credits as int) credits, round(gross_inr,2) gross_inr, round(refunds_inr,2) refunds_inr, round(net_inr,2) net_inr from upi_settlements where {window:settlement_date} order by settlement_date
+```
+
+**June value:**
+
+| settlement_date | weekday | credits | gross_inr | refunds_inr | net_inr |
+|---|---|---|---|---|---|
+| 2026-06-02 | Tue | 789 | 450,061 | 0 | 450,061 |
+| 2026-06-03 | Wed | 686 | 401,860.81 | 0 | 401,860.81 |
+| 2026-06-04 | Thu | 624 | 382,500.8 | 0 | 382,500.8 |
+| 2026-06-05 | Fri | 606 | 346,898.94 | 0 | 346,898.94 |
+| 2026-06-06 | Sat | 610 | 366,430.23 | 0 | 366,430.23 |
+| 2026-06-07 | Sun | 842 | 489,252.16 | 0 | 489,252.16 |
+| 2026-06-08 | Mon | 574 | 357,236.46 | 0 | 357,236.46 |
+| 2026-06-09 | Tue | 485 | 287,842.03 | 224.51 | 287,617.52 |
+| 2026-06-10 | Wed | 475 | 288,474.39 | 0 | 288,474.39 |
+| 2026-06-11 | Thu | 711 | 422,706.24 | 143.11 | 422,563.13 |
+| 2026-06-12 | Fri | 590 | 354,902.71 | 0 | 354,902.71 |
+| 2026-06-13 | Sat | 527 | 295,393.53 | 0 | 295,393.53 |
+| 2026-06-14 | Sun | 587 | 338,839.67 | 0 | 338,839.67 |
+| 2026-06-15 | Mon | 906 | 542,314.25 | 532.71 | 541,781.54 |
+| 2026-06-16 | Tue | 564 | 311,649.47 | 0 | 311,649.47 |
+| 2026-06-17 | Wed | 637 | 391,272.22 | 0 | 391,272.22 |
+| 2026-06-18 | Thu | 535 | 306,055.1 | 0 | 306,055.1 |
+| 2026-06-19 | Fri | 764 | 419,956.96 | 362.94 | 419,594.02 |
+| 2026-06-20 | Sat | 824 | 510,195.41 | 0 | 510,195.41 |
+| 2026-06-21 | Sun | 607 | 367,003.47 | 0 | 367,003.47 |
+| 2026-06-22 | Mon | 670 | 423,309.67 | 0 | 423,309.67 |
+| 2026-06-23 | Tue | 735 | 393,627.43 | 963.27 | 392,664.16 |
+| 2026-06-24 | Wed | 630 | 355,555.2 | 0 | 355,555.2 |
+| 2026-06-25 | Thu | 613 | 351,003.35 | 1,255.46 | 349,747.89 |
+| 2026-06-26 | Fri | 586 | 341,898.1 | 3,261.02 | 338,637.08 |
+| 2026-06-27 | Sat | 844 | 491,008.1 | 556.8 | 490,451.3 |
+| 2026-06-28 | Sun | 609 | 357,260.38 | 1,523.72 | 355,736.66 |
+| 2026-06-29 | Mon | 780 | 454,085.7 | 1,696.46 | 452,389.24 |
+| 2026-06-30 | Tue | 0 | 0 | 781.86 | -781.86 |
+
+### Till line totals against approved payments
+
+- **Definition:** How many bills have till lines; of them how many have a line total equal to the approved payment amount and how many differ; and how many bills have an approved payment but no till lines.
+- **Formula:** `sum(line_amount) vs approved amount per bill`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_lines, pos_payments  
+- **Unit:** bills
+- **Caveat:** Till lines hold the eleven followed items only, so a bill's lines are only part of what was paid.
+
+```sql
+with l as (select bill_id, sum(line_amount) lt from pos_lines group by bill_id), a as (select bill_id, sum(amount_inr) at from pos_payments where till_status='approved' group by bill_id)
+select (select count(*) from l) bills_with_lines, (select count(*) from l join a using(bill_id) where abs(l.lt-a.at)<0.01) line_total_equals_approved, (select count(*) from l join a using(bill_id) where abs(l.lt-a.at)>=0.01) line_total_differs, (select count(*) from a where bill_id not in (select bill_id from l)) approved_bills_without_lines
+```
+
+**June value:**
+
+| bills_with_lines | line_total_equals_approved | line_total_differs | approved_bills_without_lines |
+|---|---|---|---|
+| 27,760 | 0 | 13,851 | 16,226 |
+
+### How bills with an extra debit finally paid
+
+- **Definition:** Bills that were charged by UPI without an approved till payment (an extra debit): how many bills, over how many days, and how the bill was finally paid at the till (cash, card, or UPI again).
+- **Formula:** `approved till tender of each bill that has an extra debit`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** psp_upi_report, upi_refunds, pos_payments  
+- **Unit:** bills
+- **Caveat:** The bill of an extra debit is found through the refund row or the timed-out till attempt with the same start time and amount.
+
+```sql
+with e as (select s.rrn, substr(s.initiated_ts,1,10) day, coalesce((select r.bill_id from upi_refunds r where r.rrn = s.rrn), (select p.bill_id from pos_payments p where p.ts = s.initiated_ts and p.amount_inr = s.amount_inr and p.till_status = 'failed: no response')) bill_id from psp_upi_report s where s.status = 'success' and s.rrn not in (select rrn from pos_payments where till_status = 'approved' and rrn is not null)), b as (select distinct bill_id, day from e where bill_id is not null)
+select 0 _order, 'bills with an extra debit' what, count(*) n from b
+union all select 1, 'days they fall on', count(distinct day) from b
+union all select 2, 'finally paid by '||p.tender, count(*) from b join pos_payments p on p.bill_id=b.bill_id and p.till_status='approved' group by p.tender order by 1, 2
+```
+
+**June value:**
+
+| what | n |
+|---|---|
+| bills with an extra debit | 24 |
+| days they fall on | 9 |
+| finally paid by UPI | 7 |
+| finally paid by card | 7 |
+| finally paid by cash | 10 |
+
+### UPI timeouts in a time window by the provider's final status
+
+- **Definition:** Till UPI timeouts ('failed: no response') on the chosen dates between two times of day (minutes after midnight), matched to the provider's row by start time and amount: success (debited, a late credit), returned (debited then returned by the bank), failed (never debited).
+- **Formula:** `provider status of each timeout`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments, psp_upi_report  
+- **Unit:** timeouts
+- **Caveat:** The till keeps no rrn for a timeout, so the match is by start time and amount.
+
+```sql
+select coalesce(s.status,'no provider row') provider_status, count(*) timeouts from pos_payments p left join psp_upi_report s on s.initiated_ts=p.ts and s.amount_inr=p.amount_inr where p.till_status='failed: no response' and {window:p.ts} and (cast(substr(p.ts,12,2) as int)*60+cast(substr(p.ts,15,2) as int)) between :from_minute and :to_minute group by 1 order by 2 desc, 1
+```
+
+**June value:**
+
+set by the question: from minute, to minute
+
+### UPI settlement against the day before, by weekday
+
+- **Definition:** For each settlement day: its weekday, gross, credits, and the change in gross and credits from the day before.
+- **Formula:** `upi_settlements, day over day`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements  
+- **Unit:** rupees
+- **Caveat:** A settlement day holds the previous trading day's provider successes.
+
+```sql
+select settlement_date, case strftime('%w', settlement_date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, cast(upi_credits as int) credits, round(gross_inr,2) gross_inr, round(gross_inr-lag(gross_inr) over (order by settlement_date),2) gross_change_inr, cast(upi_credits-lag(upi_credits) over (order by settlement_date) as int) credits_change from upi_settlements order by settlement_date
+```
+
+**June value:**
+
+| settlement_date | weekday | credits | gross_inr | gross_change_inr | credits_change |
+|---|---|---|---|---|---|
+| 2026-06-02 | Tue | 789 | 450,061 |  |  |
+| 2026-06-03 | Wed | 686 | 401,860.81 | -48,200.19 | -103 |
+| 2026-06-04 | Thu | 624 | 382,500.8 | -19,360.01 | -62 |
+| 2026-06-05 | Fri | 606 | 346,898.94 | -35,601.86 | -18 |
+| 2026-06-06 | Sat | 610 | 366,430.23 | 19,531.29 | 4 |
+| 2026-06-07 | Sun | 842 | 489,252.16 | 122,821.93 | 232 |
+| 2026-06-08 | Mon | 574 | 357,236.46 | -132,015.7 | -268 |
+| 2026-06-09 | Tue | 485 | 287,842.03 | -69,394.43 | -89 |
+| 2026-06-10 | Wed | 475 | 288,474.39 | 632.36 | -10 |
+| 2026-06-11 | Thu | 711 | 422,706.24 | 134,231.85 | 236 |
+| 2026-06-12 | Fri | 590 | 354,902.71 | -67,803.53 | -121 |
+| 2026-06-13 | Sat | 527 | 295,393.53 | -59,509.18 | -63 |
+| 2026-06-14 | Sun | 587 | 338,839.67 | 43,446.14 | 60 |
+| 2026-06-15 | Mon | 906 | 542,314.25 | 203,474.58 | 319 |
+| 2026-06-16 | Tue | 564 | 311,649.47 | -230,664.78 | -342 |
+| 2026-06-17 | Wed | 637 | 391,272.22 | 79,622.75 | 73 |
+| 2026-06-18 | Thu | 535 | 306,055.1 | -85,217.12 | -102 |
+| 2026-06-19 | Fri | 764 | 419,956.96 | 113,901.86 | 229 |
+| 2026-06-20 | Sat | 824 | 510,195.41 | 90,238.45 | 60 |
+| 2026-06-21 | Sun | 607 | 367,003.47 | -143,191.94 | -217 |
+| 2026-06-22 | Mon | 670 | 423,309.67 | 56,306.2 | 63 |
+| 2026-06-23 | Tue | 735 | 393,627.43 | -29,682.24 | 65 |
+| 2026-06-24 | Wed | 630 | 355,555.2 | -38,072.23 | -105 |
+| 2026-06-25 | Thu | 613 | 351,003.35 | -4,551.85 | -17 |
+| 2026-06-26 | Fri | 586 | 341,898.1 | -9,105.25 | -27 |
+| 2026-06-27 | Sat | 844 | 491,008.1 | 149,110 | 258 |
+| 2026-06-28 | Sun | 609 | 357,260.38 | -133,747.72 | -235 |
+| 2026-06-29 | Mon | 780 | 454,085.7 | 96,825.32 | 171 |
+| 2026-06-30 | Tue | 0 | 0 | -454,085.7 | -780 |
+
+### Lowest settlement days
+
+- **Definition:** The settlement days with the smallest net, split into days with credits and days with only refunds.
+- **Formula:** `upi_settlements by net`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements  
+- **Unit:** rupees
+- **Caveat:** A day with no credits holds only refunds.
+
+```sql
+select settlement_date, cast(upi_credits as int) credits, round(gross_inr,2) gross_inr, round(refunds_inr,2) refunds_inr, round(net_inr,2) net_inr from upi_settlements order by case when upi_credits>0 then 1 else 0 end desc, net_inr limit 3
+```
+
+**June value:**
+
+| settlement_date | credits | gross_inr | refunds_inr | net_inr |
+|---|---|---|---|---|
+| 2026-06-09 | 485 | 287,842.03 | 224.51 | 287,617.52 |
+| 2026-06-10 | 475 | 288,474.39 | 0 | 288,474.39 |
+| 2026-06-13 | 527 | 295,393.53 | 0 | 295,393.53 |
+
+### UPI attempts not approved, by kind and rate
+
+- **Definition:** June UPI attempts and how many were not approved: declined, till failed, no response; each as a share of all UPI attempts, and the technical failures with and without the timeouts.
+- **Formula:** `till_status of UPI attempts`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments  
+- **Unit:** attempts
+- **Caveat:** Declines are the shopper's bank saying no; failures are technical; a decline is not a failure in this sense.
+
+```sql
+select (select count(*) from pos_payments where tender='UPI') upi_attempts, sum(till_status='declined') declined, sum(till_status='failed') failed, sum(till_status='failed: no response') no_response, sum(till_status='failed')+sum(till_status='failed: no response') failed_incl_no_response, round(100.0*sum(till_status='failed')/count(*),2) failed_pct, round(100.0*(sum(till_status='failed')+sum(till_status='failed: no response'))/count(*),2) failed_incl_no_response_pct, sum(till_status<>'approved') not_approved from pos_payments where tender='UPI'
+```
+
+**June value:**
+
+| upi_attempts | declined | failed | no_response | failed_incl_no_response | failed_pct | failed_incl_no_response_pct | not_approved |
+|---|---|---|---|---|---|---|---|
+| 19,166 | 589 | 145 | 48 | 193 | 0.76 | 1.01 | 782 |
+
+### Fees recorded in the UPI settlements
+
+- **Definition:** The fee (MDR) recorded in the settlements: total, and gross settled, so a fee that is recorded as nothing is visible beside what was settled.
+- **Formula:** `upi_settlements.mdr_inr`
+- **Layer:** Schema (data model)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** upi_settlements  
+- **Unit:** rupees
+- **Caveat:** A fee of zero means none is recorded as deducted, not that none was charged elsewhere.
+
+```sql
+select round(sum(mdr_inr),2) mdr_total_inr, round(sum(gross_inr),2) gross_inr, sum(mdr_inr<>0) days_with_a_fee, count(*) settlement_days from upi_settlements
+```
+
+**June value:**
+
+| mdr_total_inr | gross_inr | days_with_a_fee | settlement_days |
+|---|---|---|---|
+| 0 | 10,798,593.78 | 0 | 29 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)

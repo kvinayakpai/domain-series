@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 30 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 58 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -54,7 +54,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Outside sources:**
   - Wikipedia, [Same-store sales](https://en.wikipedia.org/wiki/Same-store_sales)
   - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
-  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+  - Business Today (11 October 2026), [Bernstein’s product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
   - Yangyang Wang and others (2025, revised June 2026), [FreshRetailNet-50K: A Stockout-Annotated Censored Demand Dataset for Latent Demand Recovery and Forecasting in Fresh Retail](https://arxiv.org/abs/2505.16319), arXiv 2505.16319
 
 ### KPI 2: On-shelf availability  (retail)
@@ -72,7 +72,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Outside sources:**
   - ECR Community, [On Shelf Availability](https://www.ecr-community.org/osa/)
   - Retail Economics and DHL Supply Chain (2026), [The Availability Effect: Why trust, margin and loyalty start at the shelf edge](https://www.retaileconomics.co.uk/retail-insights/thought-leadership-reports/the-availability-effect-trust-margin-loyalty-grocery-2026)
-  - Business Today (11 October 2026), [Bernstein's product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
+  - Business Today (11 October 2026), [Bernstein’s product availability check of four quick commerce platforms](https://www.businesstoday.in/india/story/blinkit-leads-indias-quick-commerce-race-in-product-availability-beats-flipkart-minutes-bernstein-560865-2026-10-11)
 
 ### KPI 3: Lost sales  (retail)
 
@@ -100,7 +100,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock
 - **Post:** `05-inventory-accuracy.mdx`
 - **Outside sources:**
-  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Figures as in the authors' preprint (arXiv 2506.05357)
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Figures as in the authors’ preprint (arXiv 2506.05357)
 
 ### KPI 5: Shrink  (retail)
 
@@ -114,7 +114,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock change, stock
 - **Post:** `06-shrink.mdx`
 - **Outside sources:**
-  - NRF (30 July 2026), [Retailers see fraud schemes evolve as shoplifting declines, NRF study finds](https://nrf.com/media-center/press-releases/retailers-see-fraud-schemes-evolve-as-shoplifting-declines-nrf-study-finds), on The Impact of Theft & Violence 2026
 
 ### KPI 6: Forecast accuracy and bias  (retail)
 
@@ -143,8 +142,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock, forecast
 - **Post:** `08-days-of-supply.mdx`
 - **Outside sources:**
-  - Corporate Finance Institute, [Days inventory outstanding](https://corporatefinanceinstitute.com/resources/accounting/days-inventory-outstanding/)
-  - MPR News (29 January 2016), [The downfall of Target Canada](https://mprnews.org/story/2016/01/29/target-canada-failure)
 
 ### KPI 8: Fresh waste  (retail)
 
@@ -159,7 +156,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Post:** `09-fresh-waste.mdx`
 - **Outside sources:**
   - Tesco PLC (2026), [Sustainability Report 2025/26](https://www.tescoplc.com/media/yjmlhji0/tesco-sustainability-report-2026.pdf): 73,390 tonnes of residual food waste, 0.5% of food handled, and a 24% reduction against the 2016/17 baseline
-  - J Sainsbury plc (2026), [Annual Report and Financial Statements 2025/26](https://corporate.sainsburys.co.uk/media/1i3j15jo/j-sainsbury-plc-annual-report-and-financial-statements-2026-accessible.pdf), p. 31: 0.503% of food handled sent to anaerobic digestion, down 18.4% on the year. Its balance sheet shows inventories of £1,987m at 28 February 2026 and a policy to provide for "obsolete, slow-moving or damaged items", with no separate waste line
+  - J Sainsbury plc (2026), [Annual Report and Financial Statements 2025/26](https://corporate.sainsburys.co.uk/media/1i3j15jo/j-sainsbury-plc-annual-report-and-financial-statements-2026-accessible.pdf), p. 31: 0.503% of food handled sent to anaerobic digestion, down 18.4% on the year. Its balance sheet shows inventories of £1,987m at 28 February 2026 and a policy to provide for “obsolete, slow-moving or damaged items”, with no separate waste line
   - Wikipedia, [Newsvendor model](https://en.wikipedia.org/wiki/Newsvendor_model)
   - Dudhsagar Dairy (the cooperative that packs Amul Taaza), [Amul Taaza product page](https://dudhsagardairy.coop/dairy/products/amul-taaza/), listing a 160 mL pack: 48 hours from packing under refrigeration below 8 °C
 
@@ -175,10 +172,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** pick, case
 - **Post:** `10-pick-accuracy.mdx`
 - **Outside sources:**
-  - WERC DC Measures 2026, best-in-class values as given in [Yale's 2026 white paper on DC metrics](https://www.yale.com/4a4034/globalassets/coms/yale/north-america/documents/white-papers/yal-1558_werc2026updates_improvingdcmetricswhitepaper.pdf)
-  - Chemist+Druggist (28 October 2025), [MHRA issues alert after pharmacy robot spots drug barcode error](https://www.chemistanddruggist.co.uk/news/regulation/mhra-issues-alert-after-pharmacy-robot-spots-drug-barcode-error-EJRTVPXCWRF6XKEFGGQUW2GINU/), on the MHRA alert of 23 October 2025 about duplicate GTINs on Relonchem products
-  - Law Notify (19 June 2026), [Darjeeling Consumer Commission orders Amazon and seller to pay compensation in wrong camera delivery and refund dispute](https://lawnotify.in/darjeeling-consumer-commission-orders-amazon-and-seller-to-pay-compensation-in-wrong-camera-delivery-and-refund-dispute/): Fujifilm X-T5 ordered, X-T50 delivered, order dated 18 June 2026, decided without the opposite parties appearing
-  - Outlook Money (24 July 2026), [iPhone order turns into beard oil delivery, consumer court orders relief for customer](https://www.outlookmoney.com/amp/story/news/iphone-order-turns-into-beard-oil-delivery-consumer-court-orders-relief-for-customer): Mumbai suburban consumer commission, refund of ₹1,11,793 with interest plus compensation
 
 ### KPI 10: Fill rate  (logistics)
 
@@ -192,13 +185,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** store order, case
 - **Post:** `11-fill-rate.mdx`
 - **Outside sources:**
-  - Lokad, [Fill rate (definition)](https://www.lokad.com/fill-rate-definition/)
-  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
-  - DeshGujarat (5 May 2026), [Stock available but no distribution: server issue hits ration supply in Gujarat](https://deshgujarat.com/2026/05/05/stock-available-but-no-distribution-server-issue-hits-ration-supply-in-gujarat/)
-  - Gujarat Samachar (18 May 2026), [50% of Gujarat fair price shops yet to receive supplies for May, association protests](https://english.gujaratsamachar.com/news/gujarat/50-of-gujarat-fair-price-shops-yet-to-receive-supplies-for-may-association-protests-88012511266.html), a claim by the Gujarat Fair Price Association
-  - Business Today (8 June 2026), [Give us margin support or risk rural stockouts: distributors warn India's FMCG giants](https://businesstoday.in/india/story/give-us-margin-support-or-risk-rural-stockouts-distributors-warn-indias-fmcg-giants-535639-2026-06-08), on an open letter from the All India Consumer Products Distributors Federation
-  - PRS Legislative Research (2026), [Demand for Grants 2026-27 Analysis: Food and Public Distribution](https://prsindia.org/budgets/parliament/demand-for-grants-2026-27-analysis-food-and-public-distribution): entitlement of 5 kg per person per month, 5.43 lakh fair price shops as of March 2025, ICRIER leakage estimate and the department's objection, stocks against norms on 1 January 2026
-  - Press Information Bureau (13 August 2026), [Expanding the Development Horizon](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc2026813953401.pdf): free foodgrains to over 81.35 crore beneficiaries under PM Garib Kalyan Anna Yojana
 
 ### KPI 11: On-time arrival  (logistics)
 
@@ -212,12 +198,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** shipment, receiving
 - **Post:** `12-on-time-arrival.mdx`
 - **Outside sources:**
-  - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
-  - Business Wire India via UNI (9 November 2026), [Non-metros overtake metros on on-time delivery this Diwali: ClickPost analysis of 80 million orders](https://www.uniindia.com/business-wire-india/non-metros-overtake-metros-on-on-time-delivery-this-diwali-clickpost-analysis-of-80-million-orders-r/239719), a company press release. On-time is defined as delivered on or before the promised date
-  - ClickPost (updated 12 November 2026), [NDR and failed delivery statistics for India](https://www.clickpost.ai/blog/ndr-failed-delivery-statistics-india), a vendor blog. The ₹350 figure is the company's own model and the Meesho figures are quoted from its IPO filing
-  - Hindustan Times (25 September 2025), [Delivery meltdown: festive orders pile up as riders quit](https://www.magzter.com/es/stories/newspaper/Hindustan-Times/DELIVERY-MELTDOWN-FESTIVE-ORDERS-PILE-UP-AS-RIDERS-QUIT), read via Magzter, which may ask for a subscription
-  - The Tribune, [Unfair trade practices: Pay Rs 10K relief to consumer, Flipkart told](https://www.tribuneindia.com/news/ludhiana/unfair-trade-practices-pay-rs-10k-relief-to-consumer-flipkart-told/), on an order of the Ludhiana District Consumer Commission
-  - Outlook Business (13 August 2026), [Blinkit, Zepto, Instamart may face new rules over speed algorithms](https://www.outlookbusiness.com/corporate/blinkit-zepto-instamart-may-face-new-rules-over-speed-algorithms), on the Commerce Standing Committee's 201st report
 
 ### KPI 12: On time, in full (OTIF)  (logistics)
 
@@ -232,7 +212,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** shipment, receiving, pick
 - **Post:** `13-otif.mdx`
 - **Outside sources:**
-  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining 'on-time, in-full' in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
+  - Alan Davies, Shruti Lal, Fernando Perez and Sanjhali Potdar (13 June 2019), [Defining ‘on-time, in-full’ in the consumer sector](https://www.mckinsey.com/capabilities/operations/our-insights/defining-on-time-in-full-in-the-consumer-sector), McKinsey
   - ShipCalm (24 April 2026), [Walmart Vendor Compliance Guide: How to Avoid Chargebacks in 2026](https://www.shipcalm.com/blog/walmart-vendor-compliance-guide/)
   - The Tribune (11 November 2025), [Swiggy told to pay Rs 2,000 over short delivery of oranges to Panchkula resident](https://www.tribuneindia.com/news/chandigarh/swiggy-told-to-pay-rs-2000-over-short-delivery-of-oranges-to-panchkula-resident)
   - GS1 UK, [How-to guide: Logistics labels and SSCCs (PDF)](https://www.gs1uk.org/sites/default/files/94702_HowToGuideslogistics%20labels%20and%20SSCCs_0315_FV.pdf)
@@ -249,7 +229,7 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** stock change
 - **Post:** `14-net-adjustments.mdx`
 - **Outside sources:**
-  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Shares of accurate, overstated and understated records as in the authors' preprint (arXiv 2506.05357). The "small net" is my inference, since the paper does not report a net
+  - Rekik, Oliva, Syntetos and Glock, [Inventory record inaccuracy in grocery retailing: Impact of promotions and product perishability, and targeted effect of audits](https://doi.org/10.1111/jbl.70079), Journal of Business Logistics 47(3), July 2026. Shares of accurate, overstated and understated records as in the authors’ preprint (arXiv 2506.05357). The “small net” is my inference, since the paper does not report a net
 
 ### KPI 14: Payment success rate  (payments)
 
@@ -264,11 +244,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment, debit
 - **Post:** `15-payment-success.mdx`
 - **Outside sources:**
-  - Wikipedia, [Unified Payments Interface](https://en.wikipedia.org/wiki/Unified_Payments_Interface)
-  - Outlook Money (2 October 2026), [UPI processes 24.07 billion transactions worth ₹29.37 lakh crore in September](https://www.outlookmoney.com/banking/upi-processes-2407-billion-transactions-worth-rs-2937-lakh-crore-in-september)
-  - NPCI (9 March 2017), [UPI circular 17: debit reversals and deemed approval](https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular-17-Debit-Reversals-and-Deemed-Approval_0.pdf), NPCI/UPI/OC No.17/2016-17. NPCI's site can be slow to open PDFs
-  - RBI (20 September 2019), [Harmonisation of turn around time (TAT) and customer compensation for failed transactions using authorised payment systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
-  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
 
 ### KPI 15: Technical decline rate  (payments)
 
@@ -282,8 +257,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment
 - **Post:** `16-technical-declines.mdx`
 - **Outside sources:**
-  - MediaNama (2 November 2026), [UPI payment failures rise at top 20 banks in September](https://www.medianama.com/2026/11/223-upi-technical-decline-rate-rises-september-2026/), reporting NPCI data
-  - Cyber Security News (April 2025), [UPI down](https://cybersecuritynews.com/upi-down/), on the UPI disruption of 12 April 2025, quoting NPCI and a Mumbai vegetable vendor
 
 ### KPI 16: Double debits  (payments)
 
@@ -297,8 +270,6 @@ Each KPI was read from the record the store computes it from, and compared with 
 - **Ontology concepts:** payment, debit, complaint
 - **Post:** `17-charged-twice.mdx`
 - **Outside sources:**
-  - Reserve Bank of India (20 September 2019), [Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693), RBI/2019-20/67
-  - Madhyamam (20 October 2026), [Refund took 17 days, store ordered to pay ₹8,000 compensation](https://madhyamamonline.com/amp/business/refund-took-17-days-store-ordered-to-pay-rs-8000-compensation-1564869), on an order of the Hyderabad District Consumer Commission
 
 ### KPI 17: Reconciliation match rate  (payments)
 
@@ -508,8 +479,8 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Was:** gap 3 (N): Same reason: the sales history already contains the gaps.
 - **Found by:** check of all 313 replies by seven Claude checkers (results/answer-by-meaning/check-313): wrongly refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-7/)
 - **Decided by:** Vinayak, 29 Nov 2026: the knowledge layer has to be accurate, so fix these 7 questions
-- **What changed:** The gap entry pointed to another entry ('Same reason', 'As above'). It now says what the records show: when the item sold out, and what sold. True demand stays unrecorded.
-- **What the records show:** `no_sale_runs` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `units_and_weight_sold` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-30"]}
+- **What changed:** The gap entry pointed to another entry ('Same reason', 'As above'). It now says what the records show: when the item sold out, and what sold. True demand stays unrecorded. Round 4 (29 Nov 2026): a check found the reply did not state the answer, so it now shows the metrics that compute it and a reading.
+- **What the records show:** `units_by_day` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** gap 3: Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record.
 - **Reply reviewed by a person:** not yet
 - **Open:** Whether to give an estimate of the sales lost in the sold-out hours (an assumed rate of sale) is a person's decision; the same would then apply to Q002.
@@ -832,4 +803,312 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply said zero extra debits, which only reflected a narrow definition. The metrics count the provider successes with no approved till payment and what became of them.
 - **What the records show:** `extra_debits`; `extra_debits_and_refunds`
 - **What they do not hold:** One approved payment on every bill does not rule out a second charge: the provider's extra debits sit on rrns the till did not approve. No record identifies a customer.
+- **Reply reviewed by a person:** not yet
+
+### L31: Q039
+
+- **Question:** Which warehouse items saw their weekly sales drop by more than half from week 1 to week 2?
+- **Was:** partly: Weekly figures are right, but the reply stops at two tables and never answers. Only ATTA-WW-5KG fell by more than half: 217 to 88 (down 59%). Next largest drops are sugar 164 to 117 (29%) and 10 kg atta 87 to 61 (30%); none of the others fell by half.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `week1_to_week2_change`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L32: Q040
+
+- **Question:** Why did 5 kg atta sales fall in the week of 8 June?
+- **Was:** partly: The fall is real but the reply never states it: 1-7 June sold 217 bags, 8-14 June sold 88 (9, 11, 22, 1, 0, 22, 23). The cause is not recorded, which is fair, but the records point to an empty shelf: 1 bag on 11 June and 0 on 12 June while the book showed about 55, and the 12 June 11:00 audit found the shelf empty. The reply shows only the first 10 days and draws none of this.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `week1_to_week2_change` with {"product": ["ATTA-WW-5KG"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L33: Q044
+
+- **Question:** Since 5 kg atta sales dropped 59% in the week of 8 June while the books showed stock on hand all week, how much shelf space should we reallocate from 5 kg to 1 kg atta?
+- **Was:** partly: The reply lists the daily sales and the book stock but never states the conclusions. It does not confirm the 59% drop (week of 8 June 88 units vs 217 in the week of 1 June, down 59.4%), does not say the book showed stock all week (34 to 78 each close) while sales fell to 1 and 0 on 11 and 12 June, and does not say plainly that shelf space is not recorded so no reallocation can be worked out (only noted in a parenthesis). The data also points to a stockout rather than a demand fall.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `week1_to_week2_change` with {"product": ["ATTA-WW-5KG"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L34: Q286
+
+- **Question:** 5kg atta sales tanked 59% in week 2 even tho book stock was fine - how much shelf space shld we move to 1kg?
+- **Was:** partly: Week 1 217 and week 2 88 bags are right, but the reply never confirms the drop (-59.4 percent) nor draws the conclusion. The records show the drop was a stockout: shelf audit empty on 12 June, zero sales on 12 June while book stock stayed at 55 and shelf empty, so book stock was not 'fine' for the shelf, and 1 kg sales fell too (238 to 207), so there is no sign of demand shifting to 1 kg. Shelf space is not recorded. The reply only dumps tables, truncates book stock, and does not correct the premise.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `week1_to_week2_change`; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L35: Q042
+
+- **Question:** What has daily demand for 5 kg atta been in June so far?
+- **Was:** partly: The recorded daily units are the right stand-in, but only 10 of 28 days are shown, with no summary (mean 20.25/day, June 1-28). It does not say that the zeros and near zeros (1 on 11 June, 0 on 12 June, 5 then 0,0,0 on 23-26 June) are stock-out days, not low demand. The odd line 'needs a longer period' is unexplained.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_per_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L36: Q043
+
+- **Question:** How many bags of 5 kg atta did shoppers want and not find between 23 and 26 June?
+- **Was:** partly: Audit and sales rows are right (23 June on shelf, 26 June empty; sales 5, 0, 0, 0), but it draws no conclusion: zero sales on 24-26 June, the empty audit on 26 June and the count of 0 against book 63 show the shelf was empty, and no estimate is given. Recorded sales cannot give an exact lost figure, but usual sales of about 22 a day suggest roughly 60-90 bags over 24-26 June; the reply should say that it is an estimate.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-26"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-26"]}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L37: Q085
+
+- **Question:** Was 5 kg atta in stock on Thursday 11 June?
+- **Was:** partly: Book 55 and audits (9 June on shelf, 12 June empty) are right, but the reply draws no conclusion. The records support one: sales fell to 1 unit on 11 June (against 22 on 10 June) and 0 on 12 June, and the 12 June audit found the shelf empty, so the shelf was probably empty or nearly so on 11 June despite the book showing 55. No audit exists for Thursday.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L38: Q105
+
+- **Question:** Which store.shelf_audits rows prove that ATTA-WW-5KG was out of stock on Thursday 11 June 2026?
+- **Was:** partly: No audit row exists for Thursday 11 June, since audits are Tuesday and Friday, so no row proves it. The reply lists 9 June on shelf and 12 June empty without saying plainly that none covers 11 June. Till lines show no 5 kg sale from 10 June 15:53 to 13 June 10:43, which is indirect evidence.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L39: Q086
+
+- **Question:** What was 5 kg atta's on-shelf availability in June (from book stock vs. shelf audits vs. books and tills)?
+- **Was:** partly: Raw pieces are right (6 on shelf and 2 empty of 8 audits; 28 book days, minimum 0; 4 zero-sales days) but the reply never computes or compares the availability figures. Shelf-audit availability is 75 percent (6 of 8); the book showed stock on 27 of 28 days (96.4 percent, zero only on 26 June). The gap between the two is the finding and it is not stated.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `availability_audits_vs_book` with {"product": ["ATTA-WW-5KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L40: Q019
+
+- **Question:** Why did sales of toned milk fall on the days they fell in June 2026?
+- **Was:** partly: Honest that the cause is not recorded and the daily series is right (28 days, 8,649 units), but it does not pick out the falls (lowest days 26 June 163, 25 June 182, 18 June 211, 12 June 222, 4 June 224 against a mean of about 309) and does not say that the data rule out a stock-out as the reason (all milk audits on shelf, deliveries 9,004 vs 8,649 sold).
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `units_by_day` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L41: Q035
+
+- **Question:** Should Store 014 stock more milk?
+- **Was:** partly: Sales figures right (toned 8,649 units, full cream 2,916) but it draws no conclusion the data support: milk was delivered 9,004 and 3,144 units, 296 toned and 198 full cream units were written off as expired, and no milk audit found it empty. The records point to overstock, not a shortage, so there is no case for stocking more.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `expired_share_of_fresh_deliveries` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L42: Q101
+
+- **Question:** For each fresh SKU in store.fresh_deliveries, what percentage of delivered units in June 2026 were later written off as 'expired' in store.write_offs?
+- **Was:** partly: Inputs are right but the percentages are not computed. Full cream milk 198/3144 = 6.3%, toned milk 291/9004 = 3.2%, curd 0 of 1996 = 0%, bread 0 of 1708 = 0% (no expired write-offs for curd or bread; curd had 3 damaged). Curd and bread are not mentioned.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `expired_share_of_fresh_deliveries`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L43: Q054
+
+- **Question:** Compare May 2026 and June 2026 total sales using store.daily_sales.
+- **Was:** partly: Figures are right (June 1,243,937 INR, May 1,275,071 INR, both eleven items only, May from till lines 4 to 31 May) but the reply never makes the comparison asked for: June is 31,134 INR (about 2.4 percent) lower than May, over equal 28-day spans (4-31 May vs 1-28 June). It also does not say that store.daily_sales has no May rows in the headline.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `june_vs_may_sales`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L44: Q093
+
+- **Question:** Our 28-day forecast for 5 kg atta ran 13% too high in June—by how much should we tune it down to match shopper demand?
+- **Was:** partly: Forecast sum 637.32 and sales 567 are right, but the reply never compares them. The forecast was 12.4% above sales (70.32 units, 11.0% of the forecast), not 13%, so the premise is not corrected. It also does not say recorded sales are not demand: the 5 kg shelf was empty on 12 and 26 June audits and sales were zero on 12 June and 24 to 26 June, so sales understate demand and cutting the forecast to match sales is not supported.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `forecast_vs_sales` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L45: Q050
+
+- **Question:** How do Store 014's weekday versus weekend daily unit sales compare for RICE-SM-5KG in May 2026?
+- **Was:** partly: It lists the daily May rice units but never makes the comparison asked for. Right figures: weekdays average 21.6 units/day (432 units, 20 days), weekends 26.4 units/day (211 units, 8 days), covering 4-31 May only. Only 10 of the 28 rows are displayed.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `weekday_weekend_units` with {"product": ["RICE-SM-5KG"], "window": ["2026-05-04", "2026-05-31"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L46: Q100
+
+- **Question:** What was the longest streak of consecutive days in June 2026 with zero write-offs across all items in store.write_offs?
+- **Was:** partly: The reply only lists the 22 days that had a write-off and never gives the answer. The longest run of days with no write-off in June is 2 consecutive days.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `zero_writeoff_streak`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L47: Q139
+
+- **Question:** What was the case fill rate across June's store orders according to the shipping notices?
+- **Was:** partly: Sums are right (686 notice cases vs 689 ordered, June-created orders), but the fill rate itself is not stated (99.6%), and it does not say the two short lines were dal on SO-260610 (3 vs 4 cases) and sugar on SO-260612 (4 vs 6 cases).
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `short_notice_lines`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L48: Q145
+
+- **Question:** What was Store 014's OTIF in June—92%, 90%, 88%, or 84%?
+- **Was:** partly: Gives only the line counts 63 and 70 and never states the percentage or picks an option. Per pick line the OTIF is 63/70 = 90.0%. Per delivery it is 22/25 = 88%: late on 11 and 15 June, short on 11 June (dal 3 of 4 cases) and 13 June (sugar 4 of 6 cases). Both views should be given with why they differ.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `otif_line`; `otif_delivery`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L49: Q175
+
+- **Question:** How has the UPI share of payments at Store 014 trended over 2026?
+- **Was:** partly: Reply is a raw table of daily counts with no share or trend drawn. Records are June only, so a 2026 trend cannot be given. Right answer for June: UPI is 18,384 of 30,077 approved payments (61.1%; cash 26.0%, card 12.8%), daily share between 56% and 64% with no trend.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `upi_share_by_day`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L50: Q218
+
+- **Question:** For every refund in payments.upi_refunds, what was the median time from requested_ts to completed_ts?
+- **Was:** partly: The reply lists sorted waits but only shows 10 of 23 and never states the median. The median is 72 hours (mean 77.2; range 48 to 120).
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `refund_wait_hours_requested_to_completed`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L51: Q219
+
+- **Question:** How many complaints in payments.customer_complaints were resolved (resolved_ts IS NOT NULL), and what was the median resolution time (resolved_ts - complaint_ts)?
+- **Was:** partly: 26 resolved and mean 71.19 hours are right, but it wrongly says the median is not computable; the median is 72.0 hours (min 1, max 120).
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `complaint_resolution_median_hours`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L52: Q221
+
+- **Question:** On which settlement dates in payments.upi_settlements did refunds_inr exceed zero, and does the sum of refunds_inr across settlements match the sum of amount_inr in payments.upi_refunds?
+- **Was:** partly: Figures are right (settlement refunds 11301.86 equals refund total 11301.86, 23 refunds) but the reply never says they match, and the date list is cut at 10 of 11: the missing one is 2026-06-30, 781.86.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `settlement_refunds_vs_refunds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L53: Q147
+
+- **Question:** What is the implied pallet tare weight (notice_kg minus the sum of cases * case_kg from store.products) for every pallet in warehouse.pallets?
+- **Was:** partly: It lists cases and case weights and the notice weights but never computes the tare. Notice kg minus cases x case_kg is 22.0 kg for every one of the 30 pallets, with no variation.
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
+- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
+- **What the records show:** `pallet_tare`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L54: Q104
+
+- **Question:** On 28 June 2026, what was Store 014's total inventory value at cost—and should we trust that number for MILK-TONED-500ML and MILK-FC-500ML before the 22:30 stock count?
+- **Was:** wrongly-refused: Total book inventory value at cost on 28 June is the book close times the single cost, summed over the eleven items.
+- **Found by:** blind check of all 313 replies, round 4: wrongly-refused (part 1 is computable: book close times cost over the eleven items); figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
+- **What changed:** The question now goes to the metrics that compute the book value and the counts.
+- **What the records show:** `inventory_value_at_cost_last_day`; `stock_corrections_by_row` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L55: Q031
+
+- **Question:** How many bags of 5 kg atta did Store 014 sell per day on average in May and June 2026?
+- **Was:** partly: Right figures, but a 'not recorded' line said May is outside the table; the till lines run from early May to 28 June.
+- **Found by:** blind check of all 313 replies, round 6: partly (the reply said May is outside the table, which contradicted its own figures); figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
+- **What changed:** The question now goes to a metric that gives the average per selling day and per calendar day over the days the till lines cover.
+- **What the records show:** `units_per_day_both_ways` with {"product": ["ATTA-WW-5KG"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L56: Q268
+
+- **Question:** Across all 12 joins between Store 014's tables, which pairs agree on 100% of rows (copies) and which ones disagree (observations)?
+- **Was:** wrongly-refused: store-014-map.json holds the 12 joins with agreement counts.
+- **Found by:** blind check of all 313 replies, round 4: wrongly-refused (the join agreement is computable from the records); the twelve joins recomputed from the records and compared with the published map (store-014-map.json): same compared and agree counts on all 12
+- **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
+- **What changed:** The question now goes to a metric that recomputes the agreement of the twelve joins from the records.
+- **What the records show:** `table_join_agreement`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L57: Q203
+
+- **Question:** Did any customer pay twice in June, and how many?
+- **Was:** partly: The figures were right but the reply never committed to one answer.
+- **Found by:** blind checks of round 4 to 8 (results/knowledge-fix-13/check-313): partly (no single stated answer); figures recomputed from the records by the checkers; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
+- **What changed:** The question now goes to the metrics that give the answer, with a reading that states it.
+- **What the records show:** `extra_debit_bills_final_payment`; `extra_debits_and_refunds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L58: Q190
+
+- **Question:** How many UPI payments did customers start but never finish in June 2026?
+- **Was:** partly: The figures were right but the reply never committed to one answer.
+- **Found by:** blind checks of round 4 to 8 (results/knowledge-fix-13/check-313): partly (no single stated answer); figures recomputed from the records by the checkers; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: fix the pending tasks, put what a run teaches into the knowledge layer
+- **What changed:** The question now goes to the metrics that give the answer, with a reading that states it.
+- **What the records show:** `upi_not_approved_total`; `timeout_provider_status`; `upi_not_approved_by_status`
+- **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
