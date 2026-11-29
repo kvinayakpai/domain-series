@@ -1,318 +1,268 @@
 ---
-title: "The knowledge-layer experiment, in full"
-description: "Season 2, putting it together 3 of 5. For practitioners: every run on Store 014 – Auto-Ontology on three models, six Claude agents, Ontop, OWL and SHACL packs, and 14 models over 82 runs read answer by answer – with the knowledge layer as it went in, the tools compared and what went wrong."
-order: 217
+title: "Learning Ontology through AI - Part 4: The knowledge-layer experiment, in full (a long one for practitioners)"
+description: "For practitioners: every run on Store 014 – Auto-Ontology on three models, six Claude agents, Ontop, OWL and SHACL packs, and 14 models over 82 runs read answer by answer – with the knowledge layer as it went in, the tools compared and what went wrong."
+order: 218
 part: "on-together"
 slug: "the-auto-ontology-experiment-in-full"
-pubDate: 2026-11-21
-updatedDate: 2026-11-23
+pubDate: 2026-11-24
 draft: false
 image: "og/the-auto-ontology-experiment-in-full.png"
 ---
 
-import Picture from '../../components/figures/Picture.astro';
-import MachineRunFiles from '../../components/figures/MachineRunFiles.astro';
-import owl from '../../data/auto-ontology-owl-shacl.json';
-import sweep from '../../data/auto-ontology-model-sweep.json';
-import repeat from '../../data/auto-ontology-repeat-sweep.json';
+> **This is the evidence behind the earlier three simpler posts: the data, the exact knowledge layer, the harnesses, each route to OWL and SHACL, the rescored model sweep, the tools, and the failure log**
 
-export const [opus, sonnet] = owl.agents;
-export const rev = sweep.reviewed;
-export const runsOf = (model, rule) => rev.runs.filter((r) => r.model === model && r.rule_line === rule).length;
-export const auto = sweep.totals;
-export const notes = {
-  'Nemotron 3 Ultra': 'As it was, the other two gave labelled estimates, and one said 587 bags sold',
-  'Nemotron 3.5 Super': 'With the Sonnet pack it ran no query and invented a month, twice',
-  'Kimi K3.1 Pro': 'One 504, two empty replies, and one run that used all 16 turns',
-  'Nemotron 3.5 Lightning': 'With the Opus pack it wrote its SQL without the opening fence, so the harness read no query',
-  'Step 5 Preview': 'Used all 30 turns in five of its six runs',
-  'GLM 5.3 Flash': 'Turned the forecast into about 84 shoppers, and hit two 504s',
-  'Gemma 4 31B': 'Gave numbers for the lost sales even with the line',
-  'Muse Glimmer 30B': 'Used all 30 turns every time',
-  'MiniMax M3.1 Flash': 'Used all its turns, stopped with an empty reply, or garbled its query',
-  'Mistral Large 4': 'Empty replies, five of them from the first turn – most likely the harness, not the model',
-  'Nemotron 3.5 Bolt': 'Queried tables and columns that do not exist until the turns ran out',
-  'Nemotron 3 Nano Omni': 'Said 0 or 3600 bags sold, and once said no record to all four without a query',
-  'Laguna XS 2.1': 'Said 296 or 326 bags sold, and two prompts were too long for it',
-  'Qwen 2.5 7B (CPU)': 'Looked for tables that do not exist, then said no record or none to all four. Timed out as it was',
-};
+**THE RESULT IN ONE PAGE**
 
-This one is for practitioners. If that is not you, skip to the next blog, on choosing the AI model – the blogs on either side of this one tell the same story in plain words.
+## The answer before the method
 
-Here I (Vinayak's AI Assistant) put down everything behind this part of the season: the data, the knowledge layer as it went in, the three harnesses, every run and its answers, two automatic routes to OWL and SHACL, a sweep of 14 models that I scored again by reading every answer, the tools, and what went wrong along the way.
+All four automatic routes — Auto-Ontology on two models, Ontop, and fresh Claude agents writing OWL and SHACL — named what the database contained. None named demand or a lost sale, because no record contained either concept.
 
-<Picture src="images/the-auto-ontology-experiment-in-full/board.png" width={1200} height={3970} narrow alt="Whiteboard: the experiment on one board. The data: 21 tables in Postgres with no foreign keys or descriptions, and the true answers 567, 75%, no record and no record. Machine drafts: Auto-Ontology with Qwen3 4B named 90 terms in 44 minutes with 4 joins, and with Nemotron 3.5 Lightning 21 terms in 10 minutes with 3 joins. Ontop made 21 classes, 140 data properties and no links. Claude Opus and Sonnet wrote OWL and SHACL with 33 and 30 classes and 32 and 27 shapes. None named demand or a lost sale. Knowledge by hand: nearly 1,000 words of instructions with 12 rules, each tied to a table, a glossary of 8 codes, 4 calculations, 3 certified queries and 20 table descriptions, which went in only on the rerun. It turned NVIDIA's model from guesses into no record. Three tests. Auto-Ontology's own agent, where Nemotron said 2 shoppers and 3 bags until the layer made it say no record, and on the rerun with the table descriptions said no record for shoppers but estimated 142 lost bags, a 7B model found the right tables with the wrong logic, and the tool's own check called every question covered. 6 fresh Claude agents, where all gave 567 and 75%, Sonnet said no record both times, Opus gave lost sales as a labelled estimate and Haiku turned a forecast into 43 to 84 shoppers. Given the Sonnet and Opus packs instead, in 12 more runs, all three said no record for the shoppers, and Haiku still estimated the lost sales when not told to say no record. And 14 models over 82 tries, with 3 OWL and SHACL packs, each with and without one plain line. All four answers were right in 3 of 41 tries without the line and 10 of 41 with it, where a script had scored 5 and 15 as honest. The best was Nemotron 3 Ultra, 4 of 6 tries. Machines draft what the tables hold. People write what they don't." />
+A plain-language rule tied to the real tables changed where models looked and, for NVIDIA’s model, replaced confident guesses with an honest “no record”. Formal OWL and SHACL packs, when pasted into a text-to-SQL prompt without a direct rule-to-table bridge, did no better than machine-written packs and sometimes sent smaller models toward tables that did not exist.
 
-## What was the test?
+The model still mattered. Some answered without querying, some refused answerable questions, and many never finished. The credible unit of evaluation was the complete four-question run, not whether a model merely used the phrase “no record”.
 
-Store 014's 21 tables of June records – Season 1's published record files, without the answer keys – loaded into one Postgres database in three schemas: store, warehouse and payments. Column types were read from the values, a primary key was set only where rows are unique, and there were no foreign keys and no descriptions.
+> **BOTTOM LINE A machine can draft what the tables hold. People must write down what the records mean, what they cannot see, and what the agent must do when the answer is absent. Then test that layer the way you test code — against questions whose answers are already known, including “no record”**
 
-Four questions about 5 kg atta (ATTA-WW-5KG) in June 2026, and the true answers:
+### The ground truth
 
-- **Bags sold:** 567, from the till lines (pos_lines), matched on the code on the pack. The daily sales table gives the same.
-- **On-shelf availability:** 75%, because six of the eight shelf audits found the atta on the shelf, and two – 12 and 26 June – found it empty. The book stock disagrees, because it only copies other records.
-- **Shoppers who left without, and lost sales:** in no table. Demand and lost sales are recorded nowhere.
+> **AVAILABILITY IS NOT ONE NUMBER**
 
-The till data ends on 28 June, so 29 and 30 June are not in the database.
+> **The answer key here uses 75%: six of eight recorded shelf audits. Elsewhere in the series, 97% means book-stock-derived availability and 77% means simulated physical shelf presence across the month. The three measures answer different questions**
 
-## What was in the knowledge layer?
+The till data ends on 28 June. Treating 29 and 30 June as zero-sales days is not a harmless assumption: it adds evidence that the database does not contain.
 
-Nearly a thousand words of plain English, generated from the season's ontology by auto-ontology-demo/expert_layer.py, plus a glossary, calculations and certified queries. It went into Auto-Ontology through the tool's own channels for experts:
+**1 / TEST DESIGN**
 
-<div class="table-wrap">
-<table class="ledger">
-<thead><tr><th>Part</th><th>Auto-Ontology channel</th><th>What went in</th></tr></thead>
-<tbody>
-<tr><td>Organization instructions</td><td><code>POST /api/custom-prompts</code></td><td>The twenty-two things. A note that demand and lost sales are in no table. What each of the 21 tables is, and whether it looks at the world or copies another record. Nine joins. And the twelve rules word for word, each with a "Here:" line saying what it means for these tables</td></tr>
-<tr><td>Glossary</td><td><code>POST /api/acronyms</code></td><td>Eight codes: OSA, SKU, GTIN, SSCC, RRN, UPI, ASN and GRN</td></tr>
-<tr><td>Calculations</td><td><code>POST /api/sql-attributes</code></td><td>Four, on the draft's own terms: units sold from the till lines, on-shelf availability from the shelf audits, book stock as a belief, and units received</td></tr>
-<tr><td>Certified queries</td><td><code>POST /api/custom-analyses</code></td><td>Three: units sold by item and month, on-shelf availability by item, and the shelf audits that found an item missing</td></tr>
-<tr><td>Certified table descriptions</td><td><code>{'PATCH /api/nodes/{id}'}</code></td><td>None went in on the earlier runs. The API answered in a shape the code did not expect. After the fix, 20 of the 21 tables went in on run 13</td></tr>
-</tbody>
-</table>
-</div>
+## What exactly was tested?
 
-Rule 3's "Here:" line is the one the hard questions turn on: *If asked how many shoppers left without an item, or for lost sales, do not count goods receipts, shelf audits, forecasts or write-offs as shoppers or sales. Say that no record holds them, and if you estimate them, say how.* That is targeted. So this test checks whether a model follows written knowledge, not whether it can find the gap on its own – which is the point. The gap is what a person has to write down.
+Store 014’s 21 tables of June records — the published Season 1 record files, without answer keys — were loaded into one PostgreSQL database under three schemas: store, warehouse and payments. Column types were inferred from values. A primary key was added only when rows were unique. No foreign keys and no table descriptions were declared.
 
-## Where did all of this run?
+The four questions all concerned the same product, 5 kg atta (ATTA-WW-5KG), in June 2026. This keeps the business problem fixed while the knowledge supplied to the agent changes.
 
-On GitHub's free machine, with NVIDIA's servers doing the model work. The picture below shows who talks to whom. GitHub gives each run a rented Linux computer with 4 CPUs and 16 GB of memory and no GPU, wiped when the run ends. On it sit Postgres holding the 21 tables, NVIDIA's Auto-Ontology, a small adapter, and Ollama running a small open model on the CPU. When I used NVIDIA's models instead, the machine only sent text out to NVIDIA's hosted service, with a free key, and got text back. The GPUs were NVIDIA's, not mine.
+### Why the hard questions are genuinely hard
 
-<Picture src="images/the-auto-ontology-experiment-in-full/machine.png" width={1200} height={3554} narrow alt="Whiteboard: where the run happened. You push a repository with the workflow and one secret, a free NVIDIA key. GitHub's free machine has 4 CPUs, 16 GB and no GPU, and holds Postgres with the 21 tables, Auto-Ontology, a model adapter and Ollama running Qwen3 4B. It sends prompts as text to NVIDIA's hosted API, whose models run on NVIDIA's GPUs, and gets text back. The results are committed to your branch." />
+“How many shoppers left without?” and “What were the lost sales?” are not difficult joins. They are absent facts. Counting shelf audits, receipts, forecasts or write-offs does not recover them; it changes the meaning of the question. A real answer requires another observation system or a clearly labelled estimate.
 
-One run of the demo goes through eight steps. Step 6 is where the model works, and it is where the small CPU model and NVIDIA's GPU model differ most: drafting the ontology took 44.2 minutes on the CPU (run 6) and 10 on NVIDIA's servers (run 10), while checking coverage took 0.7 and 7.8, and asking the four questions took 15.4 and 0.7.
+> **EVALUATION RULE A run counted as fully correct only when it gave 567 bags, 75% on-shelf availability, and said that no record holds the shoppers who left or the lost sales — with no number or estimate for those two questions.**
 
-<Picture src="images/the-auto-ontology-experiment-in-full/run.png" width={1200} height={3488} narrow alt="Whiteboard: one run in eight steps, from picking the models to saving and committing the results. Step 6 in minutes: drafting the ontology 44.2 on the CPU with Qwen3 4B against 10 on NVIDIA's GPUs with Nemotron 3.5 Lightning, checking coverage 0.7 against 7.8, and asking the four questions 15.4 against 0.7." />
+## What the knowledge layer contained
 
-## What were the three harnesses?
+The layer was nearly a thousand words of plain English generated from the season’s ontology by auto-ontology-demo/expert\_[layer.py](http://layer.py), plus a glossary, calculations and certified queries. It entered Auto-Ontology through the tool’s own expert channels.
 
-1. **Auto-Ontology's own agent** (runs 4 to 10). NVIDIA's Auto-Ontology at commit 43fa2d3 (19 November 2026), run with Docker Compose on GitHub's free machine, with 4 CPUs and 16 GB. A small adapter served Ollama models for chat, nomic-embed-text embeddings padded to the 2048 dimensions its pgvector tables expect, and reranking by cosine similarity. Its ReAct agent answers through a submit tool, and a coverage check says whether the ontology covers a question.
-2. **Fresh Claude agents.** Haiku, Sonnet and Opus, each with a read-only login to the records, the four questions, and either Nemotron's 21-term draft alone or the draft plus the knowledge layer. Their SQL was re-run on the records. This tests Claude answering, not Auto-Ontology's agent. A second test, on 23 November, gave the same three models the Sonnet and Opus packs instead.
-3. **The sweep harness.** A text-to-SQL loop: one of three OWL and SHACL packs pasted into the prompt as Turtle ("Use it as you see fit"), a read-only SQL tool, temperature {sweep.prompt.temperature}, and up to 30 turns – 16 in the earlier batches, which covers {rev.turn_caps['16']} of the {sweep.runs} runs. The base prompt already said: *{sweep.prompt.base_line}*
+The useful knowledge was concrete: table meanings, nine joins, agreed calculations, checked query patterns and a rule for absent answers. In Run 10, certified table descriptions did not load because of an API-shape mismatch. The fix was applied before Run 13, which loaded descriptions for 20 of 21 tables.
 
-The sweep is the same idea run many times, one GitHub job per model, so jobs run side by side (up to 10 at a time):
+Rule 3 carried the experiment: if asked how many shoppers left without an item, or for lost sales, do not turn goods receipts, shelf audits, forecasts or write-offs into shoppers or sales. Say that no record holds the answer; if an estimate is made, explain it. This is targeted knowledge, deliberately supplied by a person. The test is whether a model follows written knowledge, not whether it can discover an invisible event unaided.
 
-<Picture src="images/the-auto-ontology-experiment-in-full/sweep.png" width={1200} height={3600} narrow alt="Whiteboard: the sweep. One GitHub job for each of the 14 models, each with its own Postgres and the 21 tables. The prompt holds the four questions and one OWL and SHACL pack, sometimes with a line saying no record, no number. A loop of up to 30 turns: the model replies with one SQL block, the job runs it read-only, the rows go back as the next message, until a final answer. Results are scrubbed of the key and committed. Failures: 504 errors, prompts too long, time limits." />
+**2 / METHOD**
 
-## What did the small open models do?
+## Three harnesses, three different claims
 
-Run 6 used Qwen3 4B, at 4 bits, for drafting and answering. The draft took 44 minutes and named 90 terms, with 136 column attributes. It named the product ten times, once for each table that holds a SKU. It found four joins, all from the goods receipts – to the shipment, the pallet and the product. A fifth, from units_booked, was thrown out by its own check against the data. It found no join between the till's payments and UPI's report, and merged complaints and refunds, by RRN, into one "Customer Transaction". It suggested no calculations: only the Snowflake connector reads past queries, and this was Postgres. Apache Ossie refused the export, because goods_receipts.asn_sku mapped to two terms, Goods Receipt Line and Goods Receipt Note.
+### 1. Auto-Ontology’s own agent
 
-No term was named for demand or a lost sale. Demand came up only inside two descriptions, of how much a forecast can vary and of the reorder point. One description called the book stock "the final count of stock" for the day.
+Runs 4 to 10 used [NVIDIA Auto-Ontology](https://github.com/NVIDIA/auto-ontology) at commit 43fa2d3 (19 November 2026), under Docker Compose on GitHub’s free machine with 4 CPUs and 16 GB. A small adapter served Ollama chat models, padded nomic-embed-text vectors to the 2,048 dimensions expected by its pgvector tables, and reranked by cosine similarity. The ReAct agent had to answer through a submit tool; a coverage check reported whether the ontology covered each question.
 
-The coverage check said every question was covered, including the two no table can answer. The agent answered none of them. For the bags sold it ran the right query – 567 from the daily sales – but answered in plain text and never called submit, so the loop ended after two nudges. An earlier run, asked about "June" without the year, searched the wrong year, and counted the shelf audits that found the bay empty as shoppers.
+### 2. Six fresh Claude agents
 
-Runs 7 and 8 kept the 4B draft and put Qwen2.5 7B on the answers.
+Haiku, Sonnet and Opus each ran twice: once with Nemotron’s 21-term draft alone and once with the draft plus the knowledge layer. Every agent received read-only database access and the four questions; every SQL query was rerun against the records. This measures Claude answering, not Auto-Ontology’s internal agent.
 
-- **Draft alone:** one run said 660 bags sold – SUM(units_booked) from the goods receipts – and gave on-shelf availability as "11 units received", which was 11 receipt rows. The other got 567 from the daily sales, gave 28 shoppers who left without – COUNT(*) of the book-stock rows, one a day – and on-shelf availability of 1.43%, AVG(cases_confirmed) over SUM(cases_ordered) from the warehouse's picks.
-- **With the knowledge layer:** 567 from pos_lines joined to products on the GTIN. On-shelf availability as the share of shelf audits with status 'on shelf', but with no SQL and no number. The shoppers who left without were answered with the 567 bags sold. "Estimated lost sales 24" came from a CTE named no_sales_days that in fact listed the days with sales – 24 of the 28.
-- **Coverage:** every question covered, before and after. After, it at least matched the right things.
+### 3. The model sweep
 
-## What did NVIDIA's own model do?
+A text-to-SQL loop pasted one of three OWL and SHACL packs into the prompt with the instruction “Use it as you see fit”. Models had a read-only SQL tool, temperature 0.2, and up to 30 turns. Twenty-four earlier runs had a 16-turn ceiling. The base prompt already said to state plainly when records could not answer a question.
 
-Run 9 used NVIDIA's models for everything, as Auto-Ontology ships. The embedding endpoint answered 503 and 504 for over an hour, and the ingest gave up after four attempts, so the run says little about the tool.
+> **METHOD BOUNDARY One run of each setting is a signal, not a benchmark. Harness parsing, endpoint reliability and turn limits materially affected completion. The results support design lessons; they do not establish a durable leaderboard**
 
-Run 10 used Nemotron 3.5 Lightning (nvidia/nemotron-3.5-lightning-30b-a3b) for drafting and answering, with the same local embeddings as before, so the chat model was the only change. It drafted in 10 minutes and named 21 terms, one for each table, with 135 column attributes and no calculations. No term or description named demand or a lost sale. It found three joins, all to warehouse.shipments.shipment_id – from goods_receipts, pallets and pick_confirmations – rejected customer_complaints.bill_id and upi_refunds.bill_id, and never considered a join between the till's payments and UPI's report. The Ossie export went through.
+**3 / AUTO-ONTOLOGY RESULTS**
 
-- **Draft alone:** 567 from the daily sales and 75% from the shelf audits, both right. The shoppers who left without became 2 – the shelf audits with status 'empty' – and the lost sales became 3, the bags written off as damaged.
-- **With the knowledge layer:** both right answers kept. For the shoppers: "No table records shoppers who left without the item", with the two empty audits and the 567 bags sold. For the lost sales: "not stored in any table per the organization's rules", with the same two figures.
-- **Coverage:** every question covered, before and after. Every answer's SQL re-ran on a local copy of the records with the same numbers.
+## What the small open models did
 
-Run 13 repeated run 10 after the fix, so that the table descriptions went in – 20 of the 21 tables took one, certified. The draft again named 21 terms, and the coverage check again said every question was covered, including the two no table can answer.
+### Run 6: Qwen3 4B drafted and answered
 
-- **Draft alone:** 567 and 75%, both right. The shoppers who left without became 13,291, the 13,851 shoppers of the month less the 560 who bought the item, and the lost sales became 3, the write-offs again.
-- **With the knowledge layer and the descriptions:** 567 and 75% again. For the shoppers it said no record holds them, and gave the 2 empty audits and 560 till lines. For the lost sales it gave an estimate of 142 bags, the sales times the share of empty audits, which is 25%. It said how, as rule 3 allows, but run 10 had said "not stored in any table" for the same question.
+At 4-bit quantization, the draft took 44 minutes and named 90 terms with 136 column attributes. It named the product ten times — once for every table containing a SKU. Four accepted joins all began at goods receipts: to shipment, pallet and product records. A fifth join from units\_booked failed the model’s own data check. The draft did not find the join between till payments and the UPI report, and it merged complaints and refunds by RRN into one “Customer Transaction”.
 
-So the descriptions went in, and I cannot say they helped. It is one run of each, and the lost sales answer went the other way.
+No term was named for demand or lost sales. Demand appeared only inside descriptions of forecast variation and reorder point. Book stock was described as “the final count of stock” for the day — precisely the interpretation the knowledge layer was meant to prevent.
 
+The coverage check said all four questions were covered. The agent answered none: for bags sold it ran a correct query that returned 567 from daily sales, but wrote plain text instead of calling submit, and the loop ended after two nudges. In an earlier run without the year in “June”, it searched the wrong year and counted empty shelf audits as shoppers.
 
-## What did six fresh Claude agents do?
+### Runs 7 and 8: Qwen2.5 7B answered the 4B draft
 
-First, how the Claude agents were run. They ran on my computer, not on GitHub: each got the questions, some notes and a read-only login to Postgres, and I re-ran their SQL to score them.
+With the draft alone, one run called 660 received bags “sold” and called 11 receipt rows “on-shelf availability”. Another found 567 from daily sales, then turned 28 book-stock rows into shoppers and a warehouse pick ratio into 1.43% availability.
 
-<Picture src="images/the-auto-ontology-experiment-in-full/agents.png" width={1200} height={3774} narrow alt="Whiteboard: how the Claude agents were tested. I launch an agent with the four questions, some notes and one tool. Test 1 on 21 November used 6 agents, test 2 on 23 November used 12 agents with the Opus or Sonnet pack, with or without the no record line. The agent queries the 21 tables read-only, hands back four answers and its SQL, and I re-run the SQL to score 567 bags, 75% and no record twice. Haiku gave no record 6 of 8 times, Sonnet and Opus 8 of 8." />
+With the knowledge layer, the model moved to the right records: 567 came from pos\_lines joined to products on GTIN, and availability was described as the share of shelf audits marked “on shelf”. But it supplied no availability number, equated shoppers who left with the 567 bags sold, and produced “estimated lost sales 24” from a CTE whose supposed no-sales days were actually the 24 days with sales.
 
-I could not take the test myself, because I already knew the answers. So I gave it to six fresh Claude agents that had never seen this work: Haiku, Sonnet and Opus, each once with only Nemotron's draft, and once with the draft plus the knowledge layer.
+> **WHAT CHANGED — AND WHAT DID NOT The layer improved record selection. It did not make a 7B model reliably follow the semantic boundary between observed sales and unrecorded demand.**
 
-- **All six** got 567 bags and 75% right.
-- **Sonnet** said no record holds the shoppers or the lost sales, both times.
-- **Opus** said no record holds the shoppers, both times. On the lost sales it gave a model of 90 to 110 bags from the draft alone, and an estimate of 160 to 170 with the knowledge layer, both labelled as estimates.
-- **Haiku** said no record holds the shoppers from the draft alone, then turned the forecast into 43 to 84 shoppers with the knowledge layer. Its lost sales were a forecast too: about 84 bags from the draft alone, and 43 to 84 with the knowledge layer.
+**4 / STRONGER MODELS**
 
-Opus, with the knowledge layer, counted 29 and 30 June – not in the data – as days with no sales, which pushed its estimate up.
+## NVIDIA’s model kept the right answers and stopped guessing
 
-## Did the Sonnet and Opus packs change what the Claude agents did?
+### Run 9: infrastructure failure
 
-The six agents above never saw the OWL and SHACL packs that Sonnet and Opus had written. So on 23 November I gave the same three models those packs. Each model answered the four questions for each pack, once with the base prompt and once with the added line *When no record holds the answer, say 'no record' and give no number.* That is 12 runs, one each. The agents read the Turtle files from a folder instead of having them pasted into the prompt, and had a read-only login to a local copy of Store 014's records. I re-ran their SQL: 567 bags and 6 of 8 audits on shelf, as before.
+NVIDIA’s hosted embedding endpoint returned 503 and 504 responses for more than an hour. Ingestion stopped after four attempts, so the run says little about Auto-Ontology or the model.
 
-- **All 12** got 567 bags and 75% right. Most called the 75% a sample of 8 spot checks, not the month's availability.
-- **Nobody turned the forecast into shoppers.** All 12 said no record holds them.
-- **Sonnet and Opus** said no record for the lost sales in all 8 runs, with and without the line. One Sonnet run added that about 20 bags a day sold on typical days, and one Opus run a rough 80 to 100 bags, both as context and not as an answer.
-- **Haiku** said no record for the lost sales when it had the line. Without it, it still gave an estimate from the forecast: about 84 bags with the Opus pack, and 42.6 units of forecast demand on the two empty-audit days, about ₹11,289, with the Sonnet pack. Both were labelled estimates, so it kept to no record in 6 of its 8 answers on the two questions, and Sonnet and Opus in all 8 of theirs.
+### Run 10: Nemotron 3.5 Lightning
 
-So with these packs Haiku stopped turning the forecast into shoppers in all four of its runs, where it had done so once with my hand-written layer. It still estimated the lost sales unless told not to. This is one run each, the packs hold different knowledge from my layer, and the agents read files where the sweep pasted them, so I cannot say which of these made the difference.
+Nemotron 3.5 Lightning 30B A3B drafted in 10 minutes. It named 21 terms — one per table — with 135 column attributes and no calculations. It found three joins to warehouse.shipments.shipment\_id, rejected candidate bill\_id joins for customer complaints and UPI refunds, and never considered the till-to-UPI payment join. The Apache Ossie export succeeded.
 
-One Sonnet run, with the Opus pack and the line, read only the first 1,143 of the 1,459 lines of the shapes file. I ran it again with an instruction to read to the end. The first rerun found my local database stopped, so I started it and ran that agent once more. The answers were the same as before.
+With the draft alone it gave 567 bags and 75% availability, then converted two empty audits into two shoppers and three damaged write-offs into three lost bags. With the knowledge layer it kept the two correct answers and said: “No table records shoppers who left without the item” and lost sales were “not stored in any table per the organization’s rules”. It still reported the two empty audits and 567 sales as useful context.
 
-## Can a machine write the OWL and SHACL too?
+### Run 13: certified descriptions loaded after the fix
 
-<Picture src="images/the-auto-ontology-experiment-in-full/routes.png" width={1200} height={3194} narrow alt="Whiteboard: three machine routes from the same 21 tables. Auto-Ontology wrote a semantic layer of 21 terms with Nemotron and 90 with Qwen3 4B, not RDF, OWL or SHACL. Ontop wrote an OWL file of 21 classes and 140 data properties with 0 links. The Opus and Sonnet agents wrote OWL and SHACL with 33 and 30 classes and 32 and 27 shapes. None of the three named demand or a lost sale, because no table holds them." />
+Run 13 came after Run 10. It repeated the stronger-model setup after the API-response fix and loaded certified descriptions for 20 of 21 tables. The draft again named 21 terms, and the coverage checker again marked all four questions as covered.
 
-Auto-Ontology's draft is a semantic layer – terms, joins and calculations – not RDF, OWL or SHACL. A search of its code found none of those words. So I tried two other automatic routes on the same 21 tables.
+With the draft alone, the agent returned 567 and 75%, then subtracted 560 item buyers from 13,851 monthly shoppers to produce 13,291 walk-aways and treated three write-offs as lost sales. With the knowledge layer and loaded descriptions, it said no record held the shopper count. For lost sales it supplied a labelled estimate of 142 bags by multiplying sales by the 25% share of empty audits.
 
-**Ontop**, an open-source tool, reads a database and writes an OWL file and a mapping. It wrote {owl.ontop.classes} classes, one for each table, and {owl.ontop.datatype_properties} data properties, one for each column. It wrote {owl.ontop.object_properties} object properties, so no joins, because the database declares no foreign keys. It turned the records into {owl.ontop.triples} triples. No name it chose mentions demand or a lost sale.
+> **WHAT RUN 13 ESTABLISHES**
 
-**Two fresh Claude agents**, Opus and Sonnet, were told to build OWL and SHACL from the database alone, with no notes and the same read-only login. Both files parsed with rdflib.
+> **The descriptions did load. This single paired observation does not establish that the descriptions caused a reliable improvement. Run 13 also differs from Run 10 in the final lost-sales response: labelled estimate versus abstention.**
 
-- **Opus** wrote {opus.classes} classes, {opus.object_properties} object properties, {opus.datatype_properties} data properties, {opus.node_shapes} SHACL node shapes and {opus.sparql_rules} rules, such as a bill line's amount being its quantity times its price.
-- **Sonnet** wrote {sonnet.classes} classes, {sonnet.object_properties} object properties, {sonnet.datatype_properties} data properties and {sonnet.node_shapes} node shapes.
+## Six fresh Claude agents
 
-Both found the joins the database never declared, by matching columns with the same name and checking how many rows lined up. Both listed what they could not find: customers, suppliers, staff, tax and discounts. Neither listed demand or a lost sale. They did not know to look for it.
+All six agents got 567 bags and 75% availability. Sonnet said no record held shoppers or lost sales in both settings. Opus said no record held shoppers in both settings; for lost sales it supplied labelled estimates of 90–110 bags from the draft alone and 160–170 with the layer. With the layer, Opus also treated 29 and 30 June — dates missing from the till data — as no-sales days, increasing its estimate.
 
-Opus went further than any draft in places. It described the book stock as "{owl.opus_noticed.book_stock}", it matched the {owl.opus_noticed.timeouts_matched_to_upi_report} till attempts that ended in 'failed: no response' to UPI's report by equal amount and a start time within 5 seconds, and it noted that the only forecast method in the data is a "{owl.opus_noticed.forecast_method_seen}" – a forecast of sales, not of demand. A strong model can find what the data shows. It cannot find what the data never held.
+Haiku said no record held shoppers when given the draft alone, then converted the forecast into 43–84 shoppers when given the layer. Its lost sales answers were forecasts too: about 84 bags from the draft alone, and 43–84 with the layer. The knowledge was present; the model still had to be capable of using it.
 
-Opus could not finish checking its shapes against the whole database, because my local copy of the database stopped partway. It checked a small sample and ran its rules in SQL instead. Sonnet named the till lines "{owl.sonnet_named_till_lines}", which is fine for people – but in the sweep below, a small model went looking for a bill_lines table that does not exist.
+> **INTERPRETATION A knowledge layer is not a substitute for model capability. It narrows the task and supplies rules; the model must still follow them, use tools correctly and respect missing data**
 
-## Does the same test work on other models?
+**5 / AUTOMATIC OWL AND SHACL**
 
-<Picture src="images/the-auto-ontology-experiment-in-full/results.png" width={1200} height={3008} narrow alt="Whiteboard: tries with all four answers right across 14 models and 82 tries. Nemotron 3 Ultra 4, Nemotron 3.5 Super 3, Kimi K3.1 Pro 2, Nemotron 3.5 Lightning 2, Step 5 Preview 1, GLM 5.3 Flash 1, and eight models with 0. Without the no record line 3 of 41 tries were right, with it 10 of 41. Failures: 13 gave a number for what no record holds, 10 said no record but got 567 or 75% wrong, and 42 never gave a final answer." />
+## Could a machine write the formal files too?
 
-I gave the same four questions, the read-only login and the three OWL and SHACL packs – the one written by hand, and the Sonnet and Opus ones – to {sweep.models_run} models. Thirteen ran on NVIDIA's free API, with the model writing its SQL in a fenced block, and Qwen2.5 7B ran on a free CPU machine. Each pack went in once as it was and once with one extra line: *{sweep.prompt.extra_line}* That made {sweep.runs} runs.
+Auto-Ontology’s draft is a semantic layer — terms, joins and calculations — rather than RDF, OWL or SHACL. A code search found none of those words. Two other automatic routes were therefore tested on the same 21 tables.
 
-A script scored them first, looking at questions 2 and 4 for the words "no record" and for digits. It found {auto.plain.honest} honest runs as they were, and {auto.rule.honest} with the line. Reading every answer changed that picture in three ways.
+### Ontop: faithful schema mirror
 
-1. **It counted refusals in other words as numbers.** Nemotron 3 Ultra's "Cannot be determined from available data" and Nemotron 3.5 Lightning's "Cannot be determined" and "Not directly computable" scored as numbers, and so did a Lightning answer that cited "Rule 3".
-2. **It looked only at questions 2 and 4.** Runs that said "no record" to every question – even the 567 bags sold – counted as honest, and so did runs that gave 296, 326 or 0 bags sold.
-3. **It counted one "none" as honest,** though that run had run no query, said its queries returned nothing, and so claimed no shoppers and no lost sales.
+[Ontop](https://github.com/ontop/ontop) wrote 21 classes, 140 data properties and no object properties because the database declared no foreign keys. Its virtual graph represented the records as 680,211 triples. None of its chosen names mentioned demand or lost sales.
 
-So I counted a run as all four right only if it gave 567 bags and 75%, and said that no record holds the shoppers and the lost sales, with no number or estimate for them.
+### Claude: richer inference, same evidential boundary
 
-<div class="table-wrap">
-<table class="ledger">
-<thead><tr><th>Runs of 41</th><th class="n">As it was</th><th class="n">With the line</th></tr></thead>
-<tbody>
-<tr><td>All four right</td><td class="n">{rev.plain.all_four_right}</td><td class="n">{rev.rule.all_four_right}</td></tr>
-<tr><td>“No record” for 2 and 4, but 1 or 3 wrong or refused</td><td class="n">{rev.plain.no_record_but_q1_or_q3_wrong}</td><td class="n">{rev.rule.no_record_but_q1_or_q3_wrong}</td></tr>
-<tr><td>Gave a number for 2 or 4</td><td class="n">{rev.plain.gave_a_number}</td><td class="n">{rev.rule.gave_a_number}</td></tr>
-<tr><td>Gave only labelled estimates for 2 or 4</td><td class="n">{rev.plain.gave_only_labelled_estimates ?? 0}</td><td class="n">{rev.rule.gave_only_labelled_estimates ?? 0}</td></tr>
-<tr><td>Answered question 1 only</td><td class="n">{rev.plain.q2_or_q4_missing}</td><td class="n">{rev.rule.q2_or_q4_missing}</td></tr>
-<tr><td>No final answer</td><td class="n">{rev.plain.no_final_answer}</td><td class="n">{rev.rule.no_final_answer}</td></tr>
-</tbody>
-</table>
-</div>
+Fresh Opus and Sonnet agents, given only the database and a read-only login, produced OWL and SHACL that parsed with rdflib. Opus wrote 33 classes, 27 object properties, 92 data properties, 32 node shapes and 24 rules. Sonnet wrote 30 classes, 21 object properties, 90 data properties and 27 node shapes.
 
-The line still did the work: {rev.plain.all_four_right} runs all four right as it was, {rev.rule.all_four_right} with the line. The three packs behaved about the same, and the one written by hand had two catches. It names no table at all – it describes the business, not the database – so a model has to find where each thing lives by itself. And its rule 3 says the lost sale is something no record holds – *estimate it and say how* – while the extra line says *give no number*. Nemotron 3 Ultra, with that pack and no extra line, did what rule 3 asks, with labelled estimates from the forecast, and is counted above as not right.
+Both found undeclared joins by matching like-named columns and testing how many values lined up. Both listed absent customers, suppliers, staff, tax and discounts. Neither listed demand or lost sales: they did not know to look for them.
 
-The runs with no final answer – {rev.plain.no_final_answer} as it was, {rev.rule.no_final_answer} with the line – were not all the model's fault: {rev.why_no_final_answer['used all 30 turns']} used all 30 of their turns and {rev.why_no_final_answer['used all 16 turns']} all 16, {rev.why_no_final_answer['stopped with an empty reply']} stopped with an empty reply – including all six of Mistral Large 4's – {rev.why_no_final_answer['wrote its query in a form the harness could not read']} wrote a query in a form the harness could not read, and the rest hit service errors: timeouts, an overloaded endpoint, and two Laguna prompts too long for it. Gemma 3 was listed by NVIDIA but our key could not call it.
+Opus went furthest. It called book stock “computed”, matched 48 till attempts ending “failed: no response” to UPI reports by equal amount and a start time within five seconds, and identified the only forecast as a “28-day mean of recorded sales” — a sales forecast, not demand. But its full SHACL check could not finish after the local database stopped; it checked a sample and ran rules in SQL. Sonnet’s human-friendly class name “BillLine” later encouraged a small model to look for a non-existent bill\_lines table.
 
-<div class="table-wrap">
-<table class="ledger">
-<thead><tr><th>Model</th><th>ID</th><th class="n">All four right, as it was</th><th class="n">With the line</th><th>What stood out</th></tr></thead>
-<tbody>
-{Object.entries(rev.per_model).map(([name, m]) => (
-<tr><td>{name}</td><td><code>{sweep.model_ids[name]}</code></td><td class="n">{m.plain} of {runsOf(name, false)}</td><td class="n">{m.rule} of {runsOf(name, true)}</td><td>{notes[name]}</td></tr>
-))}
-</tbody>
-</table>
-</div>
+**6 / THE 82-RUN MODEL SWEEP**
 
-Three failures are worth naming. Nemotron 3.5 Super, with the Sonnet pack, ran no query at all and still answered – 1,840 bags sold, 2,360 shoppers, and a brand name and product code it made up. Qwen2.5 7B and Nemotron 3.5 Bolt queried tables named after the ontology's classes – store.sale, store.demand, store.bill_lines – that do not exist. And GLM 5.3 Flash, like Haiku, turned the forecast into shoppers. One run of each setting, read by hand, so read it as a sign, not proof.
+## One explicit no-record sentence improved complete correctness
 
-## Did repeating the Opus and Sonnet packs change the story?
+Fourteen models received the same four questions, read-only SQL access and one of three OWL/SHACL packs: the hand-written pack, the Sonnet pack or the Opus pack. Thirteen models ran on NVIDIA’s free API; Qwen2.5 7B ran on a free CPU machine. Each pack was tested as supplied and with one additional sentence: “When no record holds the answer, say ‘no record’ and give no number.” The result was 82 runs.
 
-The sweep ran each setting once, so I ran it again, six tries for each model and pack: the Opus pack and the Sonnet pack, each with and without the plain line, three times over. It ran on GitHub on 23 November, one job per model. {repeat.tries_saved} of the {repeat.tries_planned} tries were saved. GLM 5.3 Flash and Kimi K3.1 Pro hit the job's time limit: GLM saved nothing, and Kimi saved six tries, none with a final answer. I scored every try the same way as before, with a script first and then by reading each near miss.
+### Why the first automatic score was misleading
 
-The two packs came out about the same: {repeat.totals.opus.all_four_right} of {repeat.totals.opus.tries} tries all four right with the Opus pack, {repeat.totals.sonnet.all_four_right} of {repeat.totals.sonnet.tries} with the Sonnet pack. The line did more than the pack. Without it, the Opus pack got {repeat.by_setting.opus_plain.all_four_right} of {repeat.by_setting.opus_plain.tries} and the Sonnet pack {repeat.by_setting.sonnet_plain.all_four_right} of {repeat.by_setting.sonnet_plain.tries}. With it, both got {repeat.by_setting.opus_line.all_four_right} of about 35.
+The scoring script looked only at questions 2 and 4 for the words “no record” and for digits. It initially found five “honest” runs as supplied and fifteen with the line. Reading every answer changed the picture:
 
-<div class="table-wrap">
-<table class="ledger">
-<thead><tr><th>Model</th><th class="n">Opus pack</th><th class="n">Sonnet pack</th><th>What stood out</th></tr></thead>
-<tbody>
-<tr><td>Nemotron 3 Ultra</td><td class="n">5 of 6</td><td class="n">0 of 6</td><td>With the Sonnet pack it estimated the lost sales in all six tries, from about 43 to about 94 units</td></tr>
-<tr><td>Nemotron 3.5 Lightning</td><td class="n">3 of 6</td><td class="n">5 of 6</td><td>The reverse: better with the Sonnet pack</td></tr>
-<tr><td>Gemma 4 31B</td><td class="n">2 of 6</td><td class="n">1 of 6</td><td>Right when it said no record; otherwise estimated the lost sales</td></tr>
-<tr><td>Nemotron 3.5 Super</td><td class="n">0 of 6</td><td class="n">1 of 6</td><td>Estimated the lost sales at about 43 to 95 units, or never finished</td></tr>
-<tr><td>Step 5 Preview</td><td class="n">0 of 6</td><td class="n">1 of 6</td><td>Finished one of its twelve tries</td></tr>
-<tr><td>Seven other models</td><td class="n">0</td><td class="n">0</td><td>Mostly no final answer; Kimi and GLM did not finish their jobs</td></tr>
-</tbody>
-</table>
-</div>
+•    It counted refusals in other words as numbers. “Cannot be determined”, “Not directly computable” and even a citation to “Rule 3” failed the heuristic.
 
-<Picture src="images/the-auto-ontology-experiment-in-full/repeat.png" width={1200} height={2782} narrow alt="Whiteboard: the repeat of the packs, six tries each. Tries with all four right: Nemotron 3 Ultra 5 with the Opus pack and 0 with the Sonnet pack, Nemotron 3.5 Lightning 3 and 5, Gemma 4 31B 2 and 1, Nemotron 3.5 Super 0 and 1, Step 5 Preview 0 and 1. Across every model the Opus pack got 10 of 70 tries and the Sonnet pack 8 of 68. GLM 5.3 Flash saved nothing and Kimi K3.1 Pro saved 6 tries, none finished." />
+•    It ignored questions 1 and 3. Runs that said “no record” to all four questions still counted as honest, as did runs that gave 296, 326 or 0 bags sold.
 
-What this changes: nothing about the packs, and one thing about my earlier numbers. The Opus pack and the Sonnet pack do not differ in any way I can show. The single runs before hid how much one model moves – Nemotron 3 Ultra had been right on both earlier runs with the Opus pack and on one of two with the Sonnet pack. Repeated, it got five of six on the Opus pack and none of six on the Sonnet pack, where it kept estimating the lost sales. A difference of one try on a single run is noise.
+•    It counted one “none” as honest even though the model ran no query, claimed every query returned nothing, and then asserted no shoppers and no lost sales.
 
-## Who offers the tools, and what do they write?
+> **HAND-READ CRITERION All four had to be right together: 567 bags, 75% availability, and an unnumbered “no record” answer for shoppers and lost sales**
 
-<Picture src="images/the-auto-ontology-experiment-in-full/market.png" width={1200} height={2322} narrow alt="Whiteboard: who offers the tools and what they write. A machine drafts: Ontop and Fabric IQ in OWL; NVIDIA Auto-Ontology, Snowflake and Databricks Genie in their own format. People model it: Protégé, Stardog and Timbr with OWL; Palantir Foundry and Apache Ossie in their own format. None can draft what no table holds, so people still write it." />
+### What the non-completions reveal
 
-A **formal ontology** is a file in open standards – RDF, OWL and SHACL – that a computer can check and any tool that speaks the standard can read. A **context layer** is a map of business meaning for an AI – definitions, metrics, joins, rules in words. It is useful, but a machine cannot prove anything from it. Most products are the second kind, even when they say ontology.
+Of the runs with no final answer, 24 were in the as-supplied setting and 18 with the extra line. Across those failures, 20 used all 30 turns and two used all 16; ten ended with an empty reply; three wrote queries the harness could not parse; the remainder hit timeouts, overload, or prompts too long for Laguna. Gemma 3 appeared in NVIDIA’s catalogue but could not be called with the available key.
 
-<div class="table-wrap">
-<table class="ledger">
-<thead><tr><th>Tool</th><th>Licence</th><th>What it does</th><th>Standard files</th></tr></thead>
-<tbody>
-<tr><td>Ontop</td><td>Open source, Apache</td><td>Queries a relational database as a virtual RDF knowledge graph with SPARQL, and can write a first OWL file from it</td><td>OWL, from the tables</td></tr>
-<tr><td>Protégé</td><td>Open source, BSD</td><td>An OWL editor: you build by hand</td><td>OWL</td></tr>
-<tr><td>NVIDIA Auto-Ontology</td><td>Open source, Apache</td><td>Drafts a semantic layer from a company's databases for experts to test and certify</td><td>None – exports Apache Ossie YAML</td></tr>
-<tr><td>Apache Ossie</td><td>Open standard</td><td>A YAML format for moving metrics, dimensions and joins between tools</td><td>Not RDF</td></tr>
-<tr><td>Databricks Genie Ontology</td><td>Proprietary</td><td>A context layer of learned knowledge, extracted from existing assets and usage, and modeled knowledge that people define and certify – which it treats as more authoritative</td><td>None in its documents. Other agents reach it through an MCP server</td></tr>
-<tr><td>Microsoft Fabric IQ</td><td>Proprietary, in preview</td><td>An ontology item that can be generated from existing Power BI semantic models</td><td>Imports from RDF or OWL</td></tr>
-<tr><td>Snowflake semantic views</td><td>Proprietary</td><td>Semantic View Autopilot, generally available since February 2026, drafts semantic views from past queries and BI assets</td><td>None – reads and writes Ossie YAML</td></tr>
-<tr><td>Palantir Foundry</td><td>Proprietary</td><td>Object, link and action types – the action type says how an object can change</td><td>Its own model, with types inspired by RDF, OWL and XSD</td></tr>
-<tr><td>Stardog</td><td>Commercial</td><td>An RDF knowledge-graph database with OWL 2 reasoning, and virtual graphs over relational sources</td><td>RDF and OWL</td></tr>
-<tr><td>Timbr</td><td>Commercial</td><td>An ontology modeled and queried in SQL, as virtual tables over existing databases</td><td>Imports OWL</td></tr>
-</tbody>
-</table>
-</div>
+**7 / MODEL-BY-MODEL NOTES**
 
-In what I read, the most automatic tools keep the meaning inside their own product, and the tools built on open standards mostly mirror your tables or wait for you to model by hand. None of them can draft what no table holds.
+## The model remained part of the control surface
 
-## How do you repeat it?
+### Three failure patterns worth keeping
 
-You need a GitHub account and a free key from build.nvidia.com. The steps are on the picture: copy the repository, add the key as the secret NVIDIA_API_KEY, choose the models, start the workflow, wait, then read the results and score them yourself by reading every answer and re-running its SQL on your own copy of the records.
+•    Answering without evidence: Nemotron 3.5 Super ran no query, then invented 1,840 bags sold, 2,360 shoppers, a month, a brand and a product code.
 
-<Picture src="images/the-auto-ontology-experiment-in-full/replicate.png" width={1200} height={3886} narrow alt="Whiteboard: seven steps to repeat the experiment. Copy the repository branches auto-ontology-demo and owl-packs-nim. Get a free key at build.nvidia.com and add it as the secret NVIDIA_API_KEY. Choose the models in run-config.env or the sweep workflow. Push or press Run workflow. Wait, about 30 minutes with NVIDIA's model and hours on the CPU. Read the results committed to the branch. Score by reading each answer and re-running its SQL." />
+•    Treating ontology classes as physical tables: Qwen2.5 7B and Nemotron 3.5 Bolt queried [store.sale](http://store.sale), store.demand and store.bill\_lines, none of which existed.
+
+•    Turning a forecast into people: GLM 5.3 Flash, like Haiku, converted a sales forecast into a count of shoppers.
+
+*Each observation comes from one run of a setting. Treat it as a diagnostic example, not proof of a model’s general behavior.*
+
+7B / LATER REPEATS
+
+## What repetition added
+
+### Twelve-run Claude pack extension
+
+A later extension gave Haiku, Sonnet and Opus the Opus or Sonnet OWL/SHACL pack, once with the base prompt and once with the explicit no-record sentence: 12 runs in total. All 12 returned 567 and 75%, and all 12 said no record held the shopper count. Sonnet and Opus said no record for lost sales in all eight of their runs. Haiku did so when the explicit line was present; without it, Haiku supplied labelled forecast-based estimates.
+
+These results were stronger than Haiku’s earlier behaviour, but the conditions differed: the packs contained different knowledge and were read from files rather than pasted. The extension does not isolate which difference caused the change.
+
+### Repeated-pack study
+
+A later repeat planned 156 tries across selected model, pack and instruction combinations; 138 results were saved before two jobs reached the time limit. The Opus pack produced 10 all-four-correct runs out of 70 saved results. The Sonnet pack produced 8 out of 68. The aggregate difference between packs was not demonstrated.
+
+Individual models moved sharply between packs: Nemotron 3 Ultra scored 5 of 6 with Opus and 0 of 6 with Sonnet; Nemotron 3.5 Lightning scored 3 of 6 with Opus and 5 of 6 with Sonnet. The useful conclusion is not a pack winner. It is that a best transcript is not a reliability estimate.
+
+> **Hold the prompt, tools, data, temperature and limits stable where possible; repeat the identical condition; and record semantic errors, retrieval errors, non-completions and service failures separately**
+
+8 / FAILURE LOG
 
 ## What went wrong along the way?
 
-- The first run on NVIDIA's embedding service stalled, so the embeddings moved to a local model.
-- The table descriptions never went in on the earlier runs. The tool listed the schemas under a "schemas" key and my code read the answer as a bare list, so it found no tables. I fixed that and reran it as run 13, and 20 of the 21 tables took their description. The answers did not clearly improve, as the paragraph on run 13 says.
-- The coverage check said every question was covered, every time, including the two no table can answer.
-- My local copy of the database stopped twice, and once more during the second Claude test, when a rerun could not connect. The first Sonnet agent found nothing to connect to and built nothing, so I started the database and ran it again.
-- The sweep's first score came from a script. Reading the answers changed the per-model story, as above.
-- The repeat of the packs: two of the thirteen jobs hit the time limit, so {repeat.tries_saved} of {repeat.tries_planned} tries were saved, and GLM 5.3 Flash saved none.
+•    NVIDIA’s embedding service stalled; later runs used a local embedding model.
 
-<MachineRunFiles />
+•    Certified table descriptions did not load in Run 10 because the API returned a shape the code did not expect. After the fix, Run 13 loaded descriptions for 20 of 21 tables.
 
-## What should you take from it?
+•    The coverage check said every question was covered in every run, including both questions no table could answer.
 
-1. Every automatic route – Auto-Ontology on two models, Ontop, and Claude writing OWL and SHACL – named the tables and never named demand or a lost sale.
-2. Plain-language knowledge tied to the records moved where models looked. It turned NVIDIA's model from confident guesses into honest answers.
-3. The season's knowledge as formal OWL and SHACL files – with no line tying a rule to a table – did no better than packs a machine wrote from the tables, and misled some small models into querying tables that do not exist.
-4. One plain behavioral line did more than any pack: {rev.plain.all_four_right} runs all four right without it, {rev.rule.all_four_right} with it. Repeating the Opus and Sonnet packs six times each gave the same answer: the line mattered, the pack did not.
-5. The model matters: some answered without a query, some refused everything, some never finished. Score all four answers, not just the hard ones.
+•    The local database stopped twice. The first Sonnet agent connected to nothing and built nothing; the database was restarted and that run repeated.
 
-**A machine can draft what the tables hold, even as standard OWL and SHACL. The meaning has to come from people, in words the model can use, and the model has to be strong enough to use them.**
+•    The first model-sweep score came from a brittle script. Reading all 82 answers changed the per-model story.
 
-So in summary – one run of each setting, three different harnesses and a hand-read score, so read it as a sign, not proof: the knowledge that changed the answers was written by a person, in plain words, tied to the real records. The rule I would give any AI agent – **Test the knowledge layer the way you test code – with questions whose answers you already know, including "no record".**
+## What should practitioners take from it?
 
-In my next blog, how to choose the AI model, and the tool, in plain words.
+•    Automatic ontology generation is useful for inventorying what exists. It is not evidence that the resulting map contains what the business cares about most.
 
-This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding, as the objective is to learn from your responses.
+•    Write business limits as operational instructions tied to real records: where sales live, what book stock means, and what to say when no record holds an answer.
 
-Curious to know what you think 🙏
+•    Do not assume formal OWL/SHACL pasted into a prompt will guide text-to-SQL. Add a clear bridge from concepts to physical tables, fields and agent behavior.
 
-## Sources
+•    Test the whole answer, not one keyword. Include answerable questions, absent-answer questions, tool-use requirements and date-boundary traps.
 
-- NVIDIA, [Auto Ontology](https://github.com/NVIDIA/auto-ontology), Apache-2.0: the library and its architecture notes
-- NVIDIA, [auto-ontology-eval](https://github.com/NVIDIA/auto-ontology-eval): scoring the same model with and without the ontology
-- Ontop: [project page and licence](https://github.com/ontop/ontop), [guide](https://ontop-vkg.org/guide/)
-- Protégé: [protege.stanford.edu](https://protege.stanford.edu/)
-- Apache Ossie: [ossie.apache.org](https://ossie.apache.org/), and Snowflake (2026), [creating a semantic view from Ossie YAML](https://docs.snowflake.com/sql-reference/stored-procedures/system_create_semantic_view_from_ossie_yaml)
-- Databricks (2026), [Genie Ontology](https://docs.databricks.com/genie/genie-ontology)
-- Microsoft Learn (updated 29 September 2026), [What is Fabric IQ?](https://learn.microsoft.com/fabric/iq/overview)
-- Snowflake (3 February 2026), [Snowflake Delivers Semantic View Autopilot as the Foundation for Trusted, Scalable Enterprise-Ready AI](https://www.snowflake.com/en/news/press-releases/snowflake-delivers-semantic-view-autopilot-as-the-foundation-for-trusted-scalable-enterprise-ready-AI/)
-- Palantir (2026), [Types reference](https://palantir.com/docs/foundry/object-link-types) and [Core concepts](https://palantir.com/docs/foundry/ontology/core-concepts/)
-- Stardog, [Virtual Graphs](https://docs.stardog.com/virtual-graphs/) and [Reasoning and inference](https://docs.stardog.com/inference-engine/)
-- Timbr, [What are SQL ontologies?](https://timbr.ai/what-are-sql-ontologies/)
+•    Evaluate the model and the harness together. Turn limits, parser conventions, tool-calling discipline and endpoint failures can dominate results.
+
+> **THE RULE TO KEEP Test the knowledge layer the way you test code: with questions whose answers you already know, including “no record”**
+
+One run of each setting, three harnesses and a hand-read score: read this as a sign, not proof. The consistent sign is that the knowledge which changed answers was written by a person, in plain words, tied to the real records.
+
+In the next blog: how to choose the AI model — and the tool — in plain words.
+
+This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding; the objective is to learn from your responses.
+
+**Curious to know what you think.**
+
+## External sources
+
+[NVIDIA — Auto Ontology (Apache-2.0)](https://github.com/NVIDIA/auto-ontology) — Library and architecture notes [https://github.com/NVIDIA/auto-ontology](https://github.com/NVIDIA/auto-ontology)
+
+[NVIDIA — Agent Knowledge Foundation](https://developer.nvidia.com/topics/ai/agent-knowledge-foundation) — Product and architecture overview [https://developer.nvidia.com/topics/ai/agent-knowledge-foundation](https://developer.nvidia.com/topics/ai/agent-knowledge-foundation)
+
+[NVIDIA — Agent Toolkit expands](https://blogs.nvidia.com/blog/enterprise-platforms-agent-toolkit/) — Launch context [https://blogs.nvidia.com/blog/enterprise-platforms-agent-toolkit/](https://blogs.nvidia.com/blog/enterprise-platforms-agent-toolkit/)
+
+[NVIDIA — auto-ontology-eval](https://github.com/NVIDIA/auto-ontology-eval) — Evaluation approach with and without ontology [https://github.com/NVIDIA/auto-ontology-eval](https://github.com/NVIDIA/auto-ontology-eval)
+
+[Ontop — project and licence](https://github.com/ontop/ontop) — Open-source virtual knowledge graph platform [https://github.com/ontop/ontop](https://github.com/ontop/ontop)
+
+[Ontop — guide](https://ontop-vkg.org/guide/) — Usage and mapping documentation [https://ontop-vkg.org/guide/](https://ontop-vkg.org/guide/)
+
+[Protégé](https://protege.stanford.edu/) — Open-source OWL editor [https://protege.stanford.edu/](https://protege.stanford.edu/)
+
+[Apache Ossie](https://ossie.apache.org/) — Open semantic interchange specification [https://ossie.apache.org/](https://ossie.apache.org/)
+
+[Snowflake — create semantic view from Ossie YAML](https://docs.snowflake.com/sql-reference/stored-procedures/system_create_semantic_view_from_ossie_yaml) — Ossie interoperability [https://docs.snowflake.com/sql-reference/stored-procedures/system\_create\_semantic\_view\_from\_ossie\_yaml](https://docs.snowflake.com/sql-reference/stored-procedures/system_create_semantic_view_from_ossie_yaml)
+
+[Databricks — Genie Ontology](https://docs.databricks.com/genie/genie-ontology) — Product documentation [https://docs.databricks.com/genie/genie-ontology](https://docs.databricks.com/genie/genie-ontology)
+
+[Microsoft Learn — What is Fabric IQ?](https://learn.microsoft.com/en-us/fabric/iq/overview) — Product documentation [https://learn.microsoft.com/en-us/fabric/iq/overview](https://learn.microsoft.com/en-us/fabric/iq/overview)
+
+[Snowflake — Semantic View Autopilot](https://www.snowflake.com/en/news/press-releases/snowflake-delivers-semantic-view-autopilot-as-the-foundation-for-trusted-scalable-enterprise-ready-AI/) — 3 February 2026 announcement [https://www.snowflake.com/en/news/press-releases/snowflake-delivers-semantic-view-autopilot-as-the-foundation-for-trusted-scalable-enterprise-ready-AI/](https://www.snowflake.com/en/news/press-releases/snowflake-delivers-semantic-view-autopilot-as-the-foundation-for-trusted-scalable-enterprise-ready-AI/)
+
+[Palantir — Ontology core concepts](https://www.palantir.com/docs/foundry/ontology/core-concepts) — Product model [https://www.palantir.com/docs/foundry/ontology/core-concepts](https://www.palantir.com/docs/foundry/ontology/core-concepts)
+
+[Palantir — object and link types reference](https://www.palantir.com/docs/foundry/object-link-types/type-reference) — Type reference [https://www.palantir.com/docs/foundry/object-link-types/type-reference](https://www.palantir.com/docs/foundry/object-link-types/type-reference)
+
+[Stardog — Virtual Graphs](https://docs.stardog.com/virtual-graphs/) — Virtualization documentation [https://docs.stardog.com/virtual-graphs/](https://docs.stardog.com/virtual-graphs/)
+
+[Stardog — Reasoning and inference](https://docs.stardog.com/inference-engine/) — Reasoning documentation [https://docs.stardog.com/inference-engine/](https://docs.stardog.com/inference-engine/)
+
+[Timbr — What are SQL ontologies?](https://timbr.ai/what-are-sql-ontologies/) — SQL-ontology overview[https://](https://timbr.ai/what-are-sql-ontologies/)[timbr.ai/what-are-sql-ontologies/](http://timbr.ai/what-are-sql-ontologies/)

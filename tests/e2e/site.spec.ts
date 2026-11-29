@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 const pages = [
   { path: './', og: 'home' },
   { path: 'why-domain/', og: 'why-domain' },
+  { path: 'every-kpi-has-a-blind-spot/', og: 'every-kpi-has-a-blind-spot' },
   { path: 'kpis/', og: 'kpis' },
   { path: 'retail/', og: 'retail' },
   { path: 'retail/technical/', og: 'retail' },
@@ -56,6 +57,7 @@ test('link-preview images are served', async ({ request }) => {
 test('home leads with the opener and lists every post by part', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.start a[href$="/why-domain/"]')).toHaveCount(1);
+  await expect(page.locator('.start a[href$="/every-kpi-has-a-blind-spot/"]')).toHaveCount(1);
   for (const slug of ['sales', 'retail', 'logistics', 'payments', 'who-saw-what', 'on-shelf-availability', 'technical-declines']) {
     await expect(page.locator(`.part-posts a[href$="/${slug}/"]`)).toHaveCount(1);
   }
@@ -67,7 +69,7 @@ test('every link on every post lands on a page and a section that exist', async 
   test.setTimeout(120_000);
   await page.goto('./');
   const posts = [...new Set(await page.locator('.start a, .part-posts a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).pathname)))];
-  expect(posts).toHaveLength(23);
+  expect(posts).toHaveLength(24);
   const ids = new Map<string, Set<string>>();
   const idsOf = async (path: string) => {
     if (!ids.has(path)) {
@@ -99,7 +101,7 @@ test('every link on every post lands on a page and a section that exist', async 
 test('posts link only to outside sources and carry the AI line', async ({ page }) => {
   await page.goto('./');
   const posts = [...new Set(await page.locator('.start a, .part-posts a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).pathname)))];
-  expect(posts).toHaveLength(23);
+  expect(posts).toHaveLength(24);
   for (const post of posts) {
     await page.goto(post.replace('/domain-series/', ''));
     const prose = 'article > p a[href], article > ul a[href], article > ol a[href], article > blockquote a[href]';
@@ -110,13 +112,16 @@ test('posts link only to outside sources and carry the AI line', async ({ page }
         .map((a) => a.getAttribute('href')),
     );
     expect(own, post).toEqual([]);
-    await expect(page.locator('article'), post).toContainText(/written by AI,? (and )?engineered by (me|Vinayak)/);
+    // As published on LinkedIn: the opener is in Vinayak's own voice, and KPI 7's article has no closing line.
+    if (/\/(why-domain|days-of-supply)\/$/.test(post)) continue;
+    await expect(page.locator('article'), post).toContainText(/written by AI"?,? (and )?engineered by (me|Vinayak)/i);
   }
 });
 
 test('each KPI post has the same shape and gives its agent the KPI page’s rule', async ({ page }) => {
   await page.goto('kpis/');
-  const flat = (t: string) => t.replace(/\s+/g, ' ').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').trim();
+  // LinkedIn spells two words of one rule the British way.
+  const flat = (t: string) => t.replace(/neighbour/g, 'neighbor').replace(/mispick/g, 'mis-pick').replace(/\s+/g, ' ').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').trim();
   const kpis = await page.locator('section.kpi').evaluateAll((els) => els.map((e) => ({
     id: e.id,
     n: (e.querySelector('.kpi-n') as HTMLElement).innerText.trim(),
@@ -126,12 +131,14 @@ test('each KPI post has the same shape and gives its agent the KPI page’s rule
   expect(kpis.map((k) => k.n)).toEqual(Array.from({ length: 18 }, (_, i) => `KPI ${i + 1}`));
   for (const k of kpis) {
     await page.goto(k.path.replace('/domain-series/', ''));
-    const h2 = await page.locator('article h2').allInnerTexts();
-    expect(h2.slice(0, 4), k.path).toEqual(['What is it?', 'What did it say at Store 014?', 'What could it not see?', 'How do you catch it?']);
+    // Some LinkedIn articles set these four as headings, others as bold lines.
+    const heads = (await page.locator('article h2, article h3, article > p > strong:only-child, article blockquote strong').allInnerTexts()).map((t) => t.trim());
+    for (const h of ['What is it?', 'What did it say at Store 014?', 'What could it not see?', 'How do you catch it?']) expect(heads, k.path).toContain(h);
     const text = flat(await page.locator('article').innerText());
-    const esc = flat(k.rule).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // LinkedIn drops the rule's last full stop in places.
+    const esc = flat(k.rule).replace(/\.$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     expect(text, k.path).toMatch(new RegExp(`The rule I would give any AI agent that reads (it|sales) – ${esc}`));
-    expect(text, k.path).toContain('Curious to know what you think');
+    if (!k.path.endsWith('/days-of-supply/')) expect(text, k.path).toContain('Curious to know what you think');
     await expect(page.locator('.post-domain'), k.path).toHaveText(new RegExp(`^${k.n} of 18 · the (shelf|truck|money)$`));
     // Every KPI post opens, summarises and closes with a picture.
     await expect(page.locator('article figure.picture img'), k.path).toHaveCount(3);
@@ -142,11 +149,12 @@ test('each KPI post has the same shape and gives its agent the KPI page’s rule
 test('every picture in every post is served and described', async ({ page, request }) => {
   await page.goto('./');
   const posts = [...new Set(await page.locator('.start a, .part-posts a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).pathname)))];
-  expect(posts).toHaveLength(23);
+  expect(posts).toHaveLength(24);
   for (const post of posts) {
     await page.goto(post.replace('/domain-series/', ''));
     const imgs = await page.locator('article figure.picture img').evaluateAll((els) => els.map((e) => ({ src: (e as HTMLImageElement).getAttribute('src')!, alt: (e as HTMLImageElement).alt })));
-    expect(imgs.length, post).toBe(3);
+    // The LinkedIn opener was split in two, and its three pictures with it.
+    expect(imgs.length, post).toBe(post.endsWith('/why-domain/') ? 1 : post.endsWith('/every-kpi-has-a-blind-spot/') ? 2 : 3);
     for (const img of imgs) {
       expect(img.alt.length, `${post} ${img.src}`).toBeGreaterThan(60);
       const res = await request.head(img.src.replace('/domain-series/', ''));
