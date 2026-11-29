@@ -5340,16 +5340,16 @@
   "area": "Payments",
   "layer": "ontology",
   "src": "derived",
-  "definition": "UPI payments the provider completed that no approved till payment carries (same rrn): by day how many, how many the customer complained about, how many were refunded, how many were not; then each one not refunded with its bill and how the bill was paid in the end.",
+  "definition": "UPI payments the provider completed that no approved till payment carries (same rrn): for each day asked about (a day with none shows 0), how many, how many the customer complained about, how many were refunded, how many were not; the total for the dates asked and for all the records; then each one not refunded with its bill and how the bill was paid in the end.",
   "formula": "provider successes whose rrn is on no approved till payment; complaints and refunds on the same rrn",
-  "sql": "with x as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr,\n  (select count(*) from customer_complaints c where c.rrn = s.rrn) complained,\n  (select count(*) from upi_refunds r where r.rrn = s.rrn and r.completed_ts is not null) refunded\n from psp_upi_report s where s.status = 'success' and {window:s.initiated_ts} and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved'))\nselect 0 _order, substr(initiated_ts, 1, 10) what, count(*) extra_debits, round(sum(amount_inr), 2) amount_inr, sum(complained > 0) complained, sum(refunded > 0) refunded, sum(refunded = 0) not_refunded, round(sum(case when refunded = 0 then amount_inr else 0 end), 2) not_refunded_inr, '' note from x group by 2\nunion all\nselect 1, 'all days', count(*), round(sum(amount_inr), 2), sum(complained > 0), sum(refunded > 0), sum(refunded = 0), round(sum(case when refunded = 0 then amount_inr else 0 end), 2), '' from x\nunion all\nselect 2, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,\n 'bill ' || coalesce((select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response'), 'not found') || ', paid again by ' || coalesce((select group_concat(a.tender) from pos_payments a where a.till_status = 'approved' and a.bill_id = (select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response')), 'not found')\nfrom x where x.refunded = 0\norder by 1, 2",
+  "sql": "with recursive d(day) as (select :w_from union all select date(day, '+1 day') from d where day < :w_to),\ny as (select s.rrn, s.initiated_ts, s.status_ts, s.amount_inr, substr(s.initiated_ts, 1, 10) day,\n  (select count(*) from customer_complaints c where c.rrn = s.rrn) complained,\n  (select count(*) from upi_refunds r where r.rrn = s.rrn and r.completed_ts is not null) refunded\n from psp_upi_report s where s.status = 'success' and not exists (select 1 from pos_payments p where p.rrn = s.rrn and p.till_status = 'approved')),\nx as (select * from y where day between :w_from and :w_to)\nselect 0 _order, d.day what, count(x.rrn) extra_debits, round(coalesce(sum(x.amount_inr), 0), 2) amount_inr, coalesce(sum(x.complained > 0), 0) complained, coalesce(sum(x.refunded > 0), 0) refunded, coalesce(sum(x.refunded = 0), 0) not_refunded, round(coalesce(sum(case when x.refunded = 0 then x.amount_inr else 0 end), 0), 2) not_refunded_inr, '' note from d left join x on x.day = d.day group by d.day\nunion all\nselect 1, 'all days asked about', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from x\nunion all\nselect 2, 'all days in the records', count(*), round(coalesce(sum(amount_inr), 0), 2), coalesce(sum(complained > 0), 0), coalesce(sum(refunded > 0), 0), coalesce(sum(refunded = 0), 0), round(coalesce(sum(case when refunded = 0 then amount_inr else 0 end), 0), 2), '' from y\nunion all\nselect 3, 'not refunded: rrn ' || x.rrn, 1, x.amount_inr, x.complained, 0, 1, x.amount_inr,\n 'bill ' || coalesce((select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response'), 'not found') || ', paid again by ' || coalesce((select group_concat(a.tender) from pos_payments a where a.till_status = 'approved' and a.bill_id = (select p.bill_id from pos_payments p where p.ts = x.initiated_ts and p.amount_inr = x.amount_inr and p.till_status = 'failed: no response')), 'not found')\nfrom x where x.refunded = 0\norder by 1, 2",
   "sources": [
    "psp_upi_report",
    "pos_payments",
    "customer_complaints",
    "upi_refunds"
   ],
-  "caveats": "The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records.",
+  "caveats": "The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records. A day with 0 had no such payment.",
   "unit": "payments",
   "agg": "table",
   "settings": {
@@ -5369,6 +5369,36 @@
    ],
    "rows": [
     [
+     "2026-06-01",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-02",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-03",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
      "2026-06-04",
      1,
      143.11,
@@ -5384,6 +5414,26 @@
      224.51,
      1,
      1,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-06",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-07",
+     0,
+     0.0,
+     0,
+     0,
      0,
      0.0,
      ""
@@ -5409,11 +5459,81 @@
      ""
     ],
     [
+     "2026-06-10",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-11",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-12",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-13",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
      "2026-06-14",
      1,
      362.94,
      1,
      1,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-15",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-16",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-17",
+     0,
+     0.0,
+     0,
+     0,
      0,
      0.0,
      ""
@@ -5429,6 +5549,16 @@
      ""
     ],
     [
+     "2026-06-19",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
      "2026-06-20",
      17,
      7825.69,
@@ -5439,11 +5569,31 @@
      ""
     ],
     [
+     "2026-06-21",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
      "2026-06-22",
      1,
      642.19,
      1,
      1,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-23",
+     0,
+     0.0,
+     0,
+     0,
      0,
      0.0,
      ""
@@ -5459,7 +5609,57 @@
      ""
     ],
     [
-     "all days",
+     "2026-06-25",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-26",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-27",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "2026-06-28",
+     0,
+     0.0,
+     0,
+     0,
+     0,
+     0.0,
+     ""
+    ],
+    [
+     "all days asked about",
+     26,
+     13366.06,
+     23,
+     23,
+     3,
+     2064.2,
+     ""
+    ],
+    [
+     "all days in the records",
      26,
      13366.06,
      23,
@@ -5497,6 +5697,79 @@
      1,
      174.42,
      "bill B260620-120063, paid again by card"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "settlement_vs_provider_successes",
+  "name": "Settlement days that tie to the previous day's provider successes",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "For each settlement day: the credits and gross in the settlement against the provider's successes of the day before (count and rupees); then how many days tie exactly. The settlement files hold daily totals with no rrn, so individual payments cannot be matched to them.",
+  "formula": "settlement credits and gross = provider successes of the previous day",
+  "sql": "with t as (select s.settlement_date d, s.upi_credits c, s.gross_inr g,\n (select count(*) from psp_upi_report p where p.status = 'success' and substr(p.status_ts, 1, 10) = date(s.settlement_date, '-1 day')) pc,\n (select coalesce(sum(amount_inr), 0) from psp_upi_report p where p.status = 'success' and substr(p.status_ts, 1, 10) = date(s.settlement_date, '-1 day')) pg\n from upi_settlements s where {window:s.settlement_date})\nselect 0 _order, d what, cast(c as int) credits_settled, pc provider_successes_day_before, round(g, 2) gross_settled, round(pg, 2) provider_gross_day_before, case when c = pc and abs(g - pg) < 0.01 then 'ties' else 'differs' end result from t where c <> pc or abs(g - pg) >= 0.01\nunion all\nselect 1, 'all settlement days asked about', sum(c), sum(pc), round(sum(g), 2), round(sum(pg), 2), sum(c = pc and abs(g - pg) < 0.01) || ' of ' || count(*) || ' days tie' from t\norder by 1, 2",
+  "sources": [
+   "upi_settlements",
+   "psp_upi_report"
+  ],
+  "caveats": "Days that tie are not listed one by one; only days that differ are. The previous-day rule was found by trying the same day (1 of 29 days tie) and the previous day (29 of 29). A settlement day's provider successes may be missing at the edge of the records.",
+  "unit": "payments",
+  "agg": "table",
+  "settings": {
+   "window": "s.settlement_date"
+  },
+  "terms": [],
+  "value": {
+   "columns": [
+    "what",
+    "credits_settled",
+    "provider_successes_day_before",
+    "gross_settled",
+    "provider_gross_day_before",
+    "result"
+   ],
+   "rows": [
+    [
+     "all settlement days asked about",
+     18410.0,
+     18410,
+     10798593.78,
+     10798593.78,
+     "29 of 29 days tie"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "psp_bill_ref_filled",
+  "name": "Provider rows with a bill reference",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "How many rows the provider's report holds, and how many have a bill reference (bill_ref).",
+  "formula": "count(*); count(bill_ref)",
+  "sql": "select count(*) rows_, count(bill_ref) with_bill_ref, count(*) - count(bill_ref) without_bill_ref from psp_upi_report",
+  "sources": [
+   "psp_upi_report"
+  ],
+  "caveats": "An empty bill reference means a provider row cannot be matched to a bill on it; the till's rrn is the join key.",
+  "unit": "rows",
+  "agg": null,
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "rows_",
+    "with_bill_ref",
+    "without_bill_ref"
+   ],
+   "rows": [
+    [
+     19166,
+     0,
+     19166
     ]
    ]
   }

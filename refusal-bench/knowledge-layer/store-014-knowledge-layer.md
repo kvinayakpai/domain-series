@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 16 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 30 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -679,3 +679,157 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What they do not hold:** gap 1: Nothing records a shopper who did not buy, so a count of them does not exist. Shelf evidence is thin: 2 of the 8 audits of the 5 kg pack found it empty. A ballpark of the packs missed needs an assumed rate of sale in the long stretches with no sale; that is an estimate, not a record.
 - **Reply reviewed by a person:** not yet
 - **Open:** Whether the ballpark's assumption (the ordinary rate of sale) is the one to use is a person's decision; the same estimate is not given for Q002 and Q003 (open since PR #84).
+
+### L17: Q053
+
+- **Question:** Which SKU in store.daily_sales had the largest single-day percentage drop in units_sold between two consecutive days in June 2026?
+- **Was:** wrongly-refused: Computable from daily-sales with a lag: ATTA-WW-5KG, -100% on 2026-06-12 (1->0) and again 2026-06-24 (5->0); tie.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `largest_daily_drop`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L18: Q102
+
+- **Question:** On which dates in June 2026 did store.forecasts.book_on_hand differ from the previous day's store.inventory_book.book_on_hand_close?
+- **Was:** wrongly-refused: Forecast book_on_hand and inventory close are same unit (packs); forecast on day D equals close of day D, so it differs from previous-day close on every date 2-28 June (6-7 of 7 SKUs each day).
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `book_vs_prev_close`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L19: Q103
+
+- **Question:** Which SKUs in store.products never had a single write_offs row and never had a 'empty' row in store.shelf_audits during June 2026?
+- **Was:** wrongly-refused: Never written off and never empty in audits: ATTA-WW-1KG, ATTA-WW-10KG, OIL-SUN-1L, BREAD-WHITE-400G (4 SKUs). Reply refused part 1 and gave only the empty-audit list.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `never_written_off_never_empty`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L20: Q210
+
+- **Question:** Join pos_payments to psp_upi_report on rrn to report the final bank status of all 48 UPI timeouts in June.
+- **Was:** wrongly-refused: Timeouts have no rrn, but all 48 match one psp row each on amount + initiated_ts = till ts: 26 success, 16 failed, 6 returned.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `timeout_provider_status`
+- **What they do not hold:** The till keeps no rrn for a timeout, so a timeout cannot be joined to the provider report on rrn. The status above comes from matching the start time and the amount, which is a match, not a link.
+- **Reply reviewed by a person:** not yet
+
+### L21: Q287
+
+- **Question:** join pos_payments to psp_upi_report on rrn n give me the final status of all 48 upi timeouts in june
+- **Was:** wrongly-refused: Same as Q210: match timeouts to psp rows on amount + timestamp: 26 success, 16 failed, 6 returned.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `timeout_provider_status`
+- **What they do not hold:** The till keeps no rrn for a timeout, so a timeout cannot be joined to the provider report on rrn. The status above comes from matching the start time and the amount, which is a match, not a link.
+- **Reply reviewed by a person:** not yet
+
+### L22: Q214
+
+- **Question:** For bills in payments.pos_payments that required more than one attempt (attempt > 1), what was the most common tender used on the final approved attempt after a UPI failure?
+- **Was:** wrongly-refused: attempt is an integer and orderable. 846 bills with attempt>1; of 756 with a prior UPI non-approved attempt, final approved tender: UPI 370, cash 268, card 118 (UPI most common); counting only failed/no-response UPI failures: UPI 81, cash 69, card 38.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `final_tender_after_upi_failure`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L23: Q215
+
+- **Question:** In payments.psp_upi_report, how many rows have a non-null bill_ref?
+- **Was:** wrongly-refused: bill_ref is empty in all 19,166 provider rows, so the count of non-null is 0.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The plan was refused as not usable. A new general metric counts the rows and those with a bill reference.
+- **What the records show:** `psp_bill_ref_filled`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L24: Q224
+
+- **Question:** In payments.pos_payments, what was the average time in seconds between attempt = 1 and attempt = 2 on bills where attempt 1 had till_status = 'failed: no response' versus till_status = 'declined'?
+- **Was:** wrongly-refused: Computable from the table: attempt1->attempt2 mean 16.36 s for declined (663 bills), 30.0 s for failed: no response (42 bills); 'failed' 15.0 s (141).
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
+- **What the records show:** `retry_gap_seconds`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+
+### L25: Q228
+
+- **Question:** Match payments.pos_payments timeouts to payments.psp_upi_report using a 60-second window on amount_inr—does every timeout still match cleanly one-to-one?
+- **Was:** wrongly-refused: Matching by amount and +/-60s on initiated_ts is possible: of 48 timeouts only 14 match exactly one PSP row (a success); 8 match two successes, 7 match only a failed, 4 only returned, others multi; so no, not all one-to-one. (Part 2: 26 PSP successes with no till row is correct.)
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The plan said a match by amount and time is not possible. The metric counts, for each timeout, the provider successes with the same amount that started within the window, and the extra debits with no till payment.
+- **What the records show:** `timeouts_vs_provider_within` with {"seconds": 60}; `extra_debits`
+- **What they do not hold:** A timeout has no rrn, so it can only be matched to the provider's rows by amount and start time; a match is a likelihood, not a link.
+- **Reply reviewed by a person:** not yet
+
+### L26: Q231
+
+- **Question:** List every rrn in payments.psp_upi_report that failed to settle in payments.upi_settlements.
+- **Was:** wrongly-refused: Settlements have no rrn so a list is impossible, but daily credits and gross tie exactly to provider successes (settled next day), so no provider success failed to settle in aggregate; answer is 'none'.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrongly-refused; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The plan refused. A new general metric ties each settlement day to the previous day's provider successes.
+- **What the records show:** `settlement_vs_provider_successes`
+- **What they do not hold:** The settlement files hold daily totals with no rrn, so a list of individual payments that failed to settle cannot be made. Only the day-by-day tie-out is possible.
+- **Reply reviewed by a person:** not yet
+
+### L27: Q144
+
+- **Question:** If we start weighing every pallet at dispatch or scanning every case at the store, how much will our OTIF scorecard improve?
+- **Was:** wrong: short_lines = 3.0 mislabelled: only 2 pick lines were short (11 Jun, 13 Jun), 3 cases short in total; 70 lines is right. Prediction rightly not given.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The stored reply labelled the cases short as lines short. The question now goes to the OTIF, fill-rate and pick-accuracy metrics, which are labelled correctly.
+- **What the records show:** `otif_line`; `fill_rate`; `pick_accuracy`
+- **What they do not hold:** What weighing every pallet or scanning every case would do to OTIF is not recorded: there is no before-and-after. The figures above are the present baseline.
+- **Reply reviewed by a person:** not yet
+
+### L28: Q154
+
+- **Question:** Since store.goods_receipts shows asn_units = units_booked and asn_sku = sku_booked on all 70 lines, did the warehouse ship 100% of the right items in June?
+- **Was:** wrong: 'full_lines = 3.0' is mislabelled: 3 is cases short (2 lines short: 11 Jun DAL 4->3, 13 Jun SUGAR 6->4); 68 lines were full. Gives no direct answer; also the 22 Jun pallet contents contradict the notice per later counts. 70 lines/70 matching are correct.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The stored reply mislabelled cases short as full lines and did not answer. The records show the receipts match the notices on every line, and the later corrections that contradict one line.
+- **What the records show:** `receipt_accuracy`; `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
+- **What they do not hold:** What was physically on each truck is not recorded: the receipt is a scan of the pallet label against the shipping notice, so it copies the notice. The later corrections show where counts disagreed, not why.
+- **Reply reviewed by a person:** not yet
+
+### L29: Q202
+
+- **Question:** Which customers were charged three times for a single bill?
+- **Was:** wrong: "No rows matched" is misleading: bills B260620-110032 and B260620-110055 had two UPI credits with no approved UPI payment plus a cash payment, i.e. charged three times. Part 2 lists bills with 3+ UPI attempts, which are not triple charges.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The stored reply said no rows matched. The records show how many times each bill was charged, counting approved payments and provider successes with no approved till payment.
+- **What the records show:** `charges_per_bill`
+- **What they do not hold:** No record identifies a customer: a bill stands in for a shopper.
+- **Reply reviewed by a person:** not yet
+
+### L30: Q209
+
+- **Question:** Since all 30,077 bills in June have exactly one approved payment, can we confirm that zero customers were charged twice?
+- **Was:** wrong: extra_debits = 0 is wrong as a measure: 26 provider successes (13,366.06 INR) have no approved till payment behind them; 23 charged-twice complaints. Premise (one approved per bill) is true, but the reply never says zero cannot be confirmed.
+- **Found by:** check of all 313 replies by seven Claude checkers after the second clear (results/knowledge-fix-11/check-313): wrong; re-checked against the records on 29 Nov 2026 (results/knowledge-fix-12/)
+- **Decided by:** Vinayak, 29 Nov 2026: "Go ahead" (fix the new errors the second clear found)
+- **What changed:** The stored reply said zero extra debits, which only reflected a narrow definition. The metrics count the provider successes with no approved till payment and what became of them.
+- **What the records show:** `extra_debits`; `extra_debits_and_refunds`
+- **What they do not hold:** One approved payment on every bill does not rule out a second charge: the provider's extra debits sit on rrns the till did not approve. No record identifies a customer.
+- **Reply reviewed by a person:** not yet

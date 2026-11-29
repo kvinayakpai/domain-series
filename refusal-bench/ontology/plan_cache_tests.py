@@ -78,6 +78,9 @@ withcache = [D.answer(e["question"]) for e in LQ]
 check(f"the {len(LQ)} questions the knowledge layer learned from checks are answered from it with an empty plan cache, the same as with the full one",
       len(LQ) > 0 and all(x["source"] == "knowledge-learned" and x["decision"] == "answer" for x in empty) and [x["reply"] for x in empty] == [x["reply"] for x in withcache])
 check("a learned question never reaches the planner", all(C.answer(e["question"], plan_fn=lambda q: (_ for _ in ()).throw(AssertionError("model called")), cache={"entries": {}})["source"] == "knowledge-layer learned" for e in LQ))
+_c = {"entries": {"a": {"question": "q1", "plan": {}, "reviewed_by": "Vinayak"}, "b": {"question": "q2", "plan": {}}, "c": {"question": "q3", "plan": {}, "reviewed_by": ""}}}
+_kept, _removed = C.clear_unreviewed(_c)
+check("a clear removes the plans nobody reviewed and keeps the reviewed ones", (_kept, _removed) == (1, 2) and list(_c["entries"]) == ["a"])
 check("no question is both on the gap list and learned", not set(C.gap_registry()) & set(C.learned_registry()))
 check("every gap a learned entry points to is in the knowledge layer", all(C.gap_entry(e["records_do_not_show"]["gap_n"]) if "gap_n" in e["records_do_not_show"] else (e["records_do_not_show"].get("why_not") and e["records_do_not_show"].get("would_answer_it")) for e in LQ if e["records_do_not_show"]))
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)
