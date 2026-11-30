@@ -4,8 +4,8 @@ Everything else is done and checked: all 313 benchmark replies are right or righ
 
 ## 1. Lost sales of 5 kg atta (Q002, Q299, and the ballpark in Q280)
 - Today Q002 and Q299 are politely refused; a person who asks for a ballpark (Q280) gets a labelled estimate, from the metric `missed_sales_at_normal_rate`.
-- That estimate is about 159 bags. The data generator's answer key (not used by the system) says 72 bags and about 51 empty hours, so the estimate is about twice too high: it counts hours before the shelf was empty and uses the average hourly rate.
-- Decide: (a) keep the refusal for Q002 and Q299, and keep the ballpark only on request; or (b) tighten the method (for example count only long no-sale stretches that a shelf audit found empty, and state a range) and then let Q002, Q299 and Q280 use it.
+- That estimate is about 159 bags. The data generator's answer key for all of June (not used by the system) says 157 bags and 97.2 empty open hours (72 bags and 51.5 hours is only the late-June episode), so the estimate is within about 1.3%.
+- Decided on 30 Nov 2026: keep the refusal for Q002 and Q299 and the ballpark only on request; do not restrict the estimate to audit-confirmed stretches (it would drop real empty hours). Still open: reword the Q299 refusal, which says "question 2".
 
 ## 2. Rules chosen here
 Both were approved by Vinayak in the 30 Nov 2026 review: 20 times the usual gap (a rule of thumb for fast-moving staples) and the 7-day rule.
