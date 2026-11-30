@@ -14,7 +14,7 @@ Both were approved by Vinayak in the 30 Nov 2026 review: 20 times the usual gap 
 Nothing below is wrong as far as the checkers could tell; a checker is not a person who owns the store's numbers.
 - **228 stored plans**, 144 reviewed (their replies are word for word what Vinayak approved on 30 Nov 2026). The other 84 changed after his review. A person approves one with `python3 refusal-bench/ontology/plan_cache.py review "<question>" "<name>"`. A reviewed plan survives `plan_cache.py clear`.
 - **65 learned entries** (`knowledge-layer/learned.json`), 14 reviewed; **53 readings** (`knowledge-layer/readings.json`), none reviewed.
-- **118 metrics** (of 136) are "proposed here from the recorded columns (owner to confirm)" in the semantic layer; 18 come from the ontology.
+- **120 metrics** (of 138) are "proposed here from the recorded columns (owner to confirm)" in the semantic layer; 18 come from the ontology.
 - **The gap list** (questions the records cannot answer) was only tested on the benchmark questions. A person should read it for questions the benchmark does not cover.
 
 ## 4. Outside this layer
