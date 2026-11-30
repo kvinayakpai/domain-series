@@ -378,7 +378,7 @@ const DRAWS_ON: Record<string, string[]> = {
 // also gives the similarity range, issue and acceptance date of the study it cites.
 const NOT_DATA = new Set([...Array.from({ length: 13 }, (_, i) => String(i)), '2026', '014', '18']);
 const OUTSIDE: Record<string, string[]> = {
-  'same-question-same-answer': ['29', '30', '138', '85', '86', '4', '42', '213', '98', '2', '837'], // the dates of the update notes, and the fourth round's counts (results/knowledge-fix-13/README.md)
+  'same-question-same-answer': ['29', '30', '138', '85', '86', '4', '42', '213', '98', '2', '837', '27', '63', '11', '09', '00', '157', '159', '1.3%', '7'], // the dates of the update notes, the fourth round's counts (results/knowledge-fix-13/README.md) and the fifth round's (results/knowledge-fix-13/check-after-93)
 };
 
 test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {
