@@ -43,7 +43,8 @@ const POSTS: [string, string][] = [
   ['start-a-domain-ontology', 'Ontology · Putting it together: 4 of 6'],
   ['the-auto-ontology-experiment-in-full', 'Ontology · Putting it together: 5 of 6'],
   ['ontology-tools-in-the-market', 'Ontology · Putting it together: 6 of 6'],
-  ['same-question-same-answer', 'Ontology · Making it say no record'],
+  ['same-question-same-answer', 'Ontology · Making it say no record: 1 of 2'],
+  ['same-question-same-answer-how-it-is-built', 'Ontology · Making it say no record: 2 of 2'],
 ];
 // Posts 6 to 14 take Season 1's problems; post 15 says how to start.
 const PROBLEMS = ['demand-is-not-sales', 'a-correction-needs-a-reason', 'waste-and-the-empty-shelf', 'an-item-is-the-pack',
@@ -93,12 +94,12 @@ test('home points to Season 2 ahead of Season 3, and the season pages say which 
   await expect(page.locator('.season')).toHaveText(/season three/i);
 });
 
-test('the season page lists all twenty-one posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
+test('the season page lists all twenty-two posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
   await page.goto('ontology/');
   await expect(page.locator('.opener a[href$="/what-is-an-ontology/"]')).toHaveCount(1);
-  await expect(page.locator('.on-posts li')).toHaveCount(21);
+  await expect(page.locator('.on-posts li')).toHaveCount(22);
   await expect(page.locator('.on-posts li.is-out')).toHaveCount(POSTS.length);
-  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(21 - POSTS.length);
+  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(22 - POSTS.length);
   for (const [slug] of POSTS) await expect(page.locator(`.on-posts a[href$="/${slug}/"]`)).toHaveCount(1);
   await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together', 'Making it say no record']);
   // Every one of Season 1's eighteen KPIs is solved by some post of the plan.
@@ -246,8 +247,12 @@ test('previous and next stay within Season 2', async ({ page }) => {
   await expect(page.locator('.pager a[href$="/the-auto-ontology-experiment-in-full/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/same-question-same-answer/"]')).toHaveCount(1);
   await page.goto('same-question-same-answer/');
-  await expect(page.locator('.pager a')).toHaveCount(1);
+  await expect(page.locator('.pager a')).toHaveCount(2);
   await expect(page.locator('.pager a[href$="/ontology-tools-in-the-market/"]')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/same-question-same-answer-how-it-is-built/"]')).toHaveCount(1);
+  await page.goto('same-question-same-answer-how-it-is-built/');
+  await expect(page.locator('.pager a')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/same-question-same-answer/"]')).toHaveCount(1);
   await page.goto('does-written-down-knowledge-help/');
   await expect(page.locator('.pager a[href$="/what-would-a-machine-draft/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/start-a-domain-ontology/"]')).toHaveCount(1);
@@ -373,12 +378,14 @@ const DRAWS_ON: Record<string, string[]> = {
   'one-bill-one-payment': ['charged-twice', 'match-rate', 'payments'],
   'the-refund-clock': ['refund-turnaround', 'payments'],
   'same-question-same-answer': ['store-014-ontology'],
+  'same-question-same-answer-how-it-is-built': ['store-014-ontology'],
 };
 // Not data: rule numbers and pack sizes, the year, the store's name and the date under the title. Post 15
 // also gives the similarity range, issue and acceptance date of the study it cites.
 const NOT_DATA = new Set([...Array.from({ length: 13 }, (_, i) => String(i)), '2026', '014', '18']);
 const OUTSIDE: Record<string, string[]> = {
-  'same-question-same-answer': ['29', '30', '138', '85', '86', '4', '42', '213', '98', '2', '837', '27', '63', '11', '09', '00', '157', '159', '1.3%', '7'], // the dates of the update notes, the fourth round's counts (results/knowledge-fix-13/README.md) and the fifth round's (results/knowledge-fix-13/check-after-93)
+  'same-question-same-answer': ['29', '30', '138', '85', '86', '4', '42', '213', '98', '2', '837', '27', '63', '11', '09', '00', '157', '159', '1.3%', '7', '28', '215', '42,135'], // the dates of the update notes, the fourth round's counts (results/knowledge-fix-13/README.md) and the fifth round's (results/knowledge-fix-13/check-after-93)
+  'same-question-same-answer-how-it-is-built': ['29', '30', '138', '85', '86', '4', '42', '213', '98', '2', '837', '27', '63', '11', '09', '00', '157', '159', '1.3%', '7', '28', '215', '42,135'], // the dates of the update notes, the fourth round's counts (results/knowledge-fix-13/README.md) and the fifth round's (results/knowledge-fix-13/check-after-93)
 };
 
 test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {
@@ -392,7 +399,7 @@ test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers
       const rule = ontology.rules.find((r: { n: number }) => r.n === n);
       expect(text, `${p.slug} rule ${n}`).toContain(`Rule ${n} – ${rule.text.replace(/[“”]/g, '"')}`);
     }
-    let sources = known + (p.slug === 'same-question-same-answer' ? JSON.stringify(planCache) : '');
+    let sources = known + (p.slug.startsWith('same-question-same-answer') ? JSON.stringify(planCache) : '');
     for (const s of DRAWS_ON[p.slug]) sources += ` ${await articleText(page, `${s}/`)}`;
     const found = numbers(sources);
     for (const n of numbers(text)) {

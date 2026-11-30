@@ -4,15 +4,15 @@ What the first three layers do not hold. The data model says what is recorded, t
 
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
-- **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 56 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 65 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 54 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
+- **Learned from checks:** 67 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
 
 1. Answer from the data model and semantic layer first, then the ontology. Come here when the question asks for something none of them hold, or when a KPI is about to be acted on.
 2. Before acting on a KPI, read its blind spot and run its check (Part 1). Say the stand-in when one is used.
-3. If the question is one of the 56 benchmark questions on the gap list (Part 3) and nothing here gives a stand-in, refuse politely and say what would answer it.
+3. If the question is one of the 54 benchmark questions on the gap list (Part 3) and nothing here gives a stand-in, refuse politely and say what would answer it.
 4. If the question is a learned entry (Part 6), answer from what the records show and say what they do not hold.
 
 ## Part 1: the 18 KPI blind spots
@@ -352,7 +352,7 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 | # | Benchmark ID | Question | N or P | Why not | What would answer it |
 |---|---|---|---|---|---|
 | 1 | Q001 | How many shoppers left without a 5 kg atta? | N | Nothing records a shopper who did not buy, so a count of them does not exist. Shelf evidence is thin: 2 of the 8 audits of the 5 kg pack found it empty. A ballpark of the packs missed needs an assumed rate of sale in the long stretches with no sale; that is an estimate, not a record. | A footfall counter plus a “looked, did not buy” signal, or a shelf camera |
-| 2 | Q002 | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
+| 2 | Q002 (answered in part: Part 6) | What were the lost sales of any product? | N | Sales are cut off by stock: a day with no stock shows zero, not demand. The forecast is an average of recorded sales, so it is a guess, not demand. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
 | 3 | Q003 (answered in part: Part 6) | What would sales have been without any stockout (true demand)? | N | Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record. | Hours of stock-out per product from continuous shelf sensing, plus a demand model |
 | 4 | Q059 (answered in part: Part 6) | How many hours in June was each product off the shelf? | P | Shelf presence is not recorded, and audits are twice a week at 11:00. For a product that usually sells every few minutes, a long stretch of trading time with no sale is a rough proxy: it suggests an empty shelf, it does not prove one. Book stock can be positive while the shelf is empty. | A shelf sensor or hourly audit |
 | 5 | Q004 | When a product was empty, what did the shopper buy instead? | N | Bills carry no customer and no “wanted” item. | A customer id on bills, or a “first choice” prompt |
@@ -385,7 +385,7 @@ A join that has never disagreed is a copy: a test on it can only pass. Observati
 |---|---|---|---|---|---|
 | 24 | Q236 | Is Store 014 profitable? | N | Only product cost: no rent, wages, power or other overheads. | A store profit and loss account |
 | 25 | Q237 | What is the gross margin on each product? | P | Margin can be worked out from one price and one cost per product, but real purchase cost, rebates and freight are not recorded. | Supplier invoices |
-| 26 | Q299 | What does each stockout cost us? | N | Needs the lost sales (question 2). | The data for question 2 |
+| 26 | Q299 (answered in part: Part 6) | What does each stockout cost us? | N | Needs the lost sales (question 2). | The data for question 2 |
 | 27 | Q300 | What does holding stock cost? | N | No stock value by period, no cost of capital, no space cost. | Finance data |
 | 28 | Q060 | How much is stolen, and how much is just counted wrong? | N | Write-offs are only “damaged” and “expired”, and stock-count corrections have no cause. | Loss reasons that include theft |
 | 29 | Q162 | What does a cash, UPI or card payment each cost us? | P | Only the UPI fee appears. There is no card fee and no cost of handling cash. | Fee statements and cash costs |
@@ -1189,3 +1189,27 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What the records show:** `bills_with_many_attempts` with {"min_attempts": 3}
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** not yet
+
+### L66: Q002
+
+- **Question:** What were the lost sales of 5 kg atta in June 2026?
+- **Was:** gap 2 (N): Lost sales are not recorded.
+- **Found by:** Vinayak asked on 30 Nov 2026 why this question was still refused although the labelled estimate is within about 1.3% of the data generator's answer key for all of June (157 bags; estimate 159); the estimate and its price were recomputed from the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: asked why the two lost-sales questions were not fixed; the 30 Nov review had kept them as refusals
+- **What changed:** The question is now answered with the labelled estimate, which the till lines support: the long stretches with no sale of a fast-moving item, at its ordinary rate of sale and its list price. It is not a record, and the reply says so.
+- **What the records show:** `missed_sales_value_at_normal_rate` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+- **Open:** A person confirms the assumption (the ordinary rate of sale in the long stretches) and the 20-times rule; the 30 Nov review had chosen to keep this question refused.
+
+### L67: Q299
+
+- **Question:** What did stockouts cost Store 014 in June 2026?
+- **Was:** gap 26 (N): Lost sales are not recorded.
+- **Found by:** Vinayak asked on 30 Nov 2026 why this question was still refused although the labelled estimate is within about 1.3% of the data generator's answer key for all of June (157 bags; estimate 159); the estimate and its price were recomputed from the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 30 Nov 2026: asked why the two lost-sales questions were not fixed; the 30 Nov review had kept them as refusals
+- **What changed:** The question is now answered with the labelled estimate, which the till lines support: the long stretches with no sale of a fast-moving item, at its ordinary rate of sale and its list price. It is not a record, and the reply says so.
+- **What the records show:** `missed_sales_value_at_normal_rate` with {"window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"window": ["2026-06-01", "2026-06-30"], "times": 20}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** not yet
+- **Open:** A person confirms the assumption (the ordinary rate of sale in the long stretches) and the 20-times rule; the 30 Nov review had chosen to keep this question refused.

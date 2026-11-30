@@ -1,4 +1,4 @@
-// Season 2, "Ontology is all about domain knowledge": twenty-one short posts. Three start the season
+// Season 2, "Ontology is all about domain knowledge": twenty-two short posts. Three start the season
 // (what an ontology is, why it matters for AI now, and the full Store 014 ontology on one page), one
 // takes a technical detour through the same ontology in open standards, ten take Season 1's problems
 // in retail, logistics and payments and show the part of the ontology that solves each, and six put it
@@ -14,7 +14,7 @@ export const ON_SEASON = { number: 2, name: 'Ontology is all about domain knowle
 export type OnPartId = 'on-start' | 'on-detour' | 'on-retail' | 'on-logistics' | 'on-payments' | 'on-together' | 'on-honest';
 
 export interface OnPost {
-  /** The post's number in the season, 1 to 21. */
+  /** The post's number in the season, 1 to 22. */
   n: number;
   slug: string;
   title: string;
@@ -48,7 +48,8 @@ export const ON_POSTS: OnPost[] = [
   { n: 18, slug: 'start-a-domain-ontology', title: "Learning Ontology through AI - Part 3: The last step is yours (business knowledge documented by the business user)", part: 'on-together', note: 'Know your KPIs, let a machine draft, choose a strong enough model – then the step only people can do, and where to begin on Monday.', rules: [12] },
   { n: 19, slug: 'the-auto-ontology-experiment-in-full', title: "Learning Ontology through AI - Part 4: The knowledge-layer experiment, in full (a long one for practitioners)", part: 'on-together', note: 'For practitioners: every run, the knowledge layer as it went in, fourteen models read answer by answer, and the tools compared.' },
   { n: 20, slug: 'ontology-tools-in-the-market', title: "Learning Ontology through AI - Part 5: How to choose the right AI model and knowledge tool", part: 'on-together', note: 'Fourteen models, the same four questions: what to test before you trust a model, and what to ask of the tools.' },
-  { n: 21, slug: 'same-question-same-answer', title: 'Same question, same answer, every time', part: 'on-honest', note: 'Four layers, a model that only proposes a plan, code that checks and answers, and a plan cache that freezes each accepted plan.' },
+  { n: 21, slug: 'same-question-same-answer', title: 'Same question, same answer, every time', part: 'on-honest', note: 'In plain words: fixed steps, written definitions, an honest no when the records cannot answer, and how we checked it.' },
+  { n: 22, slug: 'same-question-same-answer-how-it-is-built', title: 'Same question, same answer: how it is built and checked', part: 'on-honest', note: 'For engineers: four layers, a model that only proposes a plan, code that checks and answers, a plan cache that freezes each accepted plan, and the checks.' },
 ];
 
 export const ON_POST_COUNT = ON_POSTS.length;

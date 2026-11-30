@@ -18,3 +18,10 @@ Result: 213 right, 98 right refusals, 2 wrongly refused (Q002 and Q299, which wa
 - Correction to earlier notes: the answer key for all of June (`answer-key-retail.json`) records 157 lost bags of 5 kg atta and 97.2 empty open hours (episodes of 4, 6, 4, 71 and 72 bags). The earlier "72 bags and 51 hours" was only the late-June episode. The labelled estimate (159 bags) is within about 1.3%.
 - Decision (30 Nov 2026 review): keep the refusal for Q002 and Q299; keep the labelled ballpark for Q280 when asked; do not limit the estimate to audit-confirmed stretches. Open: reword the Q299 refusal, which says "question 2".
 - The full list for a person is in `refusal-bench/HUMAN-APPROVALS.md` and `refusal-bench/REVIEW-NOTE-2026-11-30.md`.
+
+## Sixth step (30 Nov 2026): the two lost-sales questions answered
+- Vinayak asked why Q002 and Q299 were still refused. The earlier note compared the estimate with one episode of the answer key; the key for all of June has 157 lost bags, and the labelled estimate is 159 (about 1.3% apart).
+- New metric `missed_sales_value_at_normal_rate` (the estimate at list price, with a total row) and two learned entries, L66 (Q002) and L67 (Q299). They are removed from the gap list. Q280 already had the estimate.
+- Blind checks (`check-after-93/lost-sales-round1.json`, `lost-sales-round2.json`): round 1 Q002 correct, Q299 partly (one total mixed well-supported atta with weaker items); the reply now says so and states two method choices; round 2 both correct.
+- Result on the 313: 215 right, 98 right refusals, 0 wrongly refused, 0 wrong. Run: 230 answers, 83 refusals. Three runs (`runs/v1.json` to `v3.json`): hash 7291250391391de5 on all 837 replies. Only Q002, Q299 and their two copies (N02, N26) changed.
+- Still for a person: confirm the assumption (ordinary rate of sale in the long stretches, 20 times rule); both replies are unreviewed.

@@ -361,3 +361,18 @@ m("unrefunded_at_review","Extra debits not yet refunded at the 29 June review","
 and not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts<'2026-06-29T09:00')""",["psp_upi_report","pos_payments","upi_refunds"],"At the 29 June review. The full records also hold a refund completed later on 29 June.","payments","table")
 m("delivery_on_time_in_full","Deliveries on a date: on time and in full","Supply","ontology","derived","For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.","arrived within slot; count(lines where cases_confirmed <> cases_ordered)","""select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full
 from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2""",["shipments","pick_confirmations"],"In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.","shipments","table",settings={"window":"s.dispatched_ts"})
+
+# The value of the sales missed in the long stretches: the same estimate as missed_sales_at_normal_rate, at each product's list price.
+_b = [x for x in M if x["id"] == "missed_sales_at_normal_rate"][0]
+_cut = _b["sql"].index("select s.sku, round(")
+m("missed_sales_value_at_normal_rate", "Value of the sales missed in the long stretches without a sale, at list price", "Stock", "knowledge", "derived",
+  "For each chosen product: the units that missed_sales_at_normal_rate estimates for its long stretches without a sale, times the product's list price. An estimate: it assumes shoppers came at the ordinary rate during the stretches and paid the list price.",
+  "value missed = units missed (as in missed_sales_at_normal_rate) x products.price_inr",
+  _b["sql"][:_cut].rstrip().rstrip(",") + """,
+res as (select s.sku, round(coalesce(r.rh, 0), 1) hours_in_long_stretches, round(a.ah - coalesce(r.rh, 0), 1) ordinary_trading_hours, s.u units_sold,
+ round(coalesce(r.rh, 0) * s.u / (a.ah - coalesce(r.rh, 0))) estimated_units_missed, p.price_inr list_price_inr,
+ round(round(coalesce(r.rh, 0) * s.u / (a.ah - coalesce(r.rh, 0))) * p.price_inr) estimated_sales_value_missed_inr
+from sold s join all_h a on a.sku = s.sku join products p on p.sku = s.sku left join run_h r on r.sku = s.sku)
+select * from (select * from res union all select 'total', round(sum(hours_in_long_stretches), 1), null, sum(units_sold), sum(estimated_units_missed), null, sum(estimated_sales_value_missed_inr) from res) order by (sku = 'total'), sku
+""", ["pos_payments", "pos_lines", "products"],
+  _b["caveats"].split(" For milk, which sells mostly")[0] + " The usual gap is the median of the gaps between sales that are not zero minutes (till times are to the minute). Units are rounded to whole packs before the price is applied, so the value can differ from the unrounded figure by a few rupees. Lost sales at list price, not lost profit: nothing here counts the margin, the other items a shopper would have bought, or shoppers who bought a substitute.", "rupees", "table", settings=_b["settings"])
