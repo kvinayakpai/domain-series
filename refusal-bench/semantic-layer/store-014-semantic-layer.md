@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 138
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 120
+- **Metrics:** 139
+- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 121
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -160,6 +160,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Stock | Units lost together | schema | see below  |
 | Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
 | Supply | Deliveries on a date: on time and in full | ontology | see below  |
+| Stock | Value of the sales missed in the long stretches without a sale, at list price | knowledge | set by the question: times rupees |
 
 ## Sales
 
@@ -2611,6 +2612,41 @@ select 0 _order, 'written off (damaged and expired)' what, sum(units) units from
 | lost in count corrections | 184 |
 | lost together | 688 |
 | found in count corrections (not a loss) | 222 |
+
+### Value of the sales missed in the long stretches without a sale, at list price
+
+- **Definition:** For each chosen product: the units that missed_sales_at_normal_rate estimates for its long stretches without a sale, times the product's list price. An estimate: it assumes shoppers came at the ordinary rate during the stretches and paid the list price.
+- **Formula:** `value missed = units missed (as in missed_sales_at_normal_rate) x products.price_inr`
+- **Layer:** Knowledge (stand-in; the thing itself is not recorded)
+- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Reads:** pos_payments, pos_lines, products  
+- **Unit:** rupees
+- **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked, which can include hours before a shelf was empty. The usual gap is the median of the gaps between sales that are not zero minutes (till times are to the minute). Units are rounded to whole packs before the price is applied, so the value can differ from the unrounded figure by a few rupees. Lost sales at list price, not lost profit: nothing here counts the margin, the other items a shopper would have bought, or shoppers who bought a substitute.
+
+```sql
+with days as (select substr(ts, 1, 10) d, min(ts) o, max(ts) c from pos_payments where {window:ts} group by 1),
+sales as (select sku_scanned sku, bill_ts t from pos_lines where {product:sku_scanned} and {window:bill_ts}),
+skus as (select distinct sku from sales),
+pts as (select sku, t from sales union all select sku, (select min(o) from days) from skus union all select sku, (select max(c) from days) from skus),
+seq as (select sku, t a, lead(t) over (partition by sku order by t) b from pts),
+runs as (select sku, a, b from seq where b is not null and b > a),
+hrs as (select r.sku, r.a, r.b, sum(max(0, (julianday(min(r.b, d.c)) - julianday(max(r.a, d.o))) * 24)) h from runs r join days d on d.o < r.b and d.c > r.a group by r.sku, r.a, r.b),
+ranked as (select sku, h, row_number() over (partition by sku order by h) rn, count(*) over (partition by sku) n from hrs),
+usual as (select sku, avg(h) med from ranked where rn in ((n + 1) / 2, (n + 2) / 2) group by sku),
+long as (select h.sku, h.a, h.b, h.h, u.med from hrs h join usual u on u.sku = h.sku where h.h >= :times * u.med),
+run_h as (select sku, sum(h) rh from long group by sku),
+all_h as (select sku, sum(h) ah from hrs group by sku),
+sold as (select sku_scanned sku, sum(qty) u, count(*) ln from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1),
+res as (select s.sku, round(coalesce(r.rh, 0), 1) hours_in_long_stretches, round(a.ah - coalesce(r.rh, 0), 1) ordinary_trading_hours, s.u units_sold,
+ round(coalesce(r.rh, 0) * s.u / (a.ah - coalesce(r.rh, 0))) estimated_units_missed, p.price_inr list_price_inr,
+ round(round(coalesce(r.rh, 0) * s.u / (a.ah - coalesce(r.rh, 0))) * p.price_inr) estimated_sales_value_missed_inr
+from sold s join all_h a on a.sku = s.sku join products p on p.sku = s.sku left join run_h r on r.sku = s.sku)
+select * from (select * from res union all select 'total', round(sum(hours_in_long_stretches), 1), null, sum(units_sold), sum(estimated_units_missed), null, sum(estimated_sales_value_missed_inr) from res) order by (sku = 'total'), sku
+```
+
+**June value:**
+
+set by the question: times
 
 
 ## Forecast
