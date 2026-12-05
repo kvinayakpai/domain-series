@@ -54,6 +54,7 @@ export const ON_POSTS: OnPost[] = [
   { n: 24, slug: 'what-the-records-cannot-tell-you', title: 'What the records cannot tell you', part: 'on-honest', note: 'In plain words: the 63 questions the records cannot answer, how a test run teaches the system, and the lost-sales case.' },
   { n: 25, slug: 'which-ai-model-for-which-job', title: 'Which AI model for which job', part: 'on-honest', note: 'In plain words: four benchmarks of AI models, and why a model may draft and reword while code checks and a person approves.' },
   { n: 26, slug: 'same-question-same-answer-how-it-is-built', title: 'Same question, same answer: how it is built and checked', part: 'on-honest', note: 'For engineers: the architecture and technologies, where AI is used and which models when, the answer path, the plan cache, the repeatability tests, approvals and limits.' },
+  { n: 27, slug: 'same-question-same-answer-the-steps-in-detail', title: 'Same question, same answer: the technical steps in detail', part: 'on-honest', note: 'For engineers, part two: how each layer is built, the planner, the plan cache, the benchmark harness, the blind checks, and what continuous integration does and does not test.' },
 ];
 
 export const ON_POST_COUNT = ON_POSTS.length;

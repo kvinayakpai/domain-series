@@ -20,7 +20,7 @@ async function exec() {
   card(s, M + 4.1, 1.7, 3.9, 4.6, 'Control', 'The answer comes from fixed definitions we own (139 measures), not from a model\'s guess. Changing a definition changes every answer that uses it.');
   card(s, M + 8.2, 1.7, 3.9, 4.6, 'Honesty', 'When the records cannot answer, the system says what is missing. Example: it cannot say why a shelf was empty, only what the records show around it.');
   s = slide(p, 'How a question is answered', 'In order: the data model, the ontology, the knowledge we have learned, then an honest refusal. The model never writes the answer.');
-  flow(s, [['1  Data model', 'What the store records: 25 files for June 2026'], ['2  Semantic layer', 'One fixed formula per measure: OTIF, takings, stock'], ['3  Ontology', 'What the words mean: a "bill", a "refund", a "stockout"'], ['4  Knowledge', 'Answers and rules learned from each test run'], ['5  Polite refusal', 'If none of the above can answer, say what is missing']], 1.9, 2.6);
+  flow(s, [['1  Data model', 'What the store records: 21 files for June 2026'], ['2  Semantic layer', 'One fixed formula per measure: OTIF, takings, stock'], ['3  Ontology', 'What the words mean: a "bill", a "refund", a "stockout"'], ['4  Knowledge', 'Answers and rules learned from each test run'], ['5  Polite refusal', 'If none of the above can answer, say what is missing']], 1.9, 2.6);
   bullets(s, ['Each test run feeds what it found back into the knowledge layer, not into code.', 'A person reviews and approves; checkers recompute from the raw files.'], M, 4.8, 12.1, 1.6, 20);
   s = slide(p, 'The journey: five stages, and what each taught us', 'From one store with a known answer key to a system a person has signed off.');
   flow(s, [['Oct to mid Nov', 'Built a simulated store and 18 KPIs. Learned: one KPI can have several numbers.'], ['17 to 22 Nov', 'Machine-drafted knowledge; 14 models. Learned: a machine drafts words, not meaning.'], ['23 to 27 Nov', 'Will it say "no record"? Learned: prompts never reach zero, so close the system.'], ['28 Nov to 4 Dec', 'Planners, panel and checker loop. Learned: fix in a layer; agreement is not proof.'], ['5 Dec', 'Owner sign-off. Learned: a person decides what a number means.']], 1.7, 3.6);
@@ -46,7 +46,7 @@ async function mid() {
   setNotes(NOTES.mid);
   const p = mk('Store 014 conversational layer: delivery and review status');
   title(p, 'How we got to zero wrong answers, and what is left', 'Process, results, review backlog and the decisions in front of us', 'MID-LEVEL MANAGEMENT');
-  let s = slide(p, 'What was built', 'A no-model answer path for questions about Store 014 (one store, June 2026, 25 record files).');
+  let s = slide(p, 'What was built', 'A no-model answer path for questions about Store 014 (one store, June 2026, 21 record files).');
   card(s, M, 1.7, 3.9, 2.4, 'Semantic layer', '139 measures, one fixed formula each: 18 from the ontology, 121 derived and confirmed by the owner.');
   card(s, M + 4.1, 1.7, 3.9, 2.4, 'Knowledge layer', '67 learned entries and 53 readings, all approved: what a run found goes here, not into code.');
   card(s, M + 8.2, 1.7, 3.9, 2.4, 'Refuses honestly', 'A gap list of questions the records cannot answer, with what is missing.');

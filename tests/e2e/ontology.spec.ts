@@ -44,12 +44,13 @@ const POSTS: [string, string][] = [
   ['start-a-domain-ontology', 'Ontology · Putting it together: 4 of 6'],
   ['the-auto-ontology-experiment-in-full', 'Ontology · Putting it together: 5 of 6'],
   ['ontology-tools-in-the-market', 'Ontology · Putting it together: 6 of 6'],
-  ['same-question-same-answer', 'Ontology · Making it say no record: 1 of 6'],
-  ['why-five-layers', 'Ontology · Making it say no record: 2 of 6'],
-  ['one-kpi-four-numbers', 'Ontology · Making it say no record: 3 of 6'],
-  ['what-the-records-cannot-tell-you', 'Ontology · Making it say no record: 4 of 6'],
-  ['which-ai-model-for-which-job', 'Ontology · Making it say no record: 5 of 6'],
-  ['same-question-same-answer-how-it-is-built', 'Ontology · Making it say no record: 6 of 6'],
+  ['same-question-same-answer', 'Ontology · Making it say no record: 1 of 7'],
+  ['why-five-layers', 'Ontology · Making it say no record: 2 of 7'],
+  ['one-kpi-four-numbers', 'Ontology · Making it say no record: 3 of 7'],
+  ['what-the-records-cannot-tell-you', 'Ontology · Making it say no record: 4 of 7'],
+  ['which-ai-model-for-which-job', 'Ontology · Making it say no record: 5 of 7'],
+  ['same-question-same-answer-how-it-is-built', 'Ontology · Making it say no record: 6 of 7'],
+  ['same-question-same-answer-the-steps-in-detail', 'Ontology · Making it say no record: 7 of 7'],
 ];
 // Posts 6 to 14 take Season 1's problems; post 15 says how to start.
 const PROBLEMS = ['demand-is-not-sales', 'a-correction-needs-a-reason', 'waste-and-the-empty-shelf', 'an-item-is-the-pack',
@@ -99,12 +100,12 @@ test('home points to Season 2 ahead of Season 3, and the season pages say which 
   await expect(page.locator('.season')).toHaveText(/season three/i);
 });
 
-test('the season page lists all twenty-six posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
+test('the season page lists all twenty-seven posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
   await page.goto('ontology/');
   await expect(page.locator('.opener a[href$="/what-is-an-ontology/"]')).toHaveCount(1);
-  await expect(page.locator('.on-posts li')).toHaveCount(26);
+  await expect(page.locator('.on-posts li')).toHaveCount(27);
   await expect(page.locator('.on-posts li.is-out')).toHaveCount(POSTS.length);
-  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(26 - POSTS.length);
+  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(27 - POSTS.length);
   for (const [slug] of POSTS) await expect(page.locator(`.on-posts a[href$="/${slug}/"]`)).toHaveCount(1);
   await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together', 'Making it say no record']);
   // Every one of Season 1's eighteen KPIs is solved by some post of the plan.
@@ -255,16 +256,16 @@ test('previous and next stay within Season 2', async ({ page }) => {
   await expect(page.locator('.pager a')).toHaveCount(2);
   await expect(page.locator('.pager a[href$="/ontology-tools-in-the-market/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/why-five-layers/"]')).toHaveCount(1);
-  const honest = ['same-question-same-answer', 'why-five-layers', 'one-kpi-four-numbers', 'what-the-records-cannot-tell-you', 'which-ai-model-for-which-job', 'same-question-same-answer-how-it-is-built'];
+  const honest = ['same-question-same-answer', 'why-five-layers', 'one-kpi-four-numbers', 'what-the-records-cannot-tell-you', 'which-ai-model-for-which-job', 'same-question-same-answer-how-it-is-built', 'same-question-same-answer-the-steps-in-detail'];
   for (let i = 1; i < honest.length - 1; i++) {
     await page.goto(`${honest[i]}/`);
     await expect(page.locator('.pager a')).toHaveCount(2);
     await expect(page.locator(`.pager a[href$="/${honest[i - 1]}/"]`)).toHaveCount(1);
     await expect(page.locator(`.pager a[href$="/${honest[i + 1]}/"]`)).toHaveCount(1);
   }
-  await page.goto('same-question-same-answer-how-it-is-built/');
+  await page.goto('same-question-same-answer-the-steps-in-detail/');
   await expect(page.locator('.pager a')).toHaveCount(1);
-  await expect(page.locator('.pager a[href$="/which-ai-model-for-which-job/"]')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/same-question-same-answer-how-it-is-built/"]')).toHaveCount(1);
   await page.goto('does-written-down-knowledge-help/');
   await expect(page.locator('.pager a[href$="/what-would-a-machine-draft/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/start-a-domain-ontology/"]')).toHaveCount(1);
@@ -395,6 +396,7 @@ const DRAWS_ON: Record<string, string[]> = {
   'what-the-records-cannot-tell-you': ['store-014-ontology'],
   'which-ai-model-for-which-job': ['store-014-ontology'],
   'same-question-same-answer-how-it-is-built': ['store-014-ontology'],
+  'same-question-same-answer-the-steps-in-detail': ['same-question-same-answer-how-it-is-built', 'store-014-ontology'],
 };
 // Not data: rule numbers and pack sizes, the year, the store's name and the date under the title. Post 15
 // also gives the similarity range, issue and acceptance date of the study it cites.
@@ -402,6 +404,7 @@ const NOT_DATA = new Set([...Array.from({ length: 13 }, (_, i) => String(i)), '2
 const OUTSIDE: Record<string, string[]> = {
   'same-question-same-answer': [],
   'same-question-same-answer-how-it-is-built': [],
+  'same-question-same-answer-the-steps-in-detail': [],
   'why-five-layers': [], 'one-kpi-four-numbers': [], 'what-the-records-cannot-tell-you': [], 'which-ai-model-for-which-job': [],
 };
 
