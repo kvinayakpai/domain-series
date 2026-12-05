@@ -6,7 +6,7 @@ M = json.load(open(sys.argv[1]));
 def _i(c): return int(c) if isinstance(c, float) and c.is_integer() else c
 out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 LAYER = {"schema": "Schema (data model)", "ontology": "Ontology (business definition)", "knowledge": "Knowledge (stand-in; the thing itself is not recorded)"}
-SRC = {"ontology": "defined in the ontology", "derived": "proposed here from the recorded columns (owner to confirm)"}
+SRC = {"ontology": "defined in the ontology", "derived": "derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026"}
 AREAS = ["Sales", "Stock", "Forecast", "Supply", "Payments"]
 def fmt(v):
     if isinstance(v, dict) and "rows" in v: v = dict(v, rows=[[_i(c) for c in r] for r in v["rows"]])
@@ -18,7 +18,7 @@ def fmt(v):
     return f"{v:,}" if isinstance(v, (int, float)) and abs(v) >= 1000 else str(v)
 L = ["# Store 014 semantic layer: KPIs and calculated metrics", "",
 "The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).", "",
-f"- **Metrics:** {len(M)}", "- **Ontology metrics (defined in the ontology):** %d; **derived (proposed here, owner to confirm):** %d" % (sum(x['src']=='ontology' for x in M), sum(x['src']=='derived' for x in M)),
+f"- **Metrics:** {len(M)}", "- **Ontology metrics (defined in the ontology):** %d; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** %d" % (sum(x['src']=='ontology' for x in M), sum(x['src']=='derived' for x in M)),
 "- **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.",
 "- Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.", "",
 "## Rules that govern every metric", "",

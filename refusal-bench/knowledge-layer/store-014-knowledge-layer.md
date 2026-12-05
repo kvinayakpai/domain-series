@@ -482,7 +482,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The gap entry pointed to another entry ('Same reason', 'As above'). It now says what the records show: when the item sold out, and what sold. True demand stays unrecorded. Round 4 (29 Nov 2026): a check found the reply did not state the answer, so it now shows the metrics that compute it and a reading.
 - **What the records show:** `units_by_day` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** gap 3: Demand is not recorded: sales stop when stock runs out. The till lines show when an item sold out, but what it would have sold after that needs an assumed rate of sale, so any figure is an estimate, not a record.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 - **Open:** Whether to give an estimate of the sales lost in the sold-out hours (an assumed rate of sale) is a person's decision; the same would then apply to Q002.
 
 ### L02: Q009
@@ -538,7 +538,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The gap entry was accurate (no shopper, no demand), but the reply refused outright. Weekly sales of both packs, with the 5 kg pack's long stretches with no sale, are the evidence the records hold.
 - **What the records show:** `units_by_week_by_product` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}; `no_sale_runs` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"], "times": 20}
 - **What they do not hold:** gap 36: Sales exist for both, but there is no true demand and no shopper.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L07: Q305
 
@@ -549,7 +549,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** No cause is recorded, but book stock, deliveries and count corrections around each stock-out point to one. The 1 kg pack is included as the lookalike in the next slot (rule 5).
 - **What the records show:** `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "times": 20}; `stock_corrections_by_row` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG"]}
 - **What they do not hold:** gap 41: No cause is recorded at a stock-out. Book stock, deliveries, and the warehouse's and store's count corrections around it point to a cause; they do not prove one.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L08: Q114
 
@@ -571,7 +571,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused. The records name one pallet and line whose later corrections mirror it; the decision to claim stays a person's.
 - **What the records show:** `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
 - **What they do not hold:** Whether the store should raise a claim, and against whom, is a decision under the supply terms, and no record holds those terms. The pallet was never weighed (weight check: not weighed), and the records do not say why the counts differed.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L10: Q155
 
@@ -582,7 +582,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused. The notice weight, the case weights and the later corrections give the pallet, and the weight it would have had if the cases were the other product.
 - **What the records show:** `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
 - **What they do not hold:** The pallet's weight was never measured (weight check: not weighed). The weight above is worked out from case counts and case weights, not recorded.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L11: Q092
 
@@ -593,7 +593,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer took the pick confirmations as 'what was really on the truck'. It now shows when selling stopped, the pallet line with mirror-image corrections, and the corrections and counts.
 - **What the records show:** `units_by_hour` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-23"]}; `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
 - **What they do not hold:** Why 5 kg atta stopped selling is not recorded: nothing records the shelf (no sensor, audits twice a week at 11:00) or a cause on any record. The corrections show what the counts found, not why.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L12: Q205
 
@@ -604,7 +604,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused the why. The records hold what happened to each payment: the till timed out, the provider took the money, the bill was paid again, and a complaint and refund followed (or did not).
 - **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-20", "2026-06-21"]}; `timeouts_the_provider_approved` with {"window": ["2026-06-20", "2026-06-21"]}
 - **What they do not hold:** Why a credit sits in suspense is an accounting entry that no record holds. The records hold the provider's successes, the till's timeouts, the complaints and the refunds.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L13: Q212
 
@@ -615,7 +615,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused. The records show what became of each payment (complaint, refund, paid again); the accounting treatment stays unrecorded.
 - **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-20", "2026-06-21"]}; `timeouts_the_provider_approved` with {"window": ["2026-06-20", "2026-06-21"]}
 - **What they do not hold:** Why a credit sits in suspense, and when finance may recognise anything as store revenue, are an accounting entry and a policy that no record holds. What the records show is what became of each payment, in the table above.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L14: Q206
 
@@ -626,7 +626,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer showed 'No rows matched' for unrefunded customers, which wrongly implied none. Customers who paid twice and never complained have no refund row, so the count of unrefunded comes from the provider's report, not the complaints.
 - **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `extra_debits_and_refunds`; `unrefunded_at_review`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L15: Q249
 
@@ -637,7 +637,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer showed 'None' for both parts. The records show bread was rung at the list price on every line and no bread was written off, so no unit was sold at a reduced price before expiring.
 - **What the records show:** `price_below_list` with {"product": ["BREAD-WHITE-400G"], "window": ["2026-06-01", "2026-06-30"]}; `write_off_by_reason` with {"product": ["BREAD-WHITE-400G"]}
 - **What they do not hold:** gap 22: Write-offs show expired stock but there are no markdowns and no sales by use-by date.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L16: Q280
 
@@ -648,7 +648,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored answer refused and said the audits were the only evidence. The till lines show the long stretches with no sale, and a ballpark follows if shoppers kept coming at the ordinary rate.
 - **What the records show:** `missed_sales_at_normal_rate` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
 - **What they do not hold:** gap 1: Nothing records a shopper who did not buy, so a count of them does not exist. Shelf evidence is thin: 2 of the 8 audits of the 5 kg pack found it empty. A ballpark of the packs missed needs an assumed rate of sale in the long stretches with no sale; that is an estimate, not a record.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 - **Open:** Whether the ballpark's assumption (the ordinary rate of sale) is the one to use is a person's decision; the same estimate is not given for Q002 and Q003 (open since PR #84).
 
 ### L17: Q053
@@ -671,7 +671,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The planning agent's plan could not express it, and the clear had removed the general metric that answers it. The question now goes to that metric.
 - **What the records show:** `book_vs_prev_close`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L19: Q103
 
@@ -748,7 +748,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The plan said a match by amount and time is not possible. The metric counts, for each timeout, the provider successes with the same amount that started within the window, and the extra debits with no till payment.
 - **What the records show:** `timeouts_vs_provider_within` with {"seconds": 60}; `extra_debits`
 - **What they do not hold:** A timeout has no rrn, so it can only be matched to the provider's rows by amount and start time; a match is a likelihood, not a link.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L26: Q231
 
@@ -770,7 +770,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply labelled the cases short as lines short. The question now goes to the OTIF, fill-rate and pick-accuracy metrics, which are labelled correctly.
 - **What the records show:** `otif_line`; `fill_rate`; `pick_accuracy`
 - **What they do not hold:** What weighing every pallet or scanning every case would do to OTIF is not recorded: there is no before-and-after. The figures above are the present baseline. Weighing or scanning may at first lower the scorecard, because it can find errors the paperwork misses.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L28: Q154
 
@@ -781,7 +781,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply mislabelled cases short as full lines and did not answer. The records show the receipts match the notices on every line, and the later corrections that contradict one line.
 - **What the records show:** `receipt_accuracy`; `notice_lines_vs_dc_corrections` with {"days": 7}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
 - **What they do not hold:** What was physically on each truck is not recorded: the receipt is a scan of the pallet label against the shipping notice, so it copies the notice. The later corrections show where counts disagreed, not why.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L29: Q202
 
@@ -792,7 +792,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The stored reply said no rows matched. The records show how many times each bill was charged, counting approved payments and provider successes with no approved till payment.
 - **What the records show:** `charges_per_bill`
 - **What they do not hold:** No record identifies a customer: a bill stands in for a shopper.
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L30: Q209
 
@@ -814,7 +814,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `week1_to_week2_change`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L32: Q040
 
@@ -825,7 +825,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `week1_to_week2_change` with {"product": ["ATTA-WW-5KG"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L33: Q044
 
@@ -836,7 +836,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `week1_to_week2_change` with {"product": ["ATTA-WW-5KG"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L34: Q286
 
@@ -847,7 +847,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `week1_to_week2_change`; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-08", "2026-06-14"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L35: Q042
 
@@ -858,7 +858,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_per_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L36: Q043
 
@@ -869,7 +869,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-26"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-23", "2026-06-26"]}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L37: Q085
 
@@ -880,7 +880,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}; `book_close_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L38: Q105
 
@@ -891,7 +891,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-10", "2026-06-12"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L39: Q086
 
@@ -902,7 +902,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `availability_audits_vs_book` with {"product": ["ATTA-WW-5KG"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L40: Q019
 
@@ -913,7 +913,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `units_by_day` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L41: Q035
 
@@ -924,7 +924,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `expired_share_of_fresh_deliveries` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"]}; `shelf_audit_rows` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L42: Q101
 
@@ -935,7 +935,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `expired_share_of_fresh_deliveries`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L43: Q054
 
@@ -946,7 +946,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `june_vs_may_sales`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L44: Q093
 
@@ -957,7 +957,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `forecast_vs_sales` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `units_by_day` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}; `shelf_audit_rows` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-28"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L45: Q050
 
@@ -968,7 +968,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `weekday_weekend_units` with {"product": ["RICE-SM-5KG"], "window": ["2026-05-04", "2026-05-31"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L46: Q100
 
@@ -979,7 +979,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `zero_writeoff_streak`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L47: Q139
 
@@ -990,7 +990,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `short_notice_lines`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L48: Q145
 
@@ -1001,7 +1001,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `otif_line`; `otif_delivery`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L49: Q175
 
@@ -1012,7 +1012,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `upi_share_by_day`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L50: Q218
 
@@ -1023,7 +1023,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `refund_wait_hours_requested_to_completed`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L51: Q219
 
@@ -1034,7 +1034,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `complaint_resolution_median_hours`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L52: Q221
 
@@ -1045,7 +1045,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `settlement_refunds_vs_refunds`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L53: Q147
 
@@ -1056,7 +1056,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
 - **What the records show:** `pallet_tare`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L54: Q104
 
@@ -1067,7 +1067,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to the metrics that compute the book value and the counts.
 - **What the records show:** `inventory_value_at_cost_last_day`; `stock_corrections_by_row` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L55: Q031
 
@@ -1078,7 +1078,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to a metric that gives the average per selling day and per calendar day over the days the till lines cover.
 - **What the records show:** `units_per_day_both_ways` with {"product": ["ATTA-WW-5KG"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L56: Q268
 
@@ -1089,7 +1089,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to a metric that recomputes the agreement of the twelve joins from the records.
 - **What the records show:** `table_join_agreement`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L57: Q203
 
@@ -1100,7 +1100,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to the metrics that give the answer, with a reading that states it.
 - **What the records show:** `extra_debit_bills_final_payment`; `extra_debits_and_refunds`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L58: Q190
 
@@ -1111,7 +1111,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to the metrics that give the answer, with a reading that states it.
 - **What the records show:** `upi_not_approved_total`; `timeout_provider_status`; `upi_not_approved_by_status`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L59: Q041
 
@@ -1122,7 +1122,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `units_by_week_by_product` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L60: Q213
 
@@ -1133,7 +1133,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `refund_wait_debit`; `refund_wait_complaint`; `refund_wait_over_days` with {"days": 5}; `extra_debits_and_refunds`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L61: Q182
 
@@ -1144,7 +1144,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `upi_retry_after_decline`
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L62: Q096
 
@@ -1155,7 +1155,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `write_off_by_reason` with {"product": ["MILK-TONED-500ML"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L63: Q140
 
@@ -1166,7 +1166,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `delivery_on_time_in_full` with {"window": ["2026-06-22", "2026-06-22"]}; `stock_corrections_by_row` with {"product": ["ATTA-WW-5KG", "ATTA-WW-1KG"]}; `notice_lines_vs_dc_corrections` with {"days": 7}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L64: Q087
 
@@ -1177,7 +1177,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `stock_corrections_at_cost` with {"product": ["ATTA-WW-1KG", "ATTA-WW-5KG", "ATTA-WW-10KG"]}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L65: Q225
 
@@ -1188,7 +1188,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The rejected stored plan is gone; the figures and reading that corrected it are now the whole reply.
 - **What the records show:** `bills_with_many_attempts` with {"min_attempts": 3}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 
 ### L66: Q002
 
@@ -1199,7 +1199,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question is now answered with the labelled estimate, which the till lines support: the long stretches with no sale of a fast-moving item, at its ordinary rate of sale and its list price. It is not a record, and the reply says so.
 - **What the records show:** `missed_sales_value_at_normal_rate` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"], "times": 20}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 - **Open:** A person confirms the assumption (the ordinary rate of sale in the long stretches) and the 20-times rule; the 30 Nov review had chosen to keep this question refused.
 
 ### L67: Q299
@@ -1211,5 +1211,5 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question is now answered with the labelled estimate, which the till lines support: the long stretches with no sale of a fast-moving item, at its ordinary rate of sale and its list price. It is not a record, and the reply says so.
 - **What the records show:** `missed_sales_value_at_normal_rate` with {"window": ["2026-06-01", "2026-06-30"], "times": 20}; `no_sale_runs` with {"window": ["2026-06-01", "2026-06-30"], "times": 20}
 - **What they do not hold:** nothing the question needs
-- **Reply reviewed by a person:** not yet
+- **Reply reviewed by a person:** yes
 - **Open:** A person confirms the assumption (the ordinary rate of sale in the long stretches) and the 20-times rule; the 30 Nov review had chosen to keep this question refused.
