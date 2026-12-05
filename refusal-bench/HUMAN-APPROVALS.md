@@ -2,7 +2,7 @@
 
 **Status, 5 Dec 2026: signed off.** Vinayak Pai, named owner of the store's numbers, reviewed every item and approved it. The sign-off is in `HUMAN-REVIEW-SIGN-OFF-2026-12-05.md`; the four small fixes it asked for are applied.
 
-Result after the sign-off: 313 benchmark replies are right or right refusals (230 answers and 83 refusals in the run), and three runs with different hash seeds give one hash (5a98e1cb9f5a315e) on all 837 replies.
+Result after the sign-off: 313 benchmark replies are right or right refusals (230 answers and 83 refusals in the run), and three runs with different hash seeds give one hash (eb88d15bbe6268b7 after the evening changes; 5a98e1cb9f5a315e at sign-off) on all 837 replies.
 
 | Item | Decision on 5 Dec 2026 |
 |---|---|
@@ -15,4 +15,6 @@ Result after the sign-off: 313 benchmark replies are right or right refusals (23
 | 121 proposed metrics | Approved as owner-confirmed; `delivery_on_time_in_full` now filters on `s.arrived_ts` (the window lookup in `semantic.py` accepts a source's other time columns) |
 | Gap list (54), conversation rules | Approved |
 
-Still open, not blocking: parameterise the six metrics that hardcode June 2026 dates if `metrics_def.py` is reused for another month (`write_off_rate`, `week1_to_week2_change`, `june_vs_may_sales`, `days_with_no_shipment`, `line_revenue_share_by_tender_by_day`, `unrefunded_at_review`); optionally add a sentence to L48 on what the 92% and 84% options mean; fix the LinkedIn slips on LinkedIn first, then sync the site.
+Done after the sign-off (5 Dec 2026, evening): L48 now says what the other two OTIF options in the question mean; `write_off_rate`, `week1_to_week2_change`, `june_vs_may_sales`, `days_with_no_shipment` and `line_revenue_share_by_tender_by_day` take their dates from the days the sales records cover instead of hardcoded June dates (all other replies unchanged, byte for byte). `unrefunded_at_review` keeps its fixed 29 June 09:00 cutoff because that review time is its definition. The hash is now eb88d15bbe6268b7 (three seeds agree).
+
+Not in this layer's scope: the LinkedIn slips are fixed on LinkedIn first, then synced to the site.
