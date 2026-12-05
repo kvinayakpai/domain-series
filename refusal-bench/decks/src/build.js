@@ -10,6 +10,11 @@ async function exec() {
   stat(s, M + 4.15, 1.7, 3.8, '3 of 3', 'repeat runs gave identical replies on all 837 questions asked', true);
   stat(s, M + 8.3, 1.7, 3.8, '313', 'of 313 replies right or rightly refused', true);
   bullets(s, ['A reply is either right, or a clear "this is not in the records".', 'No AI model writes any answer. A model only helped draft plans beforehand, and people check them.', 'The benchmark is the set we built the fixes on, so it does not yet show how it handles questions nobody has asked.'], M, 4.1, 12.1, 2.6, 20);
+  s = slide(p, 'Which AI models did we test, and what they do', 'We tested many models before deciding. None writes an answer; a model may only help draft plans in advance, and code and people check them.');
+  stat(s, M, 1.7, 3.8, '30%', 'of unanswerable questions got a made-up number', true);
+  stat(s, M + 4.15, 1.7, 3.8, '6-11%', 'still made up with the best prompt rule', true);
+  stat(s, M + 8.3, 1.7, 3.8, '94%', 'of the best planner\'s answers checked correct', true);
+  bullets(s, ['Two models on 159 refusal questions, seven models planning the same 55 questions, three planning all 291.', 'A prompt alone is not enough, and the best planner still gets checked by code and people. Two planners agreeing did not prove an answer right.', 'So the design: no model at answer time; every plan checked by code and approved by a person.'], M, 4.1, 12.1, 2.6, 20);
   s = slide(p, 'Why this matters to the business', 'A wrong number from an AI is expensive. An honest "not recorded" costs a phone call.');
   card(s, M, 1.7, 3.9, 4.6, 'Trust', 'Store managers and finance get the same number whoever asks, however it is worded. Each answer shows how it was found.');
   card(s, M + 4.1, 1.7, 3.9, 4.6, 'Control', 'The answer comes from fixed definitions we own (139 measures), not from a model\'s guess. Changing a definition changes every answer that uses it.');
@@ -47,6 +52,9 @@ async function mid() {
   s = slide(p, 'How we worked: a loop until no wrong replies', 'Each round found issues, fixed them in a layer, and went back to the blind checkers.');
   flow(s, [['1  Blind check', 'Checkers recompute every reply from the raw files'], ['2  Find issues', 'Partly right, wrongly refused, wrong'], ['3  Fix in a layer', 'New measure, learned entry or reading; never code for one question'], ['4  Recheck', 'Changed replies go back to the checkers until each passes'], ['5  Repeat test', 'Three runs, one hash']], 1.9, 2.6);
   bullets(s, ['Rule from the start: do not hard-code, fabricate, hallucinate or cheat.', 'A test fails if a reading prints a number the reply does not show.'], M, 4.9, 12.1, 1.6, 19);
+  s = slide(p, 'How we chose what a model may do', 'Four benchmarks decided it: refusal, rewording, planning and layer choice, all scored against the records.');
+  table(s, [['Benchmark', 'What we tried', 'What we found'], ['Will it refuse?', 'Two NVIDIA models, 159 questions, several prompts', 'Made-up numbers fell from 24-30% to 6-11% with a rule naming the five kinds of gap; never to zero'], ['Rewording', 'Five models rewrite loose questions; code verifies', '0 wrong numbers; all unanswerable questions refused'], ['Planning', 'Seven models plan the same 55 questions', 'Answered 52 (Opus, Sonnet) down to 9; plan-language faults found and fixed'], ['Layer choice', 'Opus, Sonnet, Haiku vote on 291 questions', 'Verified correct: panel 94.8%, Opus 94.4%, Sonnet 92.2%, Haiku 84.8%']], M, 1.7, 12.1, [2.4, 4.4, 5.3], 15);
+  bullets(s, ['Result: no model at answer time; a model may draft plans, code checks them, a person approves.', 'Limits: two models drove the refusal tests; one store and one month; mostly one author wrote the questions.'], M, 5.2, 12.1, 1.6, 18);
   s = slide(p, 'Progress across the fourth round');
   table(s, [['', 'Start of round 4', 'Now'], ['Right answers', '138', '215'], ['Right refusals', '85', '98'], ['Partly right', '86', '0'], ['Wrongly refused', '4', '0'], ['Wrong', '0', '0']], M, 1.6, 7.6, [3.0, 2.2, 2.4], 18);
   T(s, 'After your approvals review was applied, 27 changed replies were checked again: 18 right, 7 right refusals, 2 partly right. Both were wording slips (Q090, Q305), now fixed and approved.', { x: 8.6, y: 1.7, w: 4.1, h: 3.5, fontSize: 16 });
