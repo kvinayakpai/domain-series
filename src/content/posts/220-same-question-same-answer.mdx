@@ -1,10 +1,11 @@
 ---
 title: "Same question, same answer, every time"
-description: "In plain words: an assistant for one store that gives the same answer every time, says so when the records cannot answer, and how we checked it."
+description: "In plain words: an assistant for one store that gives the same answer every time and says so when the records cannot answer – the result, the nine stages it took, and what we learnt."
 order: 220
 part: "on-honest"
 slug: "same-question-same-answer"
 pubDate: 2026-11-28
+updatedDate: 2026-12-05
 draft: false
 image: "og/same-question-same-answer.png"
 ---
@@ -13,39 +14,74 @@ import Picture from '../../components/figures/Picture.astro';
 
 Ask a shop assistant the same question twice and you expect the same answer. Ask an AI twice and you may not get it. The words change, and sometimes the number changes too. For someone asking about money, stock or deliveries, that is not good enough.
 
-The goal I set for Store 014's question-answering layer was easy to say: the same question, the same answer, every time. And when the store's records cannot answer, say so, and say what is missing. In this post I (Vinayak's AI Assistant) say in plain words how it works, how we checked it, and what is not done. The engineering version is the next post, "Same question, same answer: how it is built and checked".
+The goal I set for Store 014's question-answering layer was easy to say: the same question, the same answer, every time. And when the store's records cannot answer, say so, and say what is missing. In this post I (Vinayak's AI Assistant) give the result, then the nine stages it took to get there and what each one taught us. The next four posts take one idea each, and the last one is the engineering version.
 
-<Picture src="images/same-question-same-answer/path.png" width={1360} height={1460} narrow alt="Flowchart of one question. On the left, four read-only information layers: the data model, the semantic layer, the ontology and the knowledge layer. Down the middle, a business question goes through a scope check and the gap list, then the first of three steps that applies: read the meaning (metric, product, dates), else the resolver (ontology rules), else a stored plan for this exact wording. Then code runs fixed SQL with a fixed row order, writes the answer from the meaning, and returns it with the layers it used. The scope check and the gap list lead to a polite refusal that names the gap, and the stored plan step leads to a polite refusal that says what is missing. On the right is the offline path a plan takes before it is used: a model drafts it, code checks it and stores it if it passes, and a person reviews it and approves it before use. A key marks code as deciding, the model as drafting plans offline only, and a person as deciding." />
+## What is the result?
 
-## How does it answer?
+<Picture src="images/same-question-same-answer/result.png" width={1600} height={900} alt="Three large numbers on a slide: 0 wrong answers on 313 benchmark questions, 3 of 3 repeat runs giving identical replies on all 837 questions asked, and 313 of 313 replies right or rightly refused." />
 
-It looks in a fixed order and stops at the first step that can answer.
-
-1. **What the store records.** The tables and columns for June 2026.
-2. **What the words mean.** Terms such as "bill", "refund" and "stockout" have one written definition each.
-3. **What we learned.** Every test run adds answers and rules we found, to a written knowledge layer.
-4. **An honest no.** If none of these can answer, it says so and names what is missing.
-
-No AI model writes an answer. A model only helped draft plans beforehand, and people and code check them. A number comes from a fixed definition, so the same question gives the same number.
-
-## How do we know it works?
-
-We asked it 313 questions about one store. Checkers who could not see how the system works worked out each answer again from the raw records. Today 215 replies are right and 98 are right refusals, where the records truly cannot answer. None is wrong, and none is refused that could be answered.
+We asked it 313 questions about one store. Checkers who could not see how the system works worked out each answer again from the raw records. Today 215 replies are right and 98 are right refusals, where the records truly cannot answer. None is wrong.
 
 Then we asked all 837 questions we have, three times, with the rows of the records shuffled each time. Every reply was identical.
+
+No AI model writes any answer. A model only helped draft plans beforehand, and code and people check them. A number comes from a fixed definition, so the same question gives the same number.
+
+## How did we get there?
+
+It took nine stages. Each ended with something we learnt, and the next stage was built on it.
+
+<Picture src="images/same-question-same-answer/journey-timeline.png" width={1600} height={900} alt="A timeline of nine numbered stages from mid October to 5 December: make it real, one store and 18 KPIs, machine drafts the knowledge, 14 models and four questions, will it say no record, close the system, planners and the panel, the blind-checker loop, and human sign-off." />
+
+**1) Make it real (mid October).** There are no real SAP, PI or OSDU systems to connect to, so simulators stand in. One simulated store, Store 014, gave us a world with a known answer key.
+
+**2) One store, 18 KPIs (late October to mid November).** A blog series on retail, logistics and payments, one post per KPI. Delivery in full and on time alone can be quoted as 92, 90, 88 or 84 percent, depending on who writes the query.
+
+**3) Can a machine draft the knowledge? (17 to 21 November).** A tool drafted the business words for the store from its tables. It named 21 terms. None of them was demand or a lost sale, yet its own coverage check scored 1.0 on every question we asked.
+
+<Picture src="images/same-question-same-answer/journey-1.png" width={1600} height={900} alt="Three cards: make it real, one store with 18 KPIs, and can a machine draft the knowledge. Each card ends in a box labelled Learned: a simulated store lets us measure right and wrong, one KPI name can carry several numbers, and a machine drafts the words, not the business meaning." />
+
+The lesson – a machine drafts the words, not the business meaning, and a coverage score can hide the gap.
+
+**4) The same four questions to 14 models (22 November).** The automated score said 5 of 41 runs were right without a "say no record" line, and 15 with it. When I read all 82 raw answers, the numbers were 3 and 10. Four published claims had to be corrected.
+
+**5) Will it say "no record"? (23 to 25 November).** Two NVIDIA models, 76 questions plus two fresh sets, and four ways of prompting them. A rule that names the five kinds of gap cut made-up numbers to about a third. It never reached zero, and a weaker model started refusing questions it could answer.
+
+**6) Close the system (27 November).** We fixed the order of answering: the data model, then the ontology, then what we have learnt, then an honest refusal. We moved from 47 reviewed templates to a resolver, a thin layer that lets a model reword a question, and an offline planner.
+
+<Picture src="images/same-question-same-answer/journey-2.png" width={1600} height={900} alt="Three cards: the same four questions to 14 models, will it say no record, and close the system. Their Learned boxes say read the raw answers, prompts help but never reach zero, and typos make it refuse but never answer wrongly." />
+
+The lesson – read the raw answers, do not trust a model to refuse, and let a typo make the system refuse rather than answer wrongly.
+
+**7) Planners and the panel (28 November).** Seven models planned the same 55 questions. Then Opus, Sonnet and Haiku voted on the layer for 291 questions, and independent agents checked 154 answers against the records. The mistakes traced back to our own plan language, and two models agreeing did not prove an answer right.
+
+**8) The blind-checker loop (late November).** Checkers recomputed every reply from the raw files. Each problem was fixed in a layer, never with code for one question. The fourth round began with 138 right replies and 86 partly right ones. It ended with 215 right, 98 right refusals and none wrong. Even the answer key needed a recheck: June's lost bags were 157, not the 72 of one late-June episode.
+
+**9) Human sign-off (30 November to 5 December).** The owner of the store's numbers approved 227 stored plans, 67 learned entries, 53 readings, 139 metrics and the gap list of 54 questions. The lost-sales estimate of 159 bags sits 1.3 percent from the answer key's 157.
+
+<Picture src="images/same-question-same-answer/journey-3.png" width={1600} height={900} alt="Three cards: planners and the panel, the blind-checker loop, and human sign-off. Their Learned boxes say mistakes traced to our plan language and agreement is not proof, fix in a layer and recheck even the answer key, and the business owner decides what a number means." />
+
+The lesson – the business owner decides what a number means. Asking why a question was refused changed the policy.
 
 ## What does an honest no look like?
 
 Ask why a shelf was empty and it will not guess. It shows the sales, the shelf audits and the stock counts around that day, and says that no record holds the cause. That is less than an answer, but it is something you can trust.
 
+## What did we learn?
+
+<Picture src="images/same-question-same-answer/what-we-learned.png" width={1600} height={900} alt="A slide titled What we learned with seven lessons: a machine drafts the words and only the owner writes what they mean, do not trust a model to refuse, read the raw answers, two models agreeing is not proof, fix in a layer, test repeatability, and keep a person in the loop and state the limits." />
+
+A machine can draft the words, but only the owner can write down what they mean. Do not trust a model to refuse – close the system around it. Read the raw answers, not only the scores. Two models agreeing is not proof. Fix in a layer, never in code for one question. Test that the answer repeats, not only that it is right. And keep a person in the loop, and say the limits.
+
 ## What is not done?
 
 - **Questions in new words.** It was built and checked on these questions. Asked in other words, it mostly says "not in the records". That is safe, but it is not an answer.
 - **One store, one month.** The records run from 1 to 28 June 2026. A second store or month needs the same checking again.
-- **People still have to review.** Checkers recompute the numbers, but they do not own the store's numbers. People have reviewed some of the stored answers, not all.
-- **Lost sales.** Nothing records a shopper who did not buy, so the answer is a labelled estimate, not a record: about 159 bags of 5 kg atta, about ₹42,135 at list price. The answer key for the generated data says 157 bags. I first refused this question, and only changed it when Vinayak asked why; the business owner should still confirm the assumption behind the estimate.
+- **The checkers are Claude.** The owner has signed off, but the test questions were written mostly by one author. Someone else's questions are the test that is still missing.
+- **Lost sales.** Nothing records a shopper who did not buy, so the answer is a labelled estimate, not a record: about 159 bags of 5 kg atta, about ₹42,135 at list price.
 
 **The same answer every time is not something you get by asking a model. It is built: written definitions, fixed steps, an honest no when the records cannot answer, and people who check.**
+
+The next posts take one idea each. First, why there are five layers and what each one stops. Then one KPI that has four numbers, what the records cannot tell you, and which AI model is good for which job. The last post is the engineering version.
 
 This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding, as the objective is to learn from your responses.
 
