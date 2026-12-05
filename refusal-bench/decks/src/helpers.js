@@ -3,6 +3,10 @@ const { applyTheme } = require('/root/.claude/skills/synced/d8b79931-305e-452f-b
 const THEME = { name: 'Store014', headFontFace: 'Cambria', bodyFontFace: 'Calibri',
   colors: { dk1:'1B1F1D', lt1:'FFFFFF', dk2:'12372A', lt2:'EAF1EC', accent1:'1F6F54', accent2:'F2A541', accent3:'8DB8A5', accent4:'C4553B', accent5:'5B6B64', accent6:'D9E6DE', hlink:'1F6F54', folHlink:'5B6B64' } };
 const W = 13.33, M = 0.6;
+let NOTES = {}; const MISSING = [];
+function setNotes(o) { NOTES = o; }
+function note(s, key, extra) { const t = NOTES[key]; if (!t) MISSING.push(key); const parts = [t, extra].filter(Boolean); if (parts.length) s.addNotes(parts.join('\n\n')); }
+function missing() { return MISSING; }
 function mk(title) {
   const p = new pptxgen(); p.layout = 'LAYOUT_WIDE'; p.title = title; p.author = 'Vinayak (drafted with Claude)';
   const C = p.SchemeColor;
@@ -17,9 +21,10 @@ function title(p, name, sub, kicker) {
   T(s, sub, { x: M, y: 3.9, w: 11, h: 1.0, fontSize: 20, color: 'CFE0D6' });
   T(s, kicker, { x: M, y: 1.1, w: 11, h: 0.5, fontSize: 16, color: 'F2A541', bold: true });
   T(s, 'Store 014 conversational layer · 5 Dec 2026', { x: M, y: 6.7, w: 8, h: 0.4, fontSize: 12, color: '8DB8A5' });
+  note(s, 'title:' + name);
   return s;
 }
-function slide(p, t, notes) { const s = p.addSlide({ masterName: 'CONTENT' }); s.addText(t, { isTextBox: true, x: M, y: 0.4, w: 12.1, h: 0.9, fontFace: 'Cambria', fontSize: 34, bold: true, color: '12372A', margin: 0, valign: 'middle' }); if (notes) s.addNotes(notes); return s; }
+function slide(p, t, notes) { const s = p.addSlide({ masterName: 'CONTENT' }); s.addText(t, { isTextBox: true, x: M, y: 0.4, w: 12.1, h: 0.9, fontFace: 'Cambria', fontSize: 34, bold: true, color: '12372A', margin: 0, valign: 'middle' }); note(s, t, notes ? 'Slide message: ' + notes : ''); return s; }
 function stat(s, x, y, w, big, label, dark) {
   s.addShape('roundRect', { x, y, w, h: 1.9, fill: { color: dark ? '12372A' : 'EAF1EC' }, rectRadius: 0.12, line: { color: dark ? '12372A' : 'EAF1EC' }, objectName: 'stat card' });
   T(s, big, { x: x + 0.2, y: y + 0.2, w: w - 0.4, h: 0.9, fontSize: 44, bold: true, fontFace: 'Cambria', color: dark ? 'F2A541' : '1F6F54' });
@@ -55,6 +60,6 @@ function bar(s, labels, vals, x, y, w, h, colors, t) {
 }
 async function save(p, f) { await p.writeFile({ fileName: f }); await applyTheme(f, THEME); }
 const END = (p, head, lines) => { const s = p.addSlide({ masterName: 'DARK' }); s.addText(head, { isTextBox: true, x: M, y: 1.9, w: 11.8, h: 1.8, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
-  T(s, lines.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lines.length - 1, paraSpaceAfter: 10 } })), { x: M, y: 3.5, w: 11.5, h: 3, fontSize: 22, color: 'FFFFFF' }); return s; };
+  T(s, lines.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lines.length - 1, paraSpaceAfter: 10 } })), { x: M, y: 3.5, w: 11.5, h: 3, fontSize: 22, color: 'FFFFFF' }); note(s, head); return s; };
 
-module.exports = { pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END };
+module.exports = { setNotes, missing, note, pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END };

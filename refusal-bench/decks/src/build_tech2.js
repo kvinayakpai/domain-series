@@ -1,4 +1,5 @@
-const { pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END } = require('./helpers.js');
+const { setNotes, missing, note, pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END } = require('./helpers.js');
+const NOTES = require('./notes.js');
 const S = (p, t, sub) => slide(p, t, sub);
 function cols(s, items, y, h, n) { // n cards across
   const gap = 0.2, w = (W - 2 * M - gap * (n - 1)) / n;
@@ -6,6 +7,7 @@ function cols(s, items, y, h, n) { // n cards across
 }
 function section(p, num, name, line) {
   const s = p.addSlide({ masterName: 'DARK' });
+  note(s, name);
   T(s, String(num), { x: M, y: 1.2, w: 3, h: 1.2, fontSize: 80, bold: true, fontFace: 'Cambria', color: 'F2A541' });
   s.addText(name, { isTextBox: true, x: M, y: 2.7, w: 11.8, h: 1.2, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
   T(s, line, { x: M, y: 4.2, w: 11, h: 1.2, fontSize: 20, color: 'CFE0D6' });
@@ -36,6 +38,7 @@ function layerRow(s, y, n, name, q, fail, ex, fill) {
   T(s, [{ text: 'In Store 014: ', options: { bold: true, color: '1F6F54' } }, { text: ex }], { x: M + 7.6, y: y + 0.08, w: 4.4, h: 0.85, fontSize: 14, valign: 'middle' });
 }
 async function tech() {
+  setNotes(NOTES.arch);
   const p = mk('Store 014 answer layer: detailed technical walkthrough');
   title(p, 'How the Store 014 answer layer works, in detail', 'Architecture, answer path, definitions, knowledge, repeatability tests, evaluation, operations and limits', 'CORE TECHNOLOGY ARCHITECTS · DETAILED');
   let s = S(p, 'The objective, and the rules we held to');
@@ -229,4 +232,4 @@ async function tech() {
   END(p, 'Open technical items', ['Run unseen wordings and a second author\'s questions, including ones that look answerable.', 'Repeat the hash test on another machine and Python version.', 'Decide how to extend to a second store or month.']);
   await save(p, 'Store014-Core-Architects.pptx');
 }
-tech().then(() => console.log('tech done'));
+tech().then(() => console.log('tech done', JSON.stringify(missing())));
