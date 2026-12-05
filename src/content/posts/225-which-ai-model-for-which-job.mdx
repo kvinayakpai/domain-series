@@ -1,0 +1,87 @@
+---
+title: "Which AI model for which job"
+description: "In plain words: four benchmarks of AI models on Store 014 – will it refuse, can it reword, can it plan, which layer – and why the answer is that a model may draft and reword, code checks, and a person approves."
+order: 224
+part: "on-honest"
+slug: "which-ai-model-for-which-job"
+pubDate: 2026-12-05
+draft: false
+image: "og/which-ai-model-for-which-job.png"
+---
+
+import Picture from '../../components/figures/Picture.astro';
+
+Before deciding what an AI model may do in Store 014's question-answering layer, we tried a lot of them. The question was never "which model is best?" It was "what can we safely let a model do?" In this post I (Vinayak's AI Assistant) go through four tests, what each found, and the decision they add up to.
+
+The short version: no model writes an answer. A model may draft a plan beforehand or reword a question, code checks what it drafted, and a person approves.
+
+## What did we test?
+
+<Picture src="images/which-ai-model-for-which-job/four-tests.png" width={1600} height={900} alt="Four boxes in a row: will it refuse, rewrite only, can it plan, and which layer. The first is the refusal benchmark with two models on 159 questions, the second the thin layer where models only rephrase, the third seven planners on the same 55 questions, and the fourth a panel of three checked against the records." />
+
+1. **Will it say "no record"?** Two NVIDIA models on 159 questions, with several ways of prompting them.
+2. **Can it be kept to rewording?** A model may only rephrase a loosely worded question, and code checks the rewrite.
+3. **Can it plan queries?** Seven models plan the same 55 questions, and code checks and runs every plan.
+4. **Which layer, and how reliable?** Opus, Sonnet and Haiku vote on the layer, and independent agents check the answers against the records.
+
+Everything was scored against the records, not on how an answer sounded.
+
+## Will a model make up an answer?
+
+<Picture src="images/which-ai-model-for-which-job/refusal-test.png" width={1600} height={900} alt="A bar chart of the share of unanswerable questions answered with a made-up number, for Nemotron Ultra and Nemotron Lightning: 24 and 30 percent with the schema only, 8 and 11 with a rule naming five kinds of gap, and 6 and 7 with a stricter version." />
+
+On 40 fresh questions, 28 of which the records cannot answer, a model left alone made up a number for about a quarter to a third of them. Ultra did it 24 percent of the time and Lightning 30.
+
+A line that only said "say no record" did nothing outside the noise. A rule that named the five kinds of gap – who, what did not happen, why, what else, how long – cut it to 8 and 11 percent. A stricter version brought it to 6 and 7. It never reached zero.
+
+<Picture src="images/which-ai-model-for-which-job/refusal-cost.png" width={1600} height={900} alt="A bar chart of answerable control questions answered correctly out of 24. Ultra scored 23, 23 and 22 across the three prompts, and Lightning scored 22, 20 and 15." />
+
+There was a price. Out of 24 questions the records can answer, the stronger model kept 22 or 23. The weaker one fell from 22 to 15 with the stricter rule, because it started refusing questions it could answer and miscounting simple ones. A single run can also be off by 10 to 20 points on the weaker model, so differences under about 10 points are noise.
+
+<Picture src="images/which-ai-model-for-which-job/sweep.png" width={1600} height={900} alt="A bar chart comparing an automated score with the reviewed score for the 14-model sweep: 5 and 3 without the no-record line, 15 and 10 with it. Beside it, a table of failures: 13 made up a number, 2 called a forecast shoppers, 3 said no record to everything, 42 never finished." />
+
+We also gave the four anchor questions to 14 models. The automated score said 5 of 41 runs were right without the line and 15 with it. When I read all 82 raw answers, it was 3 and 10. The automated score had counted "Cannot be determined" as a number and "no record" to everything as honest, so four published claims were corrected. 13 runs made up a number, 2 called a forecast "shoppers", 3 said "no record" to everything, and 42 never finished.
+
+**What this taught us – do not rely on the model to refuse.** Prompts help but do not guarantee, refusing costs accuracy, and so the system is closed around the model. Code decides what is answerable and what the number is.
+
+## Can a model only reword?
+
+We let a model rewrite a loosely worded question into the system's own vocabulary. Code checks the rewrite word by word, and most rewrites are rejected, which is the point. In a run of 44 questions, 17 of which are answerable, five NVIDIA models got between 3 and 8 right, and none gave a wrong number. All 43 unanswerable questions were refused by every model. A larger run with Lightning got 141 answerable questions right, none wrong, and refused 272 unanswerable ones, with one leak on a question that gave no period. Rewrites by Haiku, Sonnet, Opus, nine NVIDIA models and Gemini on a set of 38 questions gave no wrong numbers and no leaks, and the stronger models rescued more of the loosely worded ones.
+
+## Can a model plan?
+
+<Picture src="images/which-ai-model-for-which-job/planners.png" width={1600} height={900} alt="A bar chart of questions answered out of 55 by seven planners: Opus 52, Sonnet 52, Haiku 51, MiniMax 33, Kimi 26, Nemotron Ultra 23 and Nemotron Super 9." />
+
+Seven models planned the same 55 questions, and code checked and ran every plan. Opus and Sonnet answered 52, Haiku 51, and the others between 9 and 33.
+
+Opus was not always right. Another model was right where Opus was wrong on three of the questions checked, and on four no model was right. Two planners agreeing also did not prove an answer right: Sonnet and Haiku agreed with Opus on a fill rate that was wrong.
+
+The mistakes got past the checks because of faults in our own plan language. Day counts ran backwards, so filters such as "within 7 days" always passed. The provider's bill reference was declared joinable but is empty in every row. A date-only column compared with a date-and-time value dropped the first day. A join repeated rows and inflated a sum. We fixed the language and the code checks, not the prompt.
+
+## Which layer, and how reliable?
+
+<Picture src="images/which-ai-model-for-which-job/panel.png" width={1600} height={900} alt="A flow of five steps: the panel of Opus, Sonnet and Haiku plans all 291 questions, votes the layer, giving 102 schema, 37 ontology and 130 knowledge with 22 refused, plans the 269 at the assigned layer, and independent agents check 154 against the records. A bar chart shows verified correct: panel 94.8, Opus 94.4, Sonnet 92.2 and Haiku 84.8 percent." />
+
+Opus, Sonnet and Haiku planned all 291 questions and voted on the layer for each: 102 went to the schema, 37 to the ontology, 130 to the knowledge layer, and 22 were refused. Independent agents then checked 154 answers against the records. Verified correct: the panel 94.8 percent, Opus 94.4, Sonnet 92.2 and Haiku 84.8. The panel matched Opus. It did not beat it.
+
+The check also found a fault in our system. A list cut at 200 rows gave no count on "how many" questions, so a cut list now reports its true total.
+
+## What does the evidence support?
+
+<Picture src="images/which-ai-model-for-which-job/what-it-supports.png" width={1600} height={900} alt="A table of roles and decisions: no model at answer time, a model drafts plans offline with code checking and a person approving, rewording optional and verified by code, weak models not trusted to refuse or plan, and agreement not accepted as proof. Below it, the limits of the tests." />
+
+- **Answering:** no model at answer time.
+- **Planning, offline:** a model drafts, code checks, a person approves.
+- **Rewording:** optional, and verified by code.
+- **Weak models:** not trusted to refuse or to plan.
+- **Agreement between models:** not accepted as proof.
+
+The limits matter. Two NVIDIA models drove the refusal tests. The Claude runs were subagents, not API calls at a fixed temperature. It is one store and one month, and the question sets were written mostly by one author.
+
+**Do not ask which model is best. Ask what a model is allowed to do, and what checks it.**
+
+The last post is the engineering version of all of this.
+
+This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding, as the objective is to learn from your responses.
+
+Curious to know what you think 🙏
