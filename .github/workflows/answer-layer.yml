@@ -1,0 +1,41 @@
+name: Answer layer checks
+
+# The tests of the no-model answer path and the same-reply check. They run on every pull request and push to main that touches the answer layer,
+# on three Python versions. No model is called and no secret is needed.
+# If replies change on purpose, the same pull request must update refusal-bench/expected-reply-hash.txt (run ontology/repeat_hash_check.py).
+
+on:
+  push:
+    branches: [main]
+    paths: ["refusal-bench/**", "public/data/**", ".github/workflows/answer-layer.yml"]
+  pull_request:
+    paths: ["refusal-bench/**", "public/data/**", ".github/workflows/answer-layer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  answer-layer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install rdflib pyshacl
+      - name: Planner tests (hostile plans included)
+        run: python -I refusal-bench/ontology/planner_tests.py
+      - name: Conversation tests
+        run: python -I refusal-bench/ontology/conversation_tests.py
+      - name: Thin-layer tests
+        run: python -I refusal-bench/ontology/thin_layer_tests.py
+      - name: Plan-cache tests
+        run: python -I refusal-bench/ontology/plan_cache_tests.py
+      - name: Same reply on three hash seeds, equal to the recorded hash
+        run: python refusal-bench/ontology/repeat_hash_check.py

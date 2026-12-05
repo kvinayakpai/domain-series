@@ -37,7 +37,7 @@ async function exec() {
   s = slide(p, 'Who approves: people in the loop', 'Signed off on 5 Dec 2026 by Vinayak Pai, the named owner of the store\'s numbers.');
   table(s, [['What', 'Decision on 5 Dec', 'Note'], ['Stored plans (227)', 'All approved', 'One stale plan removed'], ['Learned entries (67) and readings (53)', 'All approved', 'Two small wording fixes applied first'], ['Measures (139)', 'All confirmed by the owner', 'One filter fixed to match its description'], ['Lost-sales questions (Q002, Q280, Q299)', 'Approved: labelled estimate (159 bags, about ₹42,135)', 'Assumption and 20x usual-gap rule confirmed'], ['Questions with no period', 'Keep answering over the full coverage', 'The dates used are printed']], M, 1.6, 12.1, [3.8, 3.9, 4.4], 15);
   T(s, 'Decision made: Vinayak Pai owns the store\'s numbers and signed off the knowledge layer. The checkers remain Claude checkers.', { x: M, y: 6.0, w: 12.1, h: 0.9, fontSize: 18, bold: true, color: '12372A' });
-  END(p, 'What happens next', ['Test on questions written by someone other than the builders before any wider use.', 'Repeat the repeat-run test on another machine and Python version.', 'Decide whether to extend to a second store or month.']);
+  END(p, 'What happens next', ['Test on questions written by someone other than the builders before any wider use.', 'Run the hash test on other operating systems and processors (three Python versions already agree).', 'Decide whether to extend to a second store or month.']);
   END(p, 'What we learned', ['A machine drafts the words; the owner writes what they mean.', 'Do not trust a model to refuse; close the system around it.', 'Read the answers, not only the scores.', 'Two models agreeing is not proof.', 'Keep a person in the loop, and state the limits.']);
   await save(p, 'Store014-Executive-Leadership.pptx');
 }
@@ -75,8 +75,8 @@ async function mid() {
   s = slide(p, 'Risks and limits');
   card(s, M, 1.6, 3.9, 4.9, 'Coverage', 'Tested on 313 benchmark questions (837 across all sets). Questions in new wording mostly get a refusal.', 1);
   card(s, M + 4.1, 1.6, 3.9, 4.9, 'Checker bias', 'Checkers are Claude. The owner has now signed off everything on the list, but no one outside the builders has written test questions.', 2);
-  card(s, M + 8.2, 1.6, 3.9, 4.9, 'Scope', 'One store, 1 to 28 June 2026. Reproducibility was tested on one machine and one Python version.', 3);
-  END(p, 'Asks of this group', ['Agree a test with questions written by someone else.', 'Repeat the hash test on another machine and Python version.', 'Decide when to scope a second store or month.']);
+  card(s, M + 8.2, 1.6, 3.9, 4.9, 'Scope', 'One store, 1 to 28 June 2026. Reproducibility was tested on three Python versions (3.11 to 3.13), and now runs in CI on every change.', 3);
+  END(p, 'Asks of this group', ['Agree a test with questions written by someone else.', 'Run the hash test on other operating systems and processors (three Python versions already agree).', 'Decide when to scope a second store or month.']);
   END(p, 'What we learned', ['A machine drafts the words; the owner writes what they mean.', 'Do not trust a model to refuse; close the system around it.', 'Read the answers, not only the scores.', 'Two models agreeing is not proof.', 'Keep a person in the loop, and state the limits.']);
   await save(p, 'Store014-Mid-Management.pptx');
 }
@@ -96,7 +96,7 @@ async function arch() {
   s = slide(p, 'Why it is repeatable, and how we test it', 'Determinism comes from the design; the test makes sure nothing slipped in.');
   card(s, M, 1.7, 3.9, 3.0, 'By design', 'No model in the path. Fixed SQL. Ordered checks. Stored plans stamped with a logic fingerprint (includes learned.json and readings.json).');
   card(s, M + 4.1, 1.7, 3.9, 3.0, 'By test', 'Three processes with PYTHONHASHSEED 1, 2, 3 and STORE_SHUFFLE_SEED=7 run all 837 replies. Output hashes must match.');
-  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: eb88d15bbe6268b7 on 837 rows, after the 5 Dec changes.');
+  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: 66a3f275b74916eb on 837 rows, after the 5 Dec changes.');
   T(s, 'After editing learned.json or readings.json, run plan_cache.py refresh: the fingerprint changes, and a stale one makes readings_check report false failures.', { x: M, y: 5.0, w: 12.1, h: 1.2, fontSize: 15, color: '5B6B64' });
   s = slide(p, 'Evaluation: blind checkers and a repair loop', 'Accuracy is measured against the raw CSVs, not against the system.');
   flow(s, [['Blind recompute', 'Checkers read only the CSVs, never the code'], ['Verdict', 'correct, correct-refusal, partly, wrong, wrongly-refused'], ['Fix in a layer', 'Metric, learned entry or reading'], ['Recheck', 'Until each reply\'s current wording is verified'], ['Hash check', 'Same output on all 837']], 1.8, 2.3);
@@ -106,9 +106,9 @@ async function arch() {
   T(s, 'A plan is approved with plan_cache.py review "<question>" "<name>" and survives plan_cache.py clear. 228 plans, 67 learned entries and 53 readings.', { x: 9.1, y: 1.8, w: 3.6, h: 3.5, fontSize: 15 });
   s = slide(p, 'Known limits and failure modes');
   card(s, M, 1.6, 3.9, 4.9, 'Coverage', 'Meaning is read only for questions naming one metric or record kind. Other wordings fall to refusal. No test yet on questions outside the 837.', 1);
-  card(s, M + 4.1, 1.6, 3.9, 4.9, 'Evidence', 'Tested on one machine and Python version. Checkers can disagree. Lost sales is an estimate (159 bags for 5 kg atta; the key says 157), not a record.', 2);
+  card(s, M + 4.1, 1.6, 3.9, 4.9, 'Evidence', 'Same hash on three Python versions, checked in CI. Checkers can disagree. Lost sales is an estimate (159 bags for 5 kg atta; the key says 157), not a record.', 2);
   card(s, M + 8.2, 1.6, 3.9, 4.9, 'Scope', 'One store, 1 to 28 June 2026. Two planner tests about "arithmetic between columns" and "join by day" fail on main as before our changes.', 3);
-  END(p, 'Open technical items', ['Run the planner tests that fail and settle where arithmetic and date joins belong.', 'Test unseen wordings and a second store or month.', 'Repeat the hash test on another machine and Python version.', 'Have people review readings and high-risk plans, and confirm the lost-sales estimate assumption.']);
+  END(p, 'Open technical items', ['Test unseen wordings and a second store or month.', 'Run the hash test on other operating systems and processors (three Python versions already agree).', 'Have people review readings and high-risk plans, and confirm the lost-sales estimate assumption.']);
   await save(p, 'Store014-Core-Architects.pptx');
 }
 (async () => { await exec(); await mid(); console.log('done', JSON.stringify(missing())); })();
