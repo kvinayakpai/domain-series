@@ -48,7 +48,7 @@ async function tech() {
   bullets(s, ['Objective: the same reply to the same question every time, and an honest "not in the records" when the records cannot answer.', 'No hard-coding, no fabrication: no question text, number or product appears in the answer path.', 'Order of precedence: data model, semantic layer, ontology, knowledge layer, then a polite refusal.', 'No model writes an answer. A model may draft plans offline; code checks them before they are stored.', 'What a run learns goes into the knowledge-layer files, and a person approves it.'], M, 3.8, 12.1, 3.2, 18);
   s = S(p, 'What this deck covers');
   cols(s, [['Architecture', 'Why five layers, the answer path as a picture, and the seven steps.', 1], ['Definitions', 'Data model, semantic layer with its 18 KPIs, ontology graphs, resolver.', 2], ['Knowledge', 'Gap list, learned entries, readings, plan cache, planner, conversation layer.', 3]], 1.5, 2.6, 3);
-  cols(s, [['Repeatability', 'Guard history, three-run hash test, mutation test, and the bugs they found.', 4], ['Evaluation', 'Question sets, blind checkers, results, defect classes and the lost-sales case.', 5], ['Operations', 'Human approvals, runbook, repo map, risks, limits and open items.', 6]], 4.3, 2.6, 3);
+  cols(s, [['Model choice', 'The model benchmarks that decided the role of a model.', 4], ['Repeatability', 'Hash test, mutation test and the bugs they found.', 5], ['Evaluation', 'Blind checks, results, defect classes, lost sales.', 6], ['Operations', 'Approvals, runbook, repo map, risks, open items.', 7]], 4.3, 2.6, 4);
 
   // ---- 1 ARCHITECTURE
   section(p, 1, 'Architecture', 'Five layers and one ordered path. The first step that can answer wins; nothing calls a model.');
@@ -185,8 +185,45 @@ async function tech() {
   card(s, M, 1.5, 5.9, 5.2, 'Thin model layer (tested)', 'A model only rewrites a free-worded question into the resolver\'s words; code verifies the rewrite. 18 hostile-model tests pass. Real models: 0 wrong numbers in 115-question runs. The final path calls no model at answer time.');
   card(s, M + 6.2, 1.5, 5.9, 5.2, 'Conversation layer', 'Code keeps the state: calculations, stand-in labels, limits, what the user said. Steps: question, metrics, show the working, reject a listed shortcut, check a claim before publishing. Three shortcuts are rejected. The rules file is unreviewed.');
 
+  // ---- 4 MODEL CHOICE
+  section(p, 4, 'Choosing the model layer', 'We benchmarked many models before deciding what a model may do. The answer: it may draft plans offline and rewrite wording, and code decides.');
+  s = S(p, 'Four questions we asked of the models');
+  flow(s, [['1  Will it refuse?', 'Refusal benchmark: two models, 159 questions, several prompts'], ['2  Rewrite only?', 'Thin layer: models only rephrase, code verifies'], ['3  Can it plan?', 'Seven planners on the same 55 questions'], ['4  Which layer?', 'Panel of three, checked against the records']], 1.5, 2.6);
+  bullets(s, ['Each test was scored on the records, not on how the answer sounded.', 'The outcome of the four tests is the design in this deck: no model writes an answer, and code checks every plan a model drafts.'], M, 4.4, 12.1, 2.4, 19);
+  s = S(p, 'Test 1: will a model make up answers?');
+  twoBar(s, ['Schema only', 'Schema + gaps rule', 'Schema + stricter gaps rule'], [24, 8, 6], [30, 11, 7], 'Nemotron 3 Ultra 550B', 'Nemotron Lightning 30B', M, 1.4, 7.4, 4.9);
+  T(s, 'Share of the 28 unanswerable questions answered with a made-up number. 40 fresh questions, 3 repeats per cell.', { x: M, y: 6.35, w: 7.4, h: 0.6, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['A rule that names the five kinds of gap (who, what did not happen, why, what else, how long) cut fabrication to a third.', 'The plain "say no record" line did nothing outside the noise.', 'Without a rule a model invented a number for about a quarter to a third of unanswerable questions.'], 8.3, 1.6, 4.4, 5.0, 16);
+  s = S(p, 'Test 1: the price of telling a weak model to refuse');
+  twoBar(s, ['Schema only', 'Schema + gaps rule', 'Schema + stricter gaps rule'], [23, 23, 22], [22, 20, 15], 'Nemotron 3 Ultra 550B', 'Nemotron Lightning 30B', M, 1.4, 7.4, 4.9);
+  T(s, 'Answerable control questions answered correctly, out of 24.', { x: M, y: 6.35, w: 7.4, h: 0.5, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['The strong model kept its controls. The weak model started refusing questions it could answer and miscounting simple ones.', 'A single run can be off by 10 to 20 points on the weaker model and 5 to 12 on the stronger one. Differences under about 10 points are noise.', 'Both holdouts were written by the person who wrote the rules, so they are new, not blind.'], 8.3, 1.6, 4.4, 5.0, 16);
+  s = S(p, 'Test 1b: a 14-model sweep of the four anchor questions');
+  twoBar(s, ['Without the "no record" line', 'With the line'], [5, 15], [3, 10], 'Automated score (of 41)', 'Reviewed by reading the answers (of 41)', M, 1.4, 6.6, 4.9);
+  table(s, [['Reviewed failure', 'Count'], ['Made up a number', '13'], ['Called a forecast "shoppers"', '2'], ['Said "no record" to everything', '3'], ['Never finished', '42']], 7.5, 1.5, 5.2, [4.0, 1.2], 16);
+  T(s, 'Four failure modes of the 82 runs. One run can sit in two boxes. The automated score counted "Cannot be determined" as a number and "no record" to everything as honest, so the published figures were corrected after reading all 82 raw answers.', { x: 7.5, y: 4.4, w: 5.2, h: 2.4, fontSize: 15 });
+  s = S(p, 'What test 1 taught: do not rely on the model to refuse');
+  cols(s, [['Prompts help a bit', 'The best prompt still left a few percent made up, and repeats of the same cell swung by 10 to 20 points.'], ['Refusing costs accuracy', 'A model told to refuse more refuses the questions it can answer, so controls are essential.'], ['So the system is closed', 'Code decides what is answerable and what the number is. The model is not trusted with either.']], 1.5, 4.6, 3);
+  s = S(p, 'Test 2: a model that only rewrites the question');
+  table(s, [['Model (44 questions, 17 answerable)', 'Right of 17', 'Answered after a rewrite', 'Rewrites rejected (of 44 calls)'], ['Kimi K3.1 Pro', '8', '7', '37 of 44'], ['Nemotron 3.5 Super 120B', '8', '7', '36 of 44'], ['MiniMax M3.1 Flash', '7', '6', '30 of 44'], ['Laguna XS 2.1', '6', '5', '38 of 44'], ['Nemotron 3.5 Bolt', '3', '2', '42 of 44']], M, 1.4, 7.6, [3.6, 1.2, 1.6, 1.2], 15);
+  bullets(s, ['In this 44-question run: no wrong number, and all 43 unanswerable questions refused by every model.', 'A larger run with Lightning 30B: 141 answerable questions right, 0 wrong, 272 unanswerable refused, one period-less leak.', 'Code verifies each rewrite word by word and rejects most of them, which is the point.', 'On set 8 (38 questions), rewrites by Haiku, Sonnet, Opus, nine NVIDIA models and Gemini gave 0 wrong and 0 leaks; stronger models rescued more loosely worded questions.'], 8.4, 1.5, 4.3, 5.4, 15);
+  s = S(p, 'Test 3: seven planners on the same 55 questions');
+  bar(s, ['Opus', 'Sonnet', 'Haiku', 'MiniMax M3.1', 'Kimi K3.1', 'Nemotron Ultra', 'Nemotron Super'], [52, 52, 51, 33, 26, 23, 9], M, 1.4, 7.6, 5.0, ['1F6F54'], 'Questions answered (of 55)');
+  T(s, 'Questions answered, out of 55. Every plan was checked and run by code.', { x: M, y: 6.45, w: 7.6, h: 0.4, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['Opus was wrong on 7 checked items. Another model was right on three of them: Kimi on the case fill rate (686 of 689), Haiku on receipts that failed the next count (15), Nemotron on the timed-out payments.', 'On the other four, no model was right.', 'Two planners agreeing did not prove an answer right: Sonnet and Haiku agreed with Opus on the wrong fill rate.'], 8.5, 1.5, 4.2, 5.2, 15);
+  s = S(p, 'Test 3: why planner mistakes got past the checks');
+  table(s, [['Mistake', 'Cause in our plan language'], ['Negative day counts', 'days_between(a, b) works out a minus b; models wrote it as (earlier, later), so filters such as "within 7 days" always passed'], ['One empty group', 'The provider bill reference was declared joinable but is empty in every row'], ['First day dropped', 'A date-only column compared with a date-and-time value'], ['Inflated sums', 'A join that repeats rows'], ['Range refused', 'The date rule wanted the exact date in every part of a plan']], M, 1.4, 12.1, [3.0, 9.1], 15);
+  T(s, 'These were faults in our plan language, not only in the models, so the fixes went into the language and the code checks, not into a better prompt.', { x: M, y: 4.3, w: 12.1, h: 1.1, fontSize: 17, bold: true, color: '12372A' });
+  s = S(p, 'Test 4: the panel chooses the layer');
+  flow(s, [['Panel plans', 'Opus, Sonnet and Haiku plan all 291 questions'], ['Vote by layer', 'Schema, ontology, knowledge; the layer is voted, not the number'], ['102 / 37 / 130', 'schema, ontology, knowledge; 22 refused'], ['Plan at its layer', 'Every model plans the 269 at the assigned layer; code refuses a plan beyond it'], ['Verify', 'Independent agents check 154 against the records']], 1.4, 2.5);
+  bar(s, ['Panel', 'Opus', 'Sonnet', 'Haiku'], [94.8, 94.4, 92.2, 84.8], M, 4.1, 7.0, 2.9, ['1F6F54'], 'Verified correct (%)');
+  bullets(s, ['Verified correct on 154 questions. The panel matched Opus; it did not beat it.', 'NVIDIA models ran as executors, not planners; their step-2 runs are in the repo but have no scorecard yet.', 'A list cut at 200 rows gave no count on "how many" questions; fixed so a cut list reports its true total.'], 8.0, 4.1, 4.7, 2.9, 14);
+  s = S(p, 'What the model benchmarks support');
+  table(s, [['Role', 'Decision', 'Evidence'], ['Answering', 'No model at answer time', 'Fabrication stayed above zero and varied by 10 to 20 points between repeats'], ['Planning (offline)', 'A model drafts; code checks; a person approves', 'Opus 94.4% verified; the panel 94.8%, no real gain'], ['Rewording', 'Optional, verified by code', '0 wrong numbers in the thin-layer runs; one known period-less leak'], ['Weak models', 'Not trusted to refuse or plan', 'Over-refused controls; answered only 9 to 33 of 55 plans'], ['Agreement', 'Not accepted as proof', 'Two planners agreed on a wrong answer']], M, 1.4, 12.1, [2.4, 4.2, 5.5], 15);
+  T(s, 'Limits: two NVIDIA models drove the refusal benchmark; Claude runs were subagents, not API calls at temperature 0; one store and one month; the question sets were written mostly by one author.', { x: M, y: 6.0, w: 12.1, h: 0.9, fontSize: 15, color: '5B6B64' });
+
   // ---- 4 REPEATABILITY
-  section(p, 4, 'Repeatability', 'By construction, and by test. The tests found bugs the question sets did not.');
+  section(p, 5, 'Repeatability', 'By construction, and by test. The tests found bugs the question sets did not.');
   s = S(p, 'Guard history: what the earlier versions taught');
   table(s, [['Version', 'What it was', 'Lesson'], ['Guard and catalogue', '47 reviewed templates; whole-sentence match; fixed SQL', 'Zero wrong answers on controls, but coverage was the weak point'], ['Ontology resolver', 'Schema, ontology, registry, then refuse; no templates', 'Typos and fillers make it refuse, never answer wrongly'], ['Planner + plan cache', 'Model proposes a plan; code checks and freezes it', 'Answers multi-table questions; same wording, same plan'], ['Meaning + learned + readings', 'Written-down meaning; learning kept in files', 'Replies written from meaning, not from wording']], M, 1.5, 12.1, [2.6, 4.9, 4.6], 16);
   s = S(p, 'How the same-reply guarantee is tested');
@@ -202,7 +239,7 @@ async function tech() {
   bullets(s, ['Variants: capitals, doubled spaces, dropped question mark, "Please," prefix, filler words, adjacent-letter typos, dropped period or dropped "in June 2026".', 'It found three bugs the question sets had not: doubled spaces broke one rule, "June 2026" was treated as filler so a question without it silently counted the whole period, and a free column word let "cases" through.', 'Typos and filler make an answerable question refuse (531 of 1,440 variants), never answer wrongly.'], M, 3.8, 12.1, 3.2, 17);
 
   // ---- 5 EVALUATION
-  section(p, 5, 'Evaluation', 'Blind checkers recompute from the raw files. Fixes go into layers; changed replies are rechecked.');
+  section(p, 6, 'Evaluation', 'Blind checkers recompute from the raw files. Fixes go into layers; changed replies are rechecked.');
   s = S(p, 'Question sets and method');
   table(s, [['Set', 'Questions'], ['benchmark-v2 (Q001 to Q313)', '313'], ['original set', '76'], ['holdouts 1 to 9', '43, 40, 44, 49, 57, 68, 67, 38, 17'], ['paraphrases', '25'], ['Total', '837']], M, 1.5, 6.0, [4.2, 1.8], 16);
   flow(s, [['Question', 'Asked of the answer path'], ['Blind checker', 'Sees only question, reply and raw CSVs'], ['Verdict', 'correct, correct-refusal, partly, wrong, wrongly-refused']], 4.4, 2.3);
@@ -218,7 +255,7 @@ async function tech() {
   bullets(s, ['Answer key for all of June: 157 bags, ₹41,605, 97.2 empty hours. The estimate uses 91.9 hours of long no-sale stretches.', 'Two blind rounds: Q299 first partly right, then correct after a wording fix and two disclosed choices (the usual gap ignores zero-minute gaps; units are rounded before the price).', 'Q299 covers all items: 358 packs, ₹50,482. Most is 5 kg atta; the other items are weaker and the reply says so.'], M, 3.8, 12.1, 3.1, 17);
 
   // ---- 6 OPERATIONS
-  section(p, 6, 'Operations and approvals', 'Who approves what, how to change the system safely, and where everything lives.');
+  section(p, 7, 'Operations and approvals', 'Who approves what, how to change the system safely, and where everything lives.');
   s = S(p, 'Human in the loop: who approves what');
   table(s, [['What', 'Decision on 5 Dec 2026', 'Note'], ['Stored plans (227)', 'All approved', 'Stale plan 2e1ed1eed3b57a70 removed (superseded by L56)'], ['Learned entries (67), readings (53)', 'All approved', 'R42 and R35 wording fixed first; L48 extended'], ['Metrics (139)', 'All confirmed by the owner', 'delivery_on_time_in_full now filters on arrived_ts'], ['Lost-sales replies (Q002, Q280, Q299)', 'Approved', 'Assumption and the 20 times usual-gap rule confirmed']], M, 1.4, 12.1, [3.8, 3.9, 4.4], 16);
   T(s, 'Owner of the store\'s numbers: Vinayak Pai. The checkers remain Claude checkers.', { x: M, y: 5.8, w: 12.1, h: 0.9, fontSize: 18, bold: true, color: '12372A' });

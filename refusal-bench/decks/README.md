@@ -4,7 +4,7 @@ Three decks that explain the Store 014 conversational layer:
 
 - `Store014-Executive-Leadership.pptx`: what the test shows, what it does not, who approves.
 - `Store014-Mid-Management.pptx`: process, results, review status, lost-sales case, risks and asks.
-- `Store014-Core-Architects.pptx`: 48 slides on the five layers, answer path, semantic layer and KPIs, ontology graphs, knowledge layer, repeatability tests, evaluation and operations.
+- `Store014-Core-Architects.pptx`: 59 slides on the five layers, answer path, semantic layer and KPIs, ontology graphs, knowledge layer, repeatability tests, evaluation and operations.
 
 Figures match the repo after the sign-off (`../HUMAN-REVIEW-SIGN-OFF-2026-12-05.md`): 139 metrics, 227 stored plans, 67 learned entries and 53 readings, all approved; three hash seeds give one hash (eb88d15bbe6268b7) on 837 replies. They describe the state of branch `optional-fixes` (PR #100); if the numbers change, rebuild.
 
