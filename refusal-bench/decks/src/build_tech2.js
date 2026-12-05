@@ -37,6 +37,27 @@ function layerRow(s, y, n, name, q, fail, ex, fill) {
   T(s, [{ text: 'Without it: ', options: { bold: true, color: 'C4553B' } }, { text: fail }], { x: M + 3.7, y: y + 0.08, w: 3.7, h: 0.85, fontSize: 14, valign: 'middle' });
   T(s, [{ text: 'In Store 014: ', options: { bold: true, color: '1F6F54' } }, { text: ex }], { x: M + 7.6, y: y + 0.08, w: 4.4, h: 0.85, fontSize: 14, valign: 'middle' });
 }
+
+function band(s, y, label, sub, fill, boxes) {
+  s.addShape('roundRect', { x: M, y, w: 2.3, h: 1.2, fill: { color: fill }, line: { color: fill }, rectRadius: 0.08 });
+  T(s, label, { x: M + 0.1, y: y + 0.1, w: 2.1, h: 0.45, fontSize: 16, bold: true, color: 'FFFFFF' });
+  T(s, sub, { x: M + 0.1, y: y + 0.55, w: 2.1, h: 0.6, fontSize: 12, color: 'F3F7F4' });
+  const gap = 0.12, w = (12.1 - 2.3 - 0.12 - gap * (boxes.length - 1)) / boxes.length;
+  boxes.forEach((b, i) => { const x = M + 2.42 + i * (w + gap);
+    s.addShape('roundRect', { x, y, w, h: 1.2, fill: { color: b[2] || 'EAF1EC' }, line: { color: fill, width: 1 }, rectRadius: 0.08 });
+    T(s, b[0], { x: x + 0.1, y: y + 0.06, w: w - 0.2, h: 0.35, fontSize: 14, bold: true, color: '12372A' });
+    T(s, b[1], { x: x + 0.1, y: y + 0.42, w: w - 0.2, h: 0.76, fontSize: 12 }); });
+}
+function stage(s, x, w, num, when, head, did, learned) {
+  s.addShape('roundRect', { x, y: 1.4, w, h: 5.3, fill: { color: 'EAF1EC' }, line: { color: 'EAF1EC' }, rectRadius: 0.1 });
+  s.addShape('ellipse', { x: x + 0.2, y: 1.55, w: 0.55, h: 0.55, fill: { color: '1F6F54' }, line: { color: '1F6F54' } });
+  T(s, String(num), { x: x + 0.2, y: 1.55, w: 0.55, h: 0.55, fontSize: 18, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+  T(s, when, { x: x + 0.9, y: 1.55, w: w - 1.1, h: 0.55, fontSize: 14, bold: true, color: 'B27A12', valign: 'middle' });
+  T(s, head, { x: x + 0.2, y: 2.2, w: w - 0.4, h: 0.8, fontSize: 19, bold: true, color: '12372A' });
+  T(s, did, { x: x + 0.2, y: 3.0, w: w - 0.4, h: 1.75, fontSize: 14 });
+  s.addShape('roundRect', { x: x + 0.15, y: 4.8, w: w - 0.3, h: 1.8, fill: { color: 'FCEBC8' }, line: { color: 'F2A541' }, rectRadius: 0.08 });
+  T(s, [{ text: 'Learned: ', options: { bold: true, color: '8A5A00' } }, { text: learned }], { x: x + 0.25, y: 4.85, w: w - 0.5, h: 1.7, fontSize: 14, valign: 'middle' });
+}
 async function tech() {
   setNotes(NOTES.arch);
   const p = mk('Store 014 answer layer: detailed technical walkthrough');
@@ -48,7 +69,40 @@ async function tech() {
   bullets(s, ['Objective: the same reply to the same question every time, and an honest "not in the records" when the records cannot answer.', 'No hard-coding, no fabrication: no question text, number or product appears in the answer path.', 'Order of precedence: data model, semantic layer, ontology, knowledge layer, then a polite refusal.', 'No model writes an answer. A model may draft plans offline; code checks them before they are stored.', 'What a run learns goes into the knowledge-layer files, and a person approves it.'], M, 3.8, 12.1, 3.2, 18);
   s = S(p, 'What this deck covers');
   cols(s, [['Architecture', 'Why five layers, the answer path as a picture, and the seven steps.', 1], ['Definitions', 'Data model, semantic layer with its 18 KPIs, ontology graphs, resolver.', 2], ['Knowledge', 'Gap list, learned entries, readings, plan cache, planner, conversation layer.', 3]], 1.5, 2.6, 3);
-  cols(s, [['Model choice', 'The model benchmarks that decided the role of a model.', 4], ['Repeatability', 'Hash test, mutation test and the bugs they found.', 5], ['Evaluation', 'Blind checks, results, defect classes, lost sales.', 6], ['Operations', 'Approvals, runbook, repo map, risks, open items.', 7]], 4.3, 2.6, 4);
+  cols(s, [['Model choice', 'Benchmarks that set what a model may do.', 4], ['Repeatability', 'Hash test, mutation test and the bugs they found.', 5], ['Evaluation', 'Blind checks, results, defect classes, lost sales.', 6], ['Operations', 'Approvals, runbook, repo map, risks.', 7]], 4.3, 2.6, 4);
+
+
+  // ---- OVERVIEW
+  s = S(p, 'Technical architecture: technologies and AI use');
+  band(s, 1.35, 'Data and definitions', 'No AI at run time', '1F6F54', [['Store 014 records', '21 tables from 25 CSV files, June 2026, simulated with a generator answer key'], ['Definitions', 'Python (metrics_def.py), JSON files, hand-written ontology in RDF, OWL and SHACL (rdflib, pyshacl)'], ['Query engines', 'SQLite in memory for answers; Postgres for the text-to-SQL benchmark']]);
+  band(s, 2.65, 'Offline AI', 'Drafts only; code checks, a person approves', 'B27A12', [['Planners', 'Opus, Sonnet and Haiku draft JSON query plans; NVIDIA-hosted models tested as planners and executors', 'FCEBC8'], ['Thin layer', 'A model may rewrite loose wording into the resolver\'s vocabulary; code verifies word by word', 'FCEBC8'], ['Benchmarks', 'Text-to-SQL agents on NVIDIA\'s API, run by GitHub Actions workflows', 'FCEBC8']]);
+  band(s, 3.95, 'Answer time', 'No AI', '2F5D8A', [['Python answer path', 'Scope check, gap list, learned entries, meaning reader, resolver, stored plans'], ['Fixed SQL', 'Plans are frozen with data and logic fingerprints; the same wording gets the same plan'], ['Reply', 'An answer with its source, or a polite refusal that names the layer that failed']]);
+  band(s, 5.25, 'Checking and delivery', 'Claude checkers, then people', '12372A', [['Blind checkers', 'Independent Claude agents recompute replies from the raw CSV files', 'FCEBC8'], ['People', 'Owner Vinayak Pai approves plans, entries, readings and metrics; changes go through git pull requests'], ['Publishing', 'GitHub Actions, GitHub Pages (Astro site), pptxgenjs decks, Graphviz pictures']]);
+  T(s, 'Amber boxes are where an AI model is used. None of them writes an answer a user sees.', { x: M, y: 6.55, w: 12.1, h: 0.4, fontSize: 14, bold: true, color: '12372A' });
+  s = S(p, 'Which models were used, and when');
+  table(s, [['When', 'Stage', 'Models', 'Role'], ['17 to 21 Nov', 'Ontology draft (Auto-Ontology)', 'NVIDIA Nemotron 3.5 Lightning; embeddings local', 'Drafted terms and answered'], ['22 Nov', 'Four questions to 14 models', '14 models, NVIDIA-hosted and others', 'Answered the four anchor questions'], ['23 to 27 Nov', 'Refusal benchmark', 'Nemotron 3 Ultra 550B, Nemotron Lightning 30B', 'Text-to-SQL agents on Postgres'], ['27 Nov on', 'Thin-layer tests', 'Haiku, Sonnet, Opus, nine NVIDIA models, Gemini', 'Rewrote questions; code verified'], ['28 Nov', 'Planner comparison', 'Opus, Sonnet, Haiku, MiniMax M3.1, Kimi K3.1, Nemotron Ultra and Super, then Mistral Large 4', 'Drafted query plans'], ['28 Nov', 'Panel and step 2', 'Opus, Sonnet, Haiku plan; NVIDIA models execute', 'Voted the layer; planned at it'], ['Every round', 'Blind checking', 'Independent Claude agents', 'Recomputed replies from raw files'], ['Every question', 'Answer time', 'None', 'Code only']], M, 1.35, 12.1, [1.6, 3.0, 4.6, 2.9], 13);
+  s = S(p, 'Journey map: nine stages from idea to sign-off');
+  const st = [['Mid Oct', 'Make it real'], ['Late Oct', 'One store, 18 KPIs'], ['17 to 21 Nov', 'Machine drafts the knowledge'], ['22 Nov', '14 models, four questions'], ['23 to 25 Nov', 'Will it say no record?'], ['27 Nov', 'Close the system'], ['28 Nov', 'Planners and the panel'], ['Late Nov', 'Blind-checker loop'], ['30 Nov to 5 Dec', 'Human sign-off']];
+  s.addShape('line', { x: M + 0.3, y: 3.2, w: 11.5, h: 0, line: { color: '1F6F54', width: 3 } });
+  st.forEach((a, i) => { const w = 12.1 / 9, x = M + i * w;
+    s.addShape('ellipse', { x: x + w / 2 - 0.3, y: 2.9, w: 0.6, h: 0.6, fill: { color: i === 8 ? 'F2A541' : '1F6F54' }, line: { color: 'FFFFFF', width: 2 } });
+    T(s, String(i + 1), { x: x + w / 2 - 0.3, y: 2.9, w: 0.6, h: 0.6, fontSize: 18, bold: true, color: i === 8 ? '1B1F1D' : 'FFFFFF', align: 'center', valign: 'middle' });
+    T(s, a[0], { x: x + 0.02, y: 2.0, w: w - 0.04, h: 0.7, fontSize: 12, bold: true, color: 'B27A12', align: 'center', valign: 'bottom' });
+    T(s, a[1], { x: x + 0.02, y: 3.7, w: w - 0.04, h: 1.2, fontSize: 13, bold: true, color: '12372A', align: 'center' }); });
+  T(s, 'Each stage ended with something we learned, and the next stage was built on it. The next three slides show them.', { x: M, y: 5.5, w: 12.1, h: 0.9, fontSize: 18 });
+  const cw = (12.1 - 0.4) / 3;
+  s = S(p, 'Journey 1 of 3: what a machine can and cannot do');
+  stage(s, M, cw, 1, 'Mid Oct', 'Make it real', 'Reviewed Domain Explorer. No real SAP, PI or OSDU systems to connect, so simulators stand in. One store, Store 014, gave a simulated world with a known answer key.', 'A simulated store lets us measure right and wrong against a key we know.');
+  stage(s, M + cw + 0.2, cw, 2, 'Late Oct to mid Nov', 'One store, 18 KPIs', 'Season 1: a blog series on retail, logistics and payments at one store, one post per KPI. OTIF alone can be quoted as 92, 90, 88 or 84 percent.', 'The KPIs are where domain knowledge bites: one name, several numbers.');
+  stage(s, M + 2 * (cw + 0.2), cw, 3, '17 to 21 Nov', 'Can a machine draft the knowledge?', 'NVIDIA Auto-Ontology with Nemotron 3.5 Lightning drafted 21 terms and 135 attributes. No term named demand or a lost sale, yet its coverage check scored 1.0 on all five questions.', 'A machine drafts the words, not the business meaning, and a coverage score can hide the gap.');
+  s = S(p, 'Journey 2 of 3: from benchmarks to a closed system');
+  stage(s, M, cw, 4, '22 Nov', 'Same four questions to 14 models', 'Automated scoring said 5 of 41 right without the "no record" line and 15 with it. Reading all 82 raw answers gave 3 and 10.', 'Read the raw answers. Four published claims had to be corrected.');
+  stage(s, M + cw + 0.2, cw, 5, '23 to 25 Nov', 'Will it say "no record"?', 'Refusal benchmark: 76 questions plus two holdouts, Nemotron Ultra and Lightning, four prompt conditions, three repeats. A rule naming five kinds of gap cut made-up numbers to about a third.', 'Prompts help but never reach zero, and a weaker model starts refusing what it can answer.');
+  stage(s, M + 2 * (cw + 0.2), cw, 6, '27 Nov', 'Close the system', 'Required answer order: data model, ontology, knowledge, then an honest refusal. From 47 templates to a resolver, a thin rewrite layer and an offline planner.', 'Typos and fillers make it refuse, never answer wrongly. Coverage, not correctness, was the weak point.');
+  s = S(p, 'Journey 3 of 3: from checking to sign-off');
+  stage(s, M, cw, 7, '28 Nov', 'Planners and the panel', 'Seven planners on 55 questions, then Opus, Sonnet and Haiku voting the layer for 291 questions; 154 verified against the records. A list cut at 200 rows lost the count.', 'Mistakes traced to our plan language, and two planners agreeing was not proof.');
+  stage(s, M + cw + 0.2, cw, 8, 'Late Nov', 'The blind-checker loop', 'Checkers recompute every reply from the raw files; each issue is fixed in a layer, never in code for one question. Round 4 began at 138 right and 86 partly right; it ended at 215 right, 98 right refusals, 0 wrong.', 'Fix in a layer. Even the answer key needed rechecking: 157 lost bags for June, not 72.');
+  stage(s, M + 2 * (cw + 0.2), cw, 9, '30 Nov to 5 Dec', 'Human sign-off', 'The owner approved 227 plans, 67 learned entries, 53 readings, 139 metrics and the 54-question gap list. The lost-sales estimate of 159 bags sits 1.3 percent from the key of 157.', 'The business owner decides what a number means. Asking why a question was refused changed the policy.');
 
   // ---- 1 ARCHITECTURE
   section(p, 1, 'Architecture', 'Five layers and one ordered path. The first step that can answer wins; nothing calls a model.');
@@ -266,7 +320,9 @@ async function tech() {
   s = S(p, 'Risks and limits');
   cols(s, [['Coverage', 'Tested on 837 questions we have. Other wording mostly gets a refusal; any typo can make an answerable question refuse.', 1], ['Evidence', 'Checkers are Claude. The owner signed off on 5 Dec; question sets were written mostly by one author.', 2], ['Scope', 'One store, 1 to 28 June 2026. Another store needs its own spec and checks.', 3]], 1.5, 3.2, 3);
   T(s, 'Also: the conversation rules file is unreviewed, and no confidence level is supported because no rule for one has been agreed.', { x: M, y: 5.1, w: 12.1, h: 1.6, fontSize: 18 });
-  END(p, 'Open technical items', ['Run unseen wordings and a second author\'s questions, including ones that look answerable.', 'Repeat the hash test on another machine and Python version.', 'Decide how to extend to a second store or month.']);
+  { const e = p.addSlide({ masterName: 'DARK' }); note(e, 'What we learned');
+    e.addText('What we learned', { isTextBox: true, x: M, y: 0.6, w: 11.8, h: 1.0, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
+    T(e, ['A machine can draft the words; only the business owner can write down what they mean.', 'Do not trust a model to refuse. Close the system around it: code decides what is answerable and what the number is.', 'Read the raw answers. The automated score said 5 and 15; reading them said 3 and 10.', 'Two models agreeing is not proof. Check against the raw records.', 'Fix in a layer, never in code for one question; whatever a run learns goes into the knowledge layer.', 'Test repeatability, not only accuracy: same replies across three hash seeds.', 'Keep a person in the loop for meaning and policy, and say the limits: one store, one month, mostly one author.'].map((t, i, a) => ({ text: t, options: { bullet: true, breakLine: i < a.length - 1, paraSpaceAfter: 12 } })), { x: M, y: 1.8, w: 11.9, h: 4.9, fontSize: 20, color: 'FFFFFF' }); }
   await save(p, 'Store014-Core-Architects.pptx');
 }
 tech().then(() => console.log('tech done', JSON.stringify(missing())));
