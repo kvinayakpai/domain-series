@@ -1,64 +1,8 @@
-const pptxgen = require('pptxgenjs');
-const { applyTheme } = require('/root/.claude/skills/synced/d8b79931-305e-452f-ba00-0b21be5005f7_0bdad186-0969-46f3-86aa-56d3dbbca31f/pptx/scripts/apply_theme.js');
-const THEME = { name: 'Store014', headFontFace: 'Cambria', bodyFontFace: 'Calibri',
-  colors: { dk1:'1B1F1D', lt1:'FFFFFF', dk2:'12372A', lt2:'EAF1EC', accent1:'1F6F54', accent2:'F2A541', accent3:'8DB8A5', accent4:'C4553B', accent5:'5B6B64', accent6:'D9E6DE', hlink:'1F6F54', folHlink:'5B6B64' } };
-const W = 13.33, M = 0.6;
-function mk(title) {
-  const p = new pptxgen(); p.layout = 'LAYOUT_WIDE'; p.title = title; p.author = 'Vinayak (drafted with Claude)';
-  const C = p.SchemeColor;
-  p.defineSlideMaster({ title: 'DARK', background: { color: THEME.colors.dk2 }, objects: [], slideNumber: undefined });
-  p.defineSlideMaster({ title: 'CONTENT', background: { color: 'FFFFFF' }, slideNumber: { x: 12.3, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: '5B6B64', fontFace: 'Calibri' } });
-  return p;
-}
-const T = (s, t, o) => s.addText(t, Object.assign({ isTextBox: true, fontFace: 'Calibri', color: '1B1F1D', margin: 0, valign: 'top' }, o));
-function title(p, name, sub, kicker) {
-  const s = p.addSlide({ masterName: 'DARK' });
-  s.addText(name, { isTextBox: true, x: M, y: 1.9, w: 11.8, h: 1.8, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
-  T(s, sub, { x: M, y: 3.9, w: 11, h: 1.0, fontSize: 20, color: 'CFE0D6' });
-  T(s, kicker, { x: M, y: 1.1, w: 11, h: 0.5, fontSize: 16, color: 'F2A541', bold: true });
-  T(s, 'Store 014 conversational layer · 5 Dec 2026', { x: M, y: 6.7, w: 8, h: 0.4, fontSize: 12, color: '8DB8A5' });
-  return s;
-}
-function slide(p, t, notes) { const s = p.addSlide({ masterName: 'CONTENT' }); s.addText(t, { isTextBox: true, x: M, y: 0.4, w: 12.1, h: 0.9, fontFace: 'Cambria', fontSize: 34, bold: true, color: '12372A', margin: 0, valign: 'middle' }); if (notes) s.addNotes(notes); return s; }
-function stat(s, x, y, w, big, label, dark) {
-  s.addShape('roundRect', { x, y, w, h: 1.9, fill: { color: dark ? '12372A' : 'EAF1EC' }, rectRadius: 0.12, line: { color: dark ? '12372A' : 'EAF1EC' }, objectName: 'stat card' });
-  T(s, big, { x: x + 0.2, y: y + 0.2, w: w - 0.4, h: 0.9, fontSize: 44, bold: true, fontFace: 'Cambria', color: dark ? 'F2A541' : '1F6F54' });
-  T(s, label, { x: x + 0.2, y: y + 1.1, w: w - 0.4, h: 0.7, fontSize: 18, color: dark ? 'FFFFFF' : '1B1F1D' });
-}
-function card(s, x, y, w, h, head, body, n) {
-  s.addShape('roundRect', { x, y, w, h, fill: { color: 'EAF1EC' }, line: { color: 'EAF1EC' }, rectRadius: 0.1, objectName: 'card' });
-  let ty = y + 0.2;
-  if (n) { s.addShape('ellipse', { x: x + 0.2, y: y + 0.2, w: 0.5, h: 0.5, fill: { color: '1F6F54' }, line: { color: '1F6F54' } });
-    T(s, String(n), { x: x + 0.2, y: y + 0.2, w: 0.5, h: 0.5, fontSize: 16, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }); ty = y + 0.85; }
-  T(s, head, { x: x + 0.2, y: ty, w: w - 0.4, h: 0.5, fontSize: 24, bold: true, color: '12372A' });
-  T(s, body, { x: x + 0.2, y: ty + 0.65, w: w - 0.4, h: h - (ty - y) - 0.6, fontSize: 20 });
-}
-function bullets(s, items, x, y, w, h, size) {
-  T(s, items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1, paraSpaceAfter: 10 } })), { x, y, w, h, fontSize: size || 18 });
-}
-function flow(s, steps, y, h) {
-  const n = steps.length, gap = 0.25, w = (W - 2 * M - gap * (n - 1)) / n;
-  steps.forEach((st, i) => { const x = M + i * (w + gap);
-    s.addShape('roundRect', { x, y, w, h, fill: { color: i === n - 1 ? 'F2A541' : '12372A' }, line: { color: '12372A' }, rectRadius: 0.1, objectName: 'flow step' });
-    T(s, st[0], { x: x + 0.12, y: y + 0.12, w: w - 0.24, h: 0.5, fontSize: n >= 5 ? 16 : 18, bold: true, color: i === n - 1 ? '1B1F1D' : 'FFFFFF' });
-    T(s, st[1], { x: x + 0.12, y: y + 0.65, w: w - 0.24, h: h - 0.75, fontSize: 15, color: i === n - 1 ? '1B1F1D' : 'DDEBE3' });
-    if (i < n - 1) s.addText('›', { x: x + w - 0.02, y: y + h / 2 - 0.25, w: gap + 0.04, h: 0.5, fontSize: 22, bold: true, color: '1F6F54', align: 'center', margin: 0, isTextBox: true }); });
-}
-function table(s, rows, x, y, w, colW, fs) {
-  const hdr = rows[0].map(c => ({ text: c, options: { bold: true, color: 'FFFFFF', fill: { color: '12372A' }, fontSize: fs || 16 } }));
-  const body = rows.slice(1).map((r, i) => r.map(c => ({ text: c, options: { fontSize: fs || 16, fill: { color: i % 2 ? 'FFFFFF' : 'EAF1EC' } } })));
-  s.addTable([hdr, ...body], { x, y, w, colW, fontFace: 'Calibri', color: '1B1F1D', border: { type: 'solid', color: 'D9E6DE', pt: 0.75 }, valign: 'middle', margin: [0.06, 0.1, 0.06, 0.1] });
-}
-function bar(s, labels, vals, x, y, w, h, colors, t) {
-  s.addChart('bar', [{ name: t, labels, values: vals }], { x, y, w, h, barDir: 'col', chartColors: colors, showTitle: false, showLegend: false, showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 14, dataLabelColor: '1B1F1D', dataLabelFontFace: '+mn-lt',
-    catAxisLabelColor: '1B1F1D', catAxisLabelFontSize: 13, catAxisLabelFontFace: '+mn-lt', valAxisHidden: true, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, valAxisMinVal: 0, invertedColors: colors });
-}
-async function save(p, f) { await p.writeFile({ fileName: f }); await applyTheme(f, THEME); }
-const END = (p, head, lines) => { const s = p.addSlide({ masterName: 'DARK' }); s.addText(head, { isTextBox: true, x: M, y: 1.9, w: 11.8, h: 1.8, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
-  T(s, lines.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lines.length - 1, paraSpaceAfter: 10 } })), { x: M, y: 3.5, w: 11.5, h: 3, fontSize: 22, color: 'FFFFFF' }); return s; };
-
+const { setNotes, missing, pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END } = require('./helpers.js');
+const NOTES = require('./notes.js');
 // ============ EXECUTIVE ============
 async function exec() {
+  setNotes(NOTES.exec);
   const p = mk('Store 014: an AI assistant that never gives two answers to one question');
   title(p, 'An assistant that gives one answer, every time', 'What the Store 014 test shows, what it does not, and what we need from you', 'EXECUTIVE BRIEFING');
   let s = slide(p, 'The result in three numbers', 'The system is tested on 313 questions about one store, and was rechecked by checkers who could not see how it works.');
@@ -66,6 +10,11 @@ async function exec() {
   stat(s, M + 4.15, 1.7, 3.8, '3 of 3', 'repeat runs gave identical replies on all 837 questions asked', true);
   stat(s, M + 8.3, 1.7, 3.8, '313', 'of 313 replies right or rightly refused', true);
   bullets(s, ['A reply is either right, or a clear "this is not in the records".', 'No AI model writes any answer. A model only helped draft plans beforehand, and people check them.', 'The benchmark is the set we built the fixes on, so it does not yet show how it handles questions nobody has asked.'], M, 4.1, 12.1, 2.6, 20);
+  s = slide(p, 'Which AI models did we test, and what they do', 'We tested many models before deciding. None writes an answer; a model may only help draft plans in advance, and code and people check them.');
+  stat(s, M, 1.7, 3.8, '30%', 'of unanswerable questions got a made-up number', true);
+  stat(s, M + 4.15, 1.7, 3.8, '6-11%', 'still made up with the best prompt rule', true);
+  stat(s, M + 8.3, 1.7, 3.8, '94%', 'of the best planner\'s answers checked correct', true);
+  bullets(s, ['Two models on 159 refusal questions, seven models planning the same 55 questions, three planning all 291.', 'A prompt alone is not enough, and the best planner still gets checked by code and people. Two planners agreeing did not prove an answer right.', 'So the design: no model at answer time; every plan checked by code and approved by a person.'], M, 4.1, 12.1, 2.6, 20);
   s = slide(p, 'Why this matters to the business', 'A wrong number from an AI is expensive. An honest "not recorded" costs a phone call.');
   card(s, M, 1.7, 3.9, 4.6, 'Trust', 'Store managers and finance get the same number whoever asks, however it is worded. Each answer shows how it was found.');
   card(s, M + 4.1, 1.7, 3.9, 4.6, 'Control', 'The answer comes from fixed definitions we own (139 measures), not from a model\'s guess. Changing a definition changes every answer that uses it.');
@@ -90,6 +39,7 @@ async function exec() {
 }
 // ============ MID MANAGEMENT ============
 async function mid() {
+  setNotes(NOTES.mid);
   const p = mk('Store 014 conversational layer: delivery and review status');
   title(p, 'How we got to zero wrong answers, and what is left', 'Process, results, review backlog and the decisions in front of us', 'MID-LEVEL MANAGEMENT');
   let s = slide(p, 'What was built', 'A no-model answer path for questions about Store 014 (one store, June 2026, 25 record files).');
@@ -102,6 +52,9 @@ async function mid() {
   s = slide(p, 'How we worked: a loop until no wrong replies', 'Each round found issues, fixed them in a layer, and went back to the blind checkers.');
   flow(s, [['1  Blind check', 'Checkers recompute every reply from the raw files'], ['2  Find issues', 'Partly right, wrongly refused, wrong'], ['3  Fix in a layer', 'New measure, learned entry or reading; never code for one question'], ['4  Recheck', 'Changed replies go back to the checkers until each passes'], ['5  Repeat test', 'Three runs, one hash']], 1.9, 2.6);
   bullets(s, ['Rule from the start: do not hard-code, fabricate, hallucinate or cheat.', 'A test fails if a reading prints a number the reply does not show.'], M, 4.9, 12.1, 1.6, 19);
+  s = slide(p, 'How we chose what a model may do', 'Four benchmarks decided it: refusal, rewording, planning and layer choice, all scored against the records.');
+  table(s, [['Benchmark', 'What we tried', 'What we found'], ['Will it refuse?', 'Two NVIDIA models, 159 questions, several prompts', 'Made-up numbers fell from 24-30% to 6-11% with a rule naming the five kinds of gap; never to zero'], ['Rewording', 'Five models rewrite loose questions; code verifies', '0 wrong numbers; all unanswerable questions refused'], ['Planning', 'Seven models plan the same 55 questions', 'Answered 52 (Opus, Sonnet) down to 9; plan-language faults found and fixed'], ['Layer choice', 'Opus, Sonnet, Haiku vote on 291 questions', 'Verified correct: panel 94.8%, Opus 94.4%, Sonnet 92.2%, Haiku 84.8%']], M, 1.7, 12.1, [2.4, 4.4, 5.3], 15);
+  bullets(s, ['Result: no model at answer time; a model may draft plans, code checks them, a person approves.', 'Limits: two models drove the refusal tests; one store and one month; mostly one author wrote the questions.'], M, 5.2, 12.1, 1.6, 18);
   s = slide(p, 'Progress across the fourth round');
   table(s, [['', 'Start of round 4', 'Now'], ['Right answers', '138', '215'], ['Right refusals', '85', '98'], ['Partly right', '86', '0'], ['Wrongly refused', '4', '0'], ['Wrong', '0', '0']], M, 1.6, 7.6, [3.0, 2.2, 2.4], 18);
   T(s, 'After your approvals review was applied, 27 changed replies were checked again: 18 right, 7 right refusals, 2 partly right. Both were wording slips (Q090, Q305), now fixed and approved.', { x: 8.6, y: 1.7, w: 4.1, h: 3.5, fontSize: 16 });
@@ -151,4 +104,4 @@ async function arch() {
   END(p, 'Open technical items', ['Run the planner tests that fail and settle where arithmetic and date joins belong.', 'Test unseen wordings and a second store or month.', 'Repeat the hash test on another machine and Python version.', 'Have people review readings and high-risk plans, and confirm the lost-sales estimate assumption.']);
   await save(p, 'Store014-Core-Architects.pptx');
 }
-(async () => { await exec(); await mid(); console.log('done'); })();
+(async () => { await exec(); await mid(); console.log('done', JSON.stringify(missing())); })();

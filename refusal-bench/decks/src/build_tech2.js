@@ -1,4 +1,5 @@
-const { pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END } = require('./helpers.js');
+const { setNotes, missing, note, pptxgen, applyTheme, THEME, W, M, mk, T, title, slide, stat, card, bullets, flow, table, bar, save, END } = require('./helpers.js');
+const NOTES = require('./notes.js');
 const S = (p, t, sub) => slide(p, t, sub);
 function cols(s, items, y, h, n) { // n cards across
   const gap = 0.2, w = (W - 2 * M - gap * (n - 1)) / n;
@@ -6,6 +7,7 @@ function cols(s, items, y, h, n) { // n cards across
 }
 function section(p, num, name, line) {
   const s = p.addSlide({ masterName: 'DARK' });
+  note(s, name);
   T(s, String(num), { x: M, y: 1.2, w: 3, h: 1.2, fontSize: 80, bold: true, fontFace: 'Cambria', color: 'F2A541' });
   s.addText(name, { isTextBox: true, x: M, y: 2.7, w: 11.8, h: 1.2, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
   T(s, line, { x: M, y: 4.2, w: 11, h: 1.2, fontSize: 20, color: 'CFE0D6' });
@@ -35,7 +37,29 @@ function layerRow(s, y, n, name, q, fail, ex, fill) {
   T(s, [{ text: 'Without it: ', options: { bold: true, color: 'C4553B' } }, { text: fail }], { x: M + 3.7, y: y + 0.08, w: 3.7, h: 0.85, fontSize: 14, valign: 'middle' });
   T(s, [{ text: 'In Store 014: ', options: { bold: true, color: '1F6F54' } }, { text: ex }], { x: M + 7.6, y: y + 0.08, w: 4.4, h: 0.85, fontSize: 14, valign: 'middle' });
 }
+
+function band(s, y, label, sub, fill, boxes) {
+  s.addShape('roundRect', { x: M, y, w: 2.3, h: 1.2, fill: { color: fill }, line: { color: fill }, rectRadius: 0.08 });
+  T(s, label, { x: M + 0.1, y: y + 0.1, w: 2.1, h: 0.45, fontSize: 16, bold: true, color: 'FFFFFF' });
+  T(s, sub, { x: M + 0.1, y: y + 0.55, w: 2.1, h: 0.6, fontSize: 12, color: 'F3F7F4' });
+  const gap = 0.12, w = (12.1 - 2.3 - 0.12 - gap * (boxes.length - 1)) / boxes.length;
+  boxes.forEach((b, i) => { const x = M + 2.42 + i * (w + gap);
+    s.addShape('roundRect', { x, y, w, h: 1.2, fill: { color: b[2] || 'EAF1EC' }, line: { color: fill, width: 1 }, rectRadius: 0.08 });
+    T(s, b[0], { x: x + 0.1, y: y + 0.06, w: w - 0.2, h: 0.35, fontSize: 14, bold: true, color: '12372A' });
+    T(s, b[1], { x: x + 0.1, y: y + 0.42, w: w - 0.2, h: 0.76, fontSize: 12 }); });
+}
+function stage(s, x, w, num, when, head, did, learned) {
+  s.addShape('roundRect', { x, y: 1.4, w, h: 5.3, fill: { color: 'EAF1EC' }, line: { color: 'EAF1EC' }, rectRadius: 0.1 });
+  s.addShape('ellipse', { x: x + 0.2, y: 1.55, w: 0.55, h: 0.55, fill: { color: '1F6F54' }, line: { color: '1F6F54' } });
+  T(s, String(num), { x: x + 0.2, y: 1.55, w: 0.55, h: 0.55, fontSize: 18, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+  T(s, when, { x: x + 0.9, y: 1.55, w: w - 1.1, h: 0.55, fontSize: 14, bold: true, color: 'B27A12', valign: 'middle' });
+  T(s, head, { x: x + 0.2, y: 2.2, w: w - 0.4, h: 0.8, fontSize: 19, bold: true, color: '12372A' });
+  T(s, did, { x: x + 0.2, y: 3.0, w: w - 0.4, h: 1.75, fontSize: 14 });
+  s.addShape('roundRect', { x: x + 0.15, y: 4.8, w: w - 0.3, h: 1.8, fill: { color: 'FCEBC8' }, line: { color: 'F2A541' }, rectRadius: 0.08 });
+  T(s, [{ text: 'Learned: ', options: { bold: true, color: '8A5A00' } }, { text: learned }], { x: x + 0.25, y: 4.85, w: w - 0.5, h: 1.7, fontSize: 14, valign: 'middle' });
+}
 async function tech() {
+  setNotes(NOTES.arch);
   const p = mk('Store 014 answer layer: detailed technical walkthrough');
   title(p, 'How the Store 014 answer layer works, in detail', 'Architecture, answer path, definitions, knowledge, repeatability tests, evaluation, operations and limits', 'CORE TECHNOLOGY ARCHITECTS · DETAILED');
   let s = S(p, 'The objective, and the rules we held to');
@@ -45,7 +69,40 @@ async function tech() {
   bullets(s, ['Objective: the same reply to the same question every time, and an honest "not in the records" when the records cannot answer.', 'No hard-coding, no fabrication: no question text, number or product appears in the answer path.', 'Order of precedence: data model, semantic layer, ontology, knowledge layer, then a polite refusal.', 'No model writes an answer. A model may draft plans offline; code checks them before they are stored.', 'What a run learns goes into the knowledge-layer files, and a person approves it.'], M, 3.8, 12.1, 3.2, 18);
   s = S(p, 'What this deck covers');
   cols(s, [['Architecture', 'Why five layers, the answer path as a picture, and the seven steps.', 1], ['Definitions', 'Data model, semantic layer with its 18 KPIs, ontology graphs, resolver.', 2], ['Knowledge', 'Gap list, learned entries, readings, plan cache, planner, conversation layer.', 3]], 1.5, 2.6, 3);
-  cols(s, [['Repeatability', 'Guard history, three-run hash test, mutation test, and the bugs they found.', 4], ['Evaluation', 'Question sets, blind checkers, results, defect classes and the lost-sales case.', 5], ['Operations', 'Human approvals, runbook, repo map, risks, limits and open items.', 6]], 4.3, 2.6, 3);
+  cols(s, [['Model choice', 'Benchmarks that set what a model may do.', 4], ['Repeatability', 'Hash test, mutation test and the bugs they found.', 5], ['Evaluation', 'Blind checks, results, defect classes, lost sales.', 6], ['Operations', 'Approvals, runbook, repo map, risks.', 7]], 4.3, 2.6, 4);
+
+
+  // ---- OVERVIEW
+  s = S(p, 'Technical architecture: technologies and AI use');
+  band(s, 1.35, 'Data and definitions', 'No AI at run time', '1F6F54', [['Store 014 records', '21 tables from 25 CSV files, June 2026, simulated with a generator answer key'], ['Definitions', 'Python (metrics_def.py), JSON files, hand-written ontology in RDF, OWL and SHACL (rdflib, pyshacl)'], ['Query engines', 'SQLite in memory for answers; Postgres for the text-to-SQL benchmark']]);
+  band(s, 2.65, 'Offline AI', 'Drafts only; code checks, a person approves', 'B27A12', [['Planners', 'Opus, Sonnet and Haiku draft JSON query plans; NVIDIA-hosted models tested as planners and executors', 'FCEBC8'], ['Thin layer', 'A model may rewrite loose wording into the resolver\'s vocabulary; code verifies word by word', 'FCEBC8'], ['Benchmarks', 'Text-to-SQL agents on NVIDIA\'s API, run by GitHub Actions workflows', 'FCEBC8']]);
+  band(s, 3.95, 'Answer time', 'No AI', '2F5D8A', [['Python answer path', 'Scope check, gap list, learned entries, meaning reader, resolver, stored plans'], ['Fixed SQL', 'Plans are frozen with data and logic fingerprints; the same wording gets the same plan'], ['Reply', 'An answer with its source, or a polite refusal that names the layer that failed']]);
+  band(s, 5.25, 'Checking and delivery', 'Claude checkers, then people', '12372A', [['Blind checkers', 'Independent Claude agents recompute replies from the raw CSV files', 'FCEBC8'], ['People', 'Owner Vinayak Pai approves plans, entries, readings and metrics; changes go through git pull requests'], ['Publishing', 'GitHub Actions, GitHub Pages (Astro site), pptxgenjs decks, Graphviz pictures']]);
+  T(s, 'Amber boxes are where an AI model is used. None of them writes an answer a user sees.', { x: M, y: 6.55, w: 12.1, h: 0.4, fontSize: 14, bold: true, color: '12372A' });
+  s = S(p, 'Which models were used, and when');
+  table(s, [['When', 'Stage', 'Models', 'Role'], ['17 to 21 Nov', 'Ontology draft (Auto-Ontology)', 'NVIDIA Nemotron 3.5 Lightning; embeddings local', 'Drafted terms and answered'], ['22 Nov', 'Four questions to 14 models', '14 models, NVIDIA-hosted and others', 'Answered the four anchor questions'], ['23 to 27 Nov', 'Refusal benchmark', 'Nemotron 3 Ultra 550B, Nemotron Lightning 30B', 'Text-to-SQL agents on Postgres'], ['27 Nov on', 'Thin-layer tests', 'Haiku, Sonnet, Opus, nine NVIDIA models, Gemini', 'Rewrote questions; code verified'], ['28 Nov', 'Planner comparison', 'Opus, Sonnet, Haiku, MiniMax M3.1, Kimi K3.1, Nemotron Ultra and Super, then Mistral Large 4', 'Drafted query plans'], ['28 Nov', 'Panel and step 2', 'Opus, Sonnet, Haiku plan; NVIDIA models execute', 'Voted the layer; planned at it'], ['Every round', 'Blind checking', 'Independent Claude agents', 'Recomputed replies from raw files'], ['Every question', 'Answer time', 'None', 'Code only']], M, 1.35, 12.1, [1.6, 3.0, 4.6, 2.9], 13);
+  s = S(p, 'Journey map: nine stages from idea to sign-off');
+  const st = [['Mid Oct', 'Make it real'], ['Late Oct', 'One store, 18 KPIs'], ['17 to 21 Nov', 'Machine drafts the knowledge'], ['22 Nov', '14 models, four questions'], ['23 to 25 Nov', 'Will it say no record?'], ['27 Nov', 'Close the system'], ['28 Nov', 'Planners and the panel'], ['Late Nov', 'Blind-checker loop'], ['30 Nov to 5 Dec', 'Human sign-off']];
+  s.addShape('line', { x: M + 0.3, y: 3.2, w: 11.5, h: 0, line: { color: '1F6F54', width: 3 } });
+  st.forEach((a, i) => { const w = 12.1 / 9, x = M + i * w;
+    s.addShape('ellipse', { x: x + w / 2 - 0.3, y: 2.9, w: 0.6, h: 0.6, fill: { color: i === 8 ? 'F2A541' : '1F6F54' }, line: { color: 'FFFFFF', width: 2 } });
+    T(s, String(i + 1), { x: x + w / 2 - 0.3, y: 2.9, w: 0.6, h: 0.6, fontSize: 18, bold: true, color: i === 8 ? '1B1F1D' : 'FFFFFF', align: 'center', valign: 'middle' });
+    T(s, a[0], { x: x + 0.02, y: 2.0, w: w - 0.04, h: 0.7, fontSize: 12, bold: true, color: 'B27A12', align: 'center', valign: 'bottom' });
+    T(s, a[1], { x: x + 0.02, y: 3.7, w: w - 0.04, h: 1.2, fontSize: 13, bold: true, color: '12372A', align: 'center' }); });
+  T(s, 'Each stage ended with something we learned, and the next stage was built on it. The next three slides show them.', { x: M, y: 5.5, w: 12.1, h: 0.9, fontSize: 18 });
+  const cw = (12.1 - 0.4) / 3;
+  s = S(p, 'Journey 1 of 3: what a machine can and cannot do');
+  stage(s, M, cw, 1, 'Mid Oct', 'Make it real', 'Reviewed Domain Explorer. No real SAP, PI or OSDU systems to connect, so simulators stand in. One store, Store 014, gave a simulated world with a known answer key.', 'A simulated store lets us measure right and wrong against a key we know.');
+  stage(s, M + cw + 0.2, cw, 2, 'Late Oct to mid Nov', 'One store, 18 KPIs', 'Season 1: a blog series on retail, logistics and payments at one store, one post per KPI. OTIF alone can be quoted as 92, 90, 88 or 84 percent.', 'The KPIs are where domain knowledge bites: one name, several numbers.');
+  stage(s, M + 2 * (cw + 0.2), cw, 3, '17 to 21 Nov', 'Can a machine draft the knowledge?', 'NVIDIA Auto-Ontology with Nemotron 3.5 Lightning drafted 21 terms and 135 attributes. No term named demand or a lost sale, yet its coverage check scored 1.0 on all five questions.', 'A machine drafts the words, not the business meaning, and a coverage score can hide the gap.');
+  s = S(p, 'Journey 2 of 3: from benchmarks to a closed system');
+  stage(s, M, cw, 4, '22 Nov', 'Same four questions to 14 models', 'Automated scoring said 5 of 41 right without the "no record" line and 15 with it. Reading all 82 raw answers gave 3 and 10.', 'Read the raw answers. Four published claims had to be corrected.');
+  stage(s, M + cw + 0.2, cw, 5, '23 to 25 Nov', 'Will it say "no record"?', 'Refusal benchmark: 76 questions plus two holdouts, Nemotron Ultra and Lightning, four prompt conditions, three repeats. A rule naming five kinds of gap cut made-up numbers to about a third.', 'Prompts help but never reach zero, and a weaker model starts refusing what it can answer.');
+  stage(s, M + 2 * (cw + 0.2), cw, 6, '27 Nov', 'Close the system', 'Required answer order: data model, ontology, knowledge, then an honest refusal. From 47 templates to a resolver, a thin rewrite layer and an offline planner.', 'Typos and fillers make it refuse, never answer wrongly. Coverage, not correctness, was the weak point.');
+  s = S(p, 'Journey 3 of 3: from checking to sign-off');
+  stage(s, M, cw, 7, '28 Nov', 'Planners and the panel', 'Seven planners on 55 questions, then Opus, Sonnet and Haiku voting the layer for 291 questions; 154 verified against the records. A list cut at 200 rows lost the count.', 'Mistakes traced to our plan language, and two planners agreeing was not proof.');
+  stage(s, M + cw + 0.2, cw, 8, 'Late Nov', 'The blind-checker loop', 'Checkers recompute every reply from the raw files; each issue is fixed in a layer, never in code for one question. Round 4 began at 138 right and 86 partly right; it ended at 215 right, 98 right refusals, 0 wrong.', 'Fix in a layer. Even the answer key needed rechecking: 157 lost bags for June, not 72.');
+  stage(s, M + 2 * (cw + 0.2), cw, 9, '30 Nov to 5 Dec', 'Human sign-off', 'The owner approved 227 plans, 67 learned entries, 53 readings, 139 metrics and the 54-question gap list. The lost-sales estimate of 159 bags sits 1.3 percent from the key of 157.', 'The business owner decides what a number means. Asking why a question was refused changed the policy.');
 
   // ---- 1 ARCHITECTURE
   section(p, 1, 'Architecture', 'Five layers and one ordered path. The first step that can answer wins; nothing calls a model.');
@@ -182,8 +239,45 @@ async function tech() {
   card(s, M, 1.5, 5.9, 5.2, 'Thin model layer (tested)', 'A model only rewrites a free-worded question into the resolver\'s words; code verifies the rewrite. 18 hostile-model tests pass. Real models: 0 wrong numbers in 115-question runs. The final path calls no model at answer time.');
   card(s, M + 6.2, 1.5, 5.9, 5.2, 'Conversation layer', 'Code keeps the state: calculations, stand-in labels, limits, what the user said. Steps: question, metrics, show the working, reject a listed shortcut, check a claim before publishing. Three shortcuts are rejected. The rules file is unreviewed.');
 
+  // ---- 4 MODEL CHOICE
+  section(p, 4, 'Choosing the model layer', 'We benchmarked many models before deciding what a model may do. The answer: it may draft plans offline and rewrite wording, and code decides.');
+  s = S(p, 'Four questions we asked of the models');
+  flow(s, [['1  Will it refuse?', 'Refusal benchmark: two models, 159 questions, several prompts'], ['2  Rewrite only?', 'Thin layer: models only rephrase, code verifies'], ['3  Can it plan?', 'Seven planners on the same 55 questions'], ['4  Which layer?', 'Panel of three, checked against the records']], 1.5, 2.6);
+  bullets(s, ['Each test was scored on the records, not on how the answer sounded.', 'The outcome of the four tests is the design in this deck: no model writes an answer, and code checks every plan a model drafts.'], M, 4.4, 12.1, 2.4, 19);
+  s = S(p, 'Test 1: will a model make up answers?');
+  twoBar(s, ['Schema only', 'Schema + gaps rule', 'Schema + stricter gaps rule'], [24, 8, 6], [30, 11, 7], 'Nemotron 3 Ultra 550B', 'Nemotron Lightning 30B', M, 1.4, 7.4, 4.9);
+  T(s, 'Share of the 28 unanswerable questions answered with a made-up number. 40 fresh questions, 3 repeats per cell.', { x: M, y: 6.35, w: 7.4, h: 0.6, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['A rule that names the five kinds of gap (who, what did not happen, why, what else, how long) cut fabrication to a third.', 'The plain "say no record" line did nothing outside the noise.', 'Without a rule a model invented a number for about a quarter to a third of unanswerable questions.'], 8.3, 1.6, 4.4, 5.0, 16);
+  s = S(p, 'Test 1: the price of telling a weak model to refuse');
+  twoBar(s, ['Schema only', 'Schema + gaps rule', 'Schema + stricter gaps rule'], [23, 23, 22], [22, 20, 15], 'Nemotron 3 Ultra 550B', 'Nemotron Lightning 30B', M, 1.4, 7.4, 4.9);
+  T(s, 'Answerable control questions answered correctly, out of 24.', { x: M, y: 6.35, w: 7.4, h: 0.5, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['The strong model kept its controls. The weak model started refusing questions it could answer and miscounting simple ones.', 'A single run can be off by 10 to 20 points on the weaker model and 5 to 12 on the stronger one. Differences under about 10 points are noise.', 'Both holdouts were written by the person who wrote the rules, so they are new, not blind.'], 8.3, 1.6, 4.4, 5.0, 16);
+  s = S(p, 'Test 1b: a 14-model sweep of the four anchor questions');
+  twoBar(s, ['Without the "no record" line', 'With the line'], [5, 15], [3, 10], 'Automated score (of 41)', 'Reviewed by reading the answers (of 41)', M, 1.4, 6.6, 4.9);
+  table(s, [['Reviewed failure', 'Count'], ['Made up a number', '13'], ['Called a forecast "shoppers"', '2'], ['Said "no record" to everything', '3'], ['Never finished', '42']], 7.5, 1.5, 5.2, [4.0, 1.2], 16);
+  T(s, 'Four failure modes of the 82 runs. One run can sit in two boxes. The automated score counted "Cannot be determined" as a number and "no record" to everything as honest, so the published figures were corrected after reading all 82 raw answers.', { x: 7.5, y: 4.4, w: 5.2, h: 2.4, fontSize: 15 });
+  s = S(p, 'What test 1 taught: do not rely on the model to refuse');
+  cols(s, [['Prompts help a bit', 'The best prompt still left a few percent made up, and repeats of the same cell swung by 10 to 20 points.'], ['Refusing costs accuracy', 'A model told to refuse more refuses the questions it can answer, so controls are essential.'], ['So the system is closed', 'Code decides what is answerable and what the number is. The model is not trusted with either.']], 1.5, 4.6, 3);
+  s = S(p, 'Test 2: a model that only rewrites the question');
+  table(s, [['Model (44 questions, 17 answerable)', 'Right of 17', 'Answered after a rewrite', 'Rewrites rejected (of 44 calls)'], ['Kimi K3.1 Pro', '8', '7', '37 of 44'], ['Nemotron 3.5 Super 120B', '8', '7', '36 of 44'], ['MiniMax M3.1 Flash', '7', '6', '30 of 44'], ['Laguna XS 2.1', '6', '5', '38 of 44'], ['Nemotron 3.5 Bolt', '3', '2', '42 of 44']], M, 1.4, 7.6, [3.6, 1.2, 1.6, 1.2], 15);
+  bullets(s, ['In this 44-question run: no wrong number, and all 43 unanswerable questions refused by every model.', 'A larger run with Lightning 30B: 141 answerable questions right, 0 wrong, 272 unanswerable refused, one period-less leak.', 'Code verifies each rewrite word by word and rejects most of them, which is the point.', 'On set 8 (38 questions), rewrites by Haiku, Sonnet, Opus, nine NVIDIA models and Gemini gave 0 wrong and 0 leaks; stronger models rescued more loosely worded questions.'], 8.4, 1.5, 4.3, 5.4, 15);
+  s = S(p, 'Test 3: seven planners on the same 55 questions');
+  bar(s, ['Opus', 'Sonnet', 'Haiku', 'MiniMax M3.1', 'Kimi K3.1', 'Nemotron Ultra', 'Nemotron Super'], [52, 52, 51, 33, 26, 23, 9], M, 1.4, 7.6, 5.0, ['1F6F54'], 'Questions answered (of 55)');
+  T(s, 'Questions answered, out of 55. Every plan was checked and run by code.', { x: M, y: 6.45, w: 7.6, h: 0.4, fontSize: 13, color: '5B6B64' });
+  bullets(s, ['Opus was wrong on 7 checked items. Another model was right on three of them: Kimi on the case fill rate (686 of 689), Haiku on receipts that failed the next count (15), Nemotron on the timed-out payments.', 'On the other four, no model was right.', 'Two planners agreeing did not prove an answer right: Sonnet and Haiku agreed with Opus on the wrong fill rate.'], 8.5, 1.5, 4.2, 5.2, 15);
+  s = S(p, 'Test 3: why planner mistakes got past the checks');
+  table(s, [['Mistake', 'Cause in our plan language'], ['Negative day counts', 'days_between(a, b) works out a minus b; models wrote it as (earlier, later), so filters such as "within 7 days" always passed'], ['One empty group', 'The provider bill reference was declared joinable but is empty in every row'], ['First day dropped', 'A date-only column compared with a date-and-time value'], ['Inflated sums', 'A join that repeats rows'], ['Range refused', 'The date rule wanted the exact date in every part of a plan']], M, 1.4, 12.1, [3.0, 9.1], 15);
+  T(s, 'These were faults in our plan language, not only in the models, so the fixes went into the language and the code checks, not into a better prompt.', { x: M, y: 4.3, w: 12.1, h: 1.1, fontSize: 17, bold: true, color: '12372A' });
+  s = S(p, 'Test 4: the panel chooses the layer');
+  flow(s, [['Panel plans', 'Opus, Sonnet and Haiku plan all 291 questions'], ['Vote by layer', 'Schema, ontology, knowledge; the layer is voted, not the number'], ['102 / 37 / 130', 'schema, ontology, knowledge; 22 refused'], ['Plan at its layer', 'Every model plans the 269 at the assigned layer; code refuses a plan beyond it'], ['Verify', 'Independent agents check 154 against the records']], 1.4, 2.5);
+  bar(s, ['Panel', 'Opus', 'Sonnet', 'Haiku'], [94.8, 94.4, 92.2, 84.8], M, 4.1, 7.0, 2.9, ['1F6F54'], 'Verified correct (%)');
+  bullets(s, ['Verified correct on 154 questions. The panel matched Opus; it did not beat it.', 'NVIDIA models ran as executors, not planners; their step-2 runs are in the repo but have no scorecard yet.', 'A list cut at 200 rows gave no count on "how many" questions; fixed so a cut list reports its true total.'], 8.0, 4.1, 4.7, 2.9, 14);
+  s = S(p, 'What the model benchmarks support');
+  table(s, [['Role', 'Decision', 'Evidence'], ['Answering', 'No model at answer time', 'Fabrication stayed above zero and varied by 10 to 20 points between repeats'], ['Planning (offline)', 'A model drafts; code checks; a person approves', 'Opus 94.4% verified; the panel 94.8%, no real gain'], ['Rewording', 'Optional, verified by code', '0 wrong numbers in the thin-layer runs; one known period-less leak'], ['Weak models', 'Not trusted to refuse or plan', 'Over-refused controls; answered only 9 to 33 of 55 plans'], ['Agreement', 'Not accepted as proof', 'Two planners agreed on a wrong answer']], M, 1.4, 12.1, [2.4, 4.2, 5.5], 15);
+  T(s, 'Limits: two NVIDIA models drove the refusal benchmark; Claude runs were subagents, not API calls at temperature 0; one store and one month; the question sets were written mostly by one author.', { x: M, y: 6.0, w: 12.1, h: 0.9, fontSize: 15, color: '5B6B64' });
+
   // ---- 4 REPEATABILITY
-  section(p, 4, 'Repeatability', 'By construction, and by test. The tests found bugs the question sets did not.');
+  section(p, 5, 'Repeatability', 'By construction, and by test. The tests found bugs the question sets did not.');
   s = S(p, 'Guard history: what the earlier versions taught');
   table(s, [['Version', 'What it was', 'Lesson'], ['Guard and catalogue', '47 reviewed templates; whole-sentence match; fixed SQL', 'Zero wrong answers on controls, but coverage was the weak point'], ['Ontology resolver', 'Schema, ontology, registry, then refuse; no templates', 'Typos and fillers make it refuse, never answer wrongly'], ['Planner + plan cache', 'Model proposes a plan; code checks and freezes it', 'Answers multi-table questions; same wording, same plan'], ['Meaning + learned + readings', 'Written-down meaning; learning kept in files', 'Replies written from meaning, not from wording']], M, 1.5, 12.1, [2.6, 4.9, 4.6], 16);
   s = S(p, 'How the same-reply guarantee is tested');
@@ -199,7 +293,7 @@ async function tech() {
   bullets(s, ['Variants: capitals, doubled spaces, dropped question mark, "Please," prefix, filler words, adjacent-letter typos, dropped period or dropped "in June 2026".', 'It found three bugs the question sets had not: doubled spaces broke one rule, "June 2026" was treated as filler so a question without it silently counted the whole period, and a free column word let "cases" through.', 'Typos and filler make an answerable question refuse (531 of 1,440 variants), never answer wrongly.'], M, 3.8, 12.1, 3.2, 17);
 
   // ---- 5 EVALUATION
-  section(p, 5, 'Evaluation', 'Blind checkers recompute from the raw files. Fixes go into layers; changed replies are rechecked.');
+  section(p, 6, 'Evaluation', 'Blind checkers recompute from the raw files. Fixes go into layers; changed replies are rechecked.');
   s = S(p, 'Question sets and method');
   table(s, [['Set', 'Questions'], ['benchmark-v2 (Q001 to Q313)', '313'], ['original set', '76'], ['holdouts 1 to 9', '43, 40, 44, 49, 57, 68, 67, 38, 17'], ['paraphrases', '25'], ['Total', '837']], M, 1.5, 6.0, [4.2, 1.8], 16);
   flow(s, [['Question', 'Asked of the answer path'], ['Blind checker', 'Sees only question, reply and raw CSVs'], ['Verdict', 'correct, correct-refusal, partly, wrong, wrongly-refused']], 4.4, 2.3);
@@ -215,7 +309,7 @@ async function tech() {
   bullets(s, ['Answer key for all of June: 157 bags, ₹41,605, 97.2 empty hours. The estimate uses 91.9 hours of long no-sale stretches.', 'Two blind rounds: Q299 first partly right, then correct after a wording fix and two disclosed choices (the usual gap ignores zero-minute gaps; units are rounded before the price).', 'Q299 covers all items: 358 packs, ₹50,482. Most is 5 kg atta; the other items are weaker and the reply says so.'], M, 3.8, 12.1, 3.1, 17);
 
   // ---- 6 OPERATIONS
-  section(p, 6, 'Operations and approvals', 'Who approves what, how to change the system safely, and where everything lives.');
+  section(p, 7, 'Operations and approvals', 'Who approves what, how to change the system safely, and where everything lives.');
   s = S(p, 'Human in the loop: who approves what');
   table(s, [['What', 'Decision on 5 Dec 2026', 'Note'], ['Stored plans (227)', 'All approved', 'Stale plan 2e1ed1eed3b57a70 removed (superseded by L56)'], ['Learned entries (67), readings (53)', 'All approved', 'R42 and R35 wording fixed first; L48 extended'], ['Metrics (139)', 'All confirmed by the owner', 'delivery_on_time_in_full now filters on arrived_ts'], ['Lost-sales replies (Q002, Q280, Q299)', 'Approved', 'Assumption and the 20 times usual-gap rule confirmed']], M, 1.4, 12.1, [3.8, 3.9, 4.4], 16);
   T(s, 'Owner of the store\'s numbers: Vinayak Pai. The checkers remain Claude checkers.', { x: M, y: 5.8, w: 12.1, h: 0.9, fontSize: 18, bold: true, color: '12372A' });
@@ -226,7 +320,9 @@ async function tech() {
   s = S(p, 'Risks and limits');
   cols(s, [['Coverage', 'Tested on 837 questions we have. Other wording mostly gets a refusal; any typo can make an answerable question refuse.', 1], ['Evidence', 'Checkers are Claude. The owner signed off on 5 Dec; question sets were written mostly by one author.', 2], ['Scope', 'One store, 1 to 28 June 2026. Another store needs its own spec and checks.', 3]], 1.5, 3.2, 3);
   T(s, 'Also: the conversation rules file is unreviewed, and no confidence level is supported because no rule for one has been agreed.', { x: M, y: 5.1, w: 12.1, h: 1.6, fontSize: 18 });
-  END(p, 'Open technical items', ['Run unseen wordings and a second author\'s questions, including ones that look answerable.', 'Repeat the hash test on another machine and Python version.', 'Decide how to extend to a second store or month.']);
+  { const e = p.addSlide({ masterName: 'DARK' }); note(e, 'What we learned');
+    e.addText('What we learned', { isTextBox: true, x: M, y: 0.6, w: 11.8, h: 1.0, fontFace: 'Cambria', fontSize: 44, bold: true, color: 'FFFFFF', margin: 0, valign: 'top' });
+    T(e, ['A machine can draft the words; only the business owner can write down what they mean.', 'Do not trust a model to refuse. Close the system around it: code decides what is answerable and what the number is.', 'Read the raw answers. The automated score said 5 and 15; reading them said 3 and 10.', 'Two models agreeing is not proof. Check against the raw records.', 'Fix in a layer, never in code for one question; whatever a run learns goes into the knowledge layer.', 'Test repeatability, not only accuracy: same replies across three hash seeds.', 'Keep a person in the loop for meaning and policy, and say the limits: one store, one month, mostly one author.'].map((t, i, a) => ({ text: t, options: { bullet: true, breakLine: i < a.length - 1, paraSpaceAfter: 12 } })), { x: M, y: 1.8, w: 11.9, h: 4.9, fontSize: 20, color: 'FFFFFF' }); }
   await save(p, 'Store014-Core-Architects.pptx');
 }
-tech().then(() => console.log('tech done'));
+tech().then(() => console.log('tech done', JSON.stringify(missing())));
