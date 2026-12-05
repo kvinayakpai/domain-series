@@ -159,7 +159,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Supply | How often the tables agree where they join | schema | see below  |
 | Stock | Units lost together | schema | see below  |
 | Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
-| Supply | Deliveries on a date: on time and in full | ontology | ERROR 'NoneType' object is not subscriptable shipments |
+| Supply | Deliveries on a date: on time and in full | ontology | see below  |
 | Stock | Value of the sales missed in the long stretches without a sale, at list price | knowledge | set by the question: times rupees |
 
 ## Sales
@@ -844,7 +844,7 @@ from pos_lines l join products p on p.sku = l.sku_scanned where {product:l.sku_s
 - **Caveat:** Weeks here are 1 to 7 and 8 to 14 June, not calendar weeks.
 
 ```sql
-with w as (select sku, sum(case when date between '2026-06-01' and '2026-06-07' then units_sold end) week_1, sum(case when date between '2026-06-08' and '2026-06-14' then units_sold end) week_2 from daily_sales where {product:sku} group by sku)
+with w as (select sku, sum(case when date between (select min(date) from daily_sales) and date((select min(date) from daily_sales),'+6 day') then units_sold end) week_1, sum(case when date between date((select min(date) from daily_sales),'+7 day') and date((select min(date) from daily_sales),'+13 day') then units_sold end) week_2 from daily_sales where {product:sku} group by sku)
 select sku, week_1, week_2, round(100.0*(week_2-week_1)/week_1,1) change_pct, case when week_2 < week_1/2.0 then 'fell by more than half' else '' end flag from w order by 4
 ```
 
@@ -1223,7 +1223,7 @@ select date, sku, units_sold from daily_sales where {product:sku} and {window:da
 - **Caveat:** Till lines start on 4 May; daily_sales starts on 1 June. Only the followed items.
 
 ```sql
-select round(sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end),0) may_4_to_31_inr, round(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end),0) june_1_to_28_inr, round(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end)-sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end),0) difference_inr, round(100.0*(sum(case when substr(bill_ts,1,10) between '2026-06-01' and '2026-06-28' then line_amount end)/sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-05-31' then line_amount end)-1),1) change_pct from pos_lines
+with per as (select (select min(date) from daily_sales) cs, (select max(date) from daily_sales) ce, date((select min(date) from daily_sales),'-28 day') ps, date((select min(date) from daily_sales),'-1 day') pe) select round(sum(case when substr(bill_ts,1,10) between (select ps from per) and (select pe from per) then line_amount end),0) may_4_to_31_inr, round(sum(case when substr(bill_ts,1,10) between (select cs from per) and (select ce from per) then line_amount end),0) june_1_to_28_inr, round(sum(case when substr(bill_ts,1,10) between (select cs from per) and (select ce from per) then line_amount end)-sum(case when substr(bill_ts,1,10) between (select ps from per) and (select pe from per) then line_amount end),0) difference_inr, round(100.0*(sum(case when substr(bill_ts,1,10) between (select cs from per) and (select ce from per) then line_amount end)/sum(case when substr(bill_ts,1,10) between (select ps from per) and (select pe from per) then line_amount end)-1),1) change_pct from pos_lines
 ```
 
 **June value:**
@@ -1349,7 +1349,7 @@ select d.date, case strftime('%w', d.date) when '0' then 'Sun' when '1' then 'Mo
 - **Caveat:** Only the eleven followed items are on the till lines, so this is not the whole basket; bills without till lines are not in it.
 
 ```sql
-with a as (select bill_id, tender from pos_payments where till_status='approved' group by bill_id having count(distinct tender)=1), l as (select substr(l.bill_ts,1,10) day, a.tender, sum(l.line_amount) rev from pos_lines l join a on a.bill_id=l.bill_id where substr(l.bill_ts,1,7)='2026-06' group by 1,2)
+with a as (select bill_id, tender from pos_payments where till_status='approved' group by bill_id having count(distinct tender)=1), l as (select substr(l.bill_ts,1,10) day, a.tender, sum(l.line_amount) rev from pos_lines l join a on a.bill_id=l.bill_id where substr(l.bill_ts,1,10) between (select min(date) from daily_sales) and (select max(date) from daily_sales) group by 1,2)
 select day, tender, round(rev,2) revenue_inr, round(100.0*rev/sum(rev) over (partition by day),1) share_pct from l union all select 'all June', tender, round(sum(rev),2), round(100.0*sum(rev)/(select sum(rev) from l),1) from l group by tender order by 1,2
 ```
 
@@ -1538,7 +1538,7 @@ select reason, sum(units) units from write_offs where {product:sku} group by rea
 ### Write-off rate
 
 - **Definition:** Units written off per unit sold, for the same products and days.
-- **Formula:** `write-off units / units sold (same SKU, 1 to 28 June)`
+- **Formula:** `write-off units / units sold (same SKU, over the days the sales records cover)`
 - **Layer:** Schema (data model)
 - **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs, daily_sales  
@@ -1546,7 +1546,7 @@ select reason, sum(units) units from write_offs where {product:sku} group by rea
 - **Caveat:** Waste and the empty shelf are one decision (rule 6): read it next to availability.
 
 ```sql
-select round(100.0*(select sum(units) from write_offs)/(select sum(units_sold) from daily_sales where sku in (select sku from write_offs) and date<='2026-06-28'),2)
+select round(100.0*(select sum(units) from write_offs)/(select sum(units_sold) from daily_sales where sku in (select sku from write_offs) and date<=(select max(date) from daily_sales)),2)
 ```
 
 **June value:**
@@ -3062,7 +3062,7 @@ select d.sku, d.delivered, coalesce(s.sold,0) sold, coalesce(w.written_off,0) wr
 - **Caveat:** No record gives the reason for a late arrival or for a day without a shipment.
 
 ```sql
-with d(day) as (select '2026-06-01' union all select date(day,'+1 day') from d where day<'2026-06-28')
+with d(day) as (select (select min(date) from daily_sales) union all select date(day,'+1 day') from d where day<(select max(date) from daily_sales))
 select 0 _order, day what, 'no shipment arrived' note, null hours_late from d where day not in (select substr(arrived_ts,1,10) from shipments)
 union all select 1, shipment_id, 'arrived '||substr(arrived_ts,1,16)||', slot '||substr(slot_start,12,5)||'-'||substr(slot_end,12,5), round((julianday(arrived_ts)-julianday(slot_end))*24,2) from shipments where arrived_ts>slot_end order by 1,2
 ```
@@ -3164,7 +3164,33 @@ from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where 
 
 **June value:**
 
-ERROR 'NoneType' object is not subscriptable
+| shipment_id | arrived_ts | slot_start | slot_end | on_time | lines | lines_not_in_full |
+|---|---|---|---|---|---|---|
+| SHP-260601 | 2026-06-01T06:20 | 2026-06-01T06:00 | 2026-06-01T06:30 | 1 | 2 | 0 |
+| SHP-260602 | 2026-06-02T06:00 | 2026-06-02T06:00 | 2026-06-02T06:30 | 1 | 1 | 0 |
+| SHP-260603 | 2026-06-03T06:16 | 2026-06-03T06:00 | 2026-06-03T06:30 | 1 | 5 | 0 |
+| SHP-260604 | 2026-06-04T06:00 | 2026-06-04T06:00 | 2026-06-04T06:30 | 1 | 1 | 0 |
+| SHP-260605 | 2026-06-05T06:21 | 2026-06-05T06:00 | 2026-06-05T06:30 | 1 | 3 | 0 |
+| SHP-260606 | 2026-06-06T06:12 | 2026-06-06T06:00 | 2026-06-06T06:30 | 1 | 4 | 0 |
+| SHP-260607 | 2026-06-07T06:10 | 2026-06-07T06:00 | 2026-06-07T06:30 | 1 | 2 | 0 |
+| SHP-260608 | 2026-06-08T06:06 | 2026-06-08T06:00 | 2026-06-08T06:30 | 1 | 4 | 0 |
+| SHP-260609 | 2026-06-09T06:17 | 2026-06-09T06:00 | 2026-06-09T06:30 | 1 | 3 | 0 |
+| SHP-260611 | 2026-06-11T08:21 | 2026-06-11T06:00 | 2026-06-11T06:30 | 0 | 5 | 1 |
+| SHP-260613 | 2026-06-13T06:16 | 2026-06-13T06:00 | 2026-06-13T06:30 | 1 | 4 | 1 |
+| SHP-260614 | 2026-06-14T06:16 | 2026-06-14T06:00 | 2026-06-14T06:30 | 1 | 3 | 0 |
+| SHP-260615 | 2026-06-15T08:08 | 2026-06-15T06:00 | 2026-06-15T06:30 | 0 | 1 | 0 |
+| SHP-260616 | 2026-06-16T06:09 | 2026-06-16T06:00 | 2026-06-16T06:30 | 1 | 3 | 0 |
+| SHP-260617 | 2026-06-17T06:03 | 2026-06-17T06:00 | 2026-06-17T06:30 | 1 | 3 | 0 |
+| SHP-260618 | 2026-06-18T06:02 | 2026-06-18T06:00 | 2026-06-18T06:30 | 1 | 1 | 0 |
+| SHP-260619 | 2026-06-19T06:03 | 2026-06-19T06:00 | 2026-06-19T06:30 | 1 | 3 | 0 |
+| SHP-260620 | 2026-06-20T06:22 | 2026-06-20T06:00 | 2026-06-20T06:30 | 1 | 4 | 0 |
+| SHP-260622 | 2026-06-22T06:12 | 2026-06-22T06:00 | 2026-06-22T06:30 | 1 | 4 | 0 |
+| SHP-260623 | 2026-06-23T06:18 | 2026-06-23T06:00 | 2026-06-23T06:30 | 1 | 3 | 0 |
+| SHP-260624 | 2026-06-24T06:07 | 2026-06-24T06:00 | 2026-06-24T06:30 | 1 | 1 | 0 |
+| SHP-260625 | 2026-06-25T06:13 | 2026-06-25T06:00 | 2026-06-25T06:30 | 1 | 2 | 0 |
+| SHP-260626 | 2026-06-26T06:20 | 2026-06-26T06:00 | 2026-06-26T06:30 | 1 | 3 | 0 |
+| SHP-260627 | 2026-06-27T06:05 | 2026-06-27T06:00 | 2026-06-27T06:30 | 1 | 3 | 0 |
+| SHP-260628 | 2026-06-28T06:07 | 2026-06-28T06:00 | 2026-06-28T06:30 | 1 | 2 | 0 |
 
 
 ## Payments
