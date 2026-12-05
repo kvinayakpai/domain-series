@@ -3,7 +3,7 @@
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
 - **Metrics:** 139
-- **Ontology metrics (defined in the ontology):** 18; **derived (proposed here, owner to confirm):** 121
+- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 121
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -159,7 +159,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Supply | How often the tables agree where they join | schema | see below  |
 | Stock | Units lost together | schema | see below  |
 | Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
-| Supply | Deliveries on a date: on time and in full | ontology | see below  |
+| Supply | Deliveries on a date: on time and in full | ontology | ERROR 'NoneType' object is not subscriptable shipments |
 | Stock | Value of the sales missed in the long stretches without a sale, at list price | knowledge | set by the question: times rupees |
 
 ## Sales
@@ -169,7 +169,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 - **Definition:** Packs sold of the eleven followed items.
 - **Formula:** `sum(daily_sales.units_sold)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** units
 - **Caveat:** Only the eleven followed items, not the whole store.
@@ -187,7 +187,7 @@ select sum(units_sold) from daily_sales
 - **Definition:** Rupees sold of the eleven followed items.
 - **Formula:** `sum(daily_sales.revenue_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** rupees
 - **Caveat:** Not the store's takings: takings come from approved payments.
@@ -205,7 +205,7 @@ select round(sum(revenue_inr),2) from daily_sales
 - **Definition:** Revenue per unit sold.
 - **Formula:** `revenue / units_sold`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** rupees per unit
 - **Caveat:** Mixes pack sizes; use per product for meaning.
@@ -259,7 +259,7 @@ select round(sum(amount_inr),2) from pos_payments where till_status='approved'
 - **Definition:** What one checkout cost on average.
 - **Formula:** `takings / bills`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** rupees
 - **Caveat:** Stand-in for what a shopper spent (basket_value): a bill is not a shopper.
@@ -277,7 +277,7 @@ select round(sum(amount_inr)*1.0/count(distinct bill_id),2) from pos_payments wh
 - **Definition:** Share of takings by way of paying.
 - **Formula:** `sum(amount of approved payments by tender) / takings`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** % of takings
 
@@ -299,7 +299,7 @@ select tender, round(sum(amount_inr)*100.0/(select sum(amount_inr) from pos_paym
 - **Definition:** Bills with more than one payment attempt.
 - **Formula:** `count(bills with more than one attempt)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** bills
 - **Caveat:** Retries after a failure or decline.
@@ -317,7 +317,7 @@ select count(*) from (select bill_id from pos_payments group by bill_id having c
 - **Definition:** Payment attempts beyond the first on a bill (each bill ends with one approved payment).
 - **Formula:** `count(attempts) - count(distinct bills)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** attempts
 - **Caveat:** The first attempt may fail, be declined or time out; a retry then pays.
@@ -335,7 +335,7 @@ select count(*) - count(distinct bill_id) from pos_payments
 - **Definition:** Average seconds from attempt 1 to attempt 2 on the same bill, split by how attempt 1 ended: 'failed: no response' or 'declined'.
 - **Formula:** `avg(attempt 2 ts - attempt 1 ts), per bill, by attempt 1 till_status`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** seconds
 - **Caveat:** Bills with a second attempt only. Counts bills, not shoppers.
@@ -388,7 +388,7 @@ select sku, price_inr, cost_inr, round(price_inr-cost_inr,2) as margin, round((p
 - **Definition:** For bills that have till lines and an approved payment: how many have an approved amount equal to the sum of their line amounts.
 - **Formula:** `count(bills where approved amount = sum(line_amount))`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines, pos_payments  
 - **Unit:** bills
 - **Caveat:** Till lines hold only the eleven followed items, so the line sum is below the bill amount whenever the basket had other items.
@@ -408,7 +408,7 @@ select count(*) bills_with_lines, sum(abs(a.amt - l.s) < 0.01) equal, sum(abs(a.
 - **Definition:** Packs sold of the chosen products, per product, and the weight they add up to where a pack is sold by weight (kg or g).
 - **Formula:** `sum(units_sold) per product; sum(units_sold x pack weight in kg)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales, products  
 - **Unit:** units and kg
 - **Caveat:** Packs of different sizes are counted, not weighed, in the units total; the weight total is the one to add up. Packs sold by volume (ml, L) have no weight here.
@@ -441,7 +441,7 @@ select 0 _order, sku, units, round(kg,2) kg from r union all select 1, 'all chos
 - **Definition:** For each day, the share of approved takings paid by each tender.
 - **Formula:** `sum(amount by tender) / sum(amount) per day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** percent
 - **Caveat:** Takings from approved payments (all items), not only the eleven followed items.
@@ -544,7 +544,7 @@ select substr(ts,1,10) day, tender, round(sum(amount_inr),2) rupees, round(100.0
 - **Definition:** Per product, the biggest percentage fall in units sold between two consecutive days; the largest fall overall is listed, ties together.
 - **Formula:** `(units - previous day's units) / previous day's units`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** percent
 - **Caveat:** Days after a zero-sale day are skipped (no percentage).
@@ -565,7 +565,7 @@ select d.sku, d.date, p.units_sold prev_units, d.units_sold units, round(100.0*(
 - **Definition:** Units of the chosen products on the till lines, divided by the days with a sale and by all the days asked about (cut to the days the till lines cover).
 - **Formula:** `sum(qty) / days with a sale; sum(qty) / calendar days`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** units per day
 - **Caveat:** A day with no sale (for example an empty shelf) counts only in the per-calendar-day figure.
@@ -585,7 +585,7 @@ select sum(qty) units, count(distinct substr(bill_ts,1,10)) selling_days, cast(j
 - **Definition:** Units of the chosen products sold in each 7-day week, counted from the first day asked about, and the total.
 - **Formula:** `sum(units_sold) by 7-day week`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** units
 - **Caveat:** A last week shorter than 7 days is shown with its own dates. The row with no week number is the total.
@@ -609,7 +609,7 @@ select 0 _order, cast((julianday(date)-julianday(:w_from))/7 as int)+1 week, min
 - **Definition:** Units of each chosen product sold in each 7-day week, counted from the first day asked about, from the till lines.
 - **Formula:** `sum(qty) by product and 7-day week`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** units
 - **Caveat:** Till lines hold only the eleven followed products. A last week shorter than 7 days is shown with its own dates.
@@ -717,7 +717,7 @@ from pos_lines where {product:sku_scanned} and {window:bill_ts} group by 1, 2 or
 - **Definition:** Bills that hold at least one pack of every chosen product family (a family is the start of the product code: atta, oil, dal ...), each pair of families, and the bills with any followed product, from the till lines.
 - **Formula:** `count(bills holding every chosen family); count(bills holding each pair)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines, products  
 - **Unit:** bills
 - **Caveat:** A bill is one checkout, not a shopper: who bought is not recorded. Till lines hold only the eleven followed products.
@@ -773,7 +773,7 @@ order by 1, 2
 - **Definition:** Units of the chosen products sold in each hour of the chosen days, with the number of bills and the time of the last sale in the hour.
 - **Formula:** `sum(qty) by hour of bill_ts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** units
 - **Caveat:** An hour with no row had no sale. Whether the shelf was empty is not recorded.
@@ -807,7 +807,7 @@ select substr(bill_ts, 12, 2) hour, sum(qty) units, count(distinct bill_id) bill
 - **Definition:** For the chosen products: till lines and units, the list price, the lowest and highest unit price on a line, and the lines and units rung below the list price.
 - **Formula:** `count and sum(qty) of lines where unit_price < products.price_inr`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines, products  
 - **Unit:** units
 - **Caveat:** A markdown is not recorded as such; a line below the list price is the stand-in. Till lines hold only the eleven followed products.
@@ -838,7 +838,7 @@ from pos_lines l join products p on p.sku = l.sku_scanned where {product:l.sku_s
 - **Definition:** For each followed item: units sold in the first 7 days of June (1 to 7 June) and in the next 7 (8 to 14 June), and the change in percent, largest fall first.
 - **Formula:** `sum(units_sold) by 7-day week from 1 June`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** units
 - **Caveat:** Weeks here are 1 to 7 and 8 to 14 June, not calendar weeks.
@@ -869,7 +869,7 @@ select sku, week_1, week_2, round(100.0*(week_2-week_1)/week_1,1) change_pct, ca
 - **Definition:** For the chosen item over the chosen dates (till lines): selling days, units and the average per selling day on weekdays (Monday to Friday) and on weekends.
 - **Formula:** `avg(units per selling day) by day type`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** units
 - **Caveat:** A day with no sale is not counted. Till lines hold the followed items only.
@@ -890,7 +890,7 @@ select case when strftime('%w', d) in ('0','6') then 'weekend' else 'weekday' en
 - **Definition:** Packs sold of the chosen items on each of the chosen days (a day with no sale shows 0).
 - **Formula:** `daily_sales.units_sold by date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** units
 - **Caveat:** Only the eleven followed items. A zero is a day with no sale, which is not the same as a day without demand.
@@ -1217,7 +1217,7 @@ select date, sku, units_sold from daily_sales where {product:sku} and {window:da
 - **Definition:** Rupees sold of the eleven followed items from the till lines over 4 to 31 May and over 1 to 28 June (28 days each), and the difference in rupees and percent.
 - **Formula:** `sum(line_amount) by period`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** rupees
 - **Caveat:** Till lines start on 4 May; daily_sales starts on 1 June. Only the followed items.
@@ -1237,7 +1237,7 @@ select round(sum(case when substr(bill_ts,1,10) between '2026-05-04' and '2026-0
 - **Definition:** For the chosen items in June: units sold, revenue, the single cost and list price, and units x (price - cost) as the stand-in margin (product cost only).
 - **Formula:** `units * (price_inr - cost_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales, products  
 - **Unit:** rupees
 - **Caveat:** Each item has one cost and one list price, so this is not the profit actually made: promotions, shrink, wages and overheads are not in it.
@@ -1267,7 +1267,7 @@ select d.sku, sum(d.units_sold) units, round(sum(d.revenue_inr),0) revenue_inr, 
 - **Definition:** June revenue of the eleven followed items by product flow (DC = warehouse, DSD = direct to store), with each flow's share of the total.
 - **Formula:** `sum(revenue_inr) by products.flow / total`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales, products  
 - **Unit:** rupees
 - **Caveat:** Only the eleven followed items are in the records.
@@ -1288,7 +1288,7 @@ select p.flow, round(sum(d.revenue_inr),0) revenue_inr, round(100.0*sum(d.revenu
 - **Definition:** For the chosen items on the till lines (first to last day they cover): units, days with a sale, days the till lines cover, the average per selling day and the average per calendar day, and the days with no sale.
 - **Formula:** `units / days`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines  
 - **Unit:** units
 - **Caveat:** Till lines hold only the eleven followed items and cover the days shown, not all of May.
@@ -1319,7 +1319,7 @@ select sku, sum(q) units, count(*) selling_days, cast(julianday((select last_day
 - **Definition:** Revenue of the followed items for each day with its weekday, the average for the month, and the top five days.
 - **Formula:** `daily_sales revenue`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales  
 - **Unit:** rupees
 - **Caveat:** Only the eleven followed items are in the records; festivals are not recorded.
@@ -1343,7 +1343,7 @@ select d.date, case strftime('%w', d.date) when '0' then 'Sun' when '1' then 'Mo
 - **Definition:** For each day: the revenue of the till lines (eleven followed items) on bills whose approved payment was UPI, card or cash, and each tender's share of the day's till-line revenue; then the same for the whole month.
 - **Formula:** `pos_lines.line_amount joined to approved pos_payments on bill_id`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines, pos_payments  
 - **Unit:** rupees
 - **Caveat:** Only the eleven followed items are on the till lines, so this is not the whole basket; bills without till lines are not in it.
@@ -1453,7 +1453,7 @@ select day, tender, round(rev,2) revenue_inr, round(100.0*rev/sum(rev) over (par
 - **Definition:** For each June date after the first: how many product rows have forecasts.book_on_hand different from inventory_book.book_on_hand_close of the day before. Both are in units.
 - **Formula:** `forecasts.book_on_hand <> inventory_book.book_on_hand_close at date - 1 day, per date`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** forecasts, inventory_book  
 - **Unit:** dates
 - **Caveat:** 1 June has no previous day in the records.
@@ -1501,7 +1501,7 @@ group by f.date having differ>0 order by f.date
 - **Definition:** Units removed from stock as expired or damaged.
 - **Formula:** `sum(write_offs.units)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs  
 - **Unit:** units
 
@@ -1519,7 +1519,7 @@ select sum(units) from write_offs
 - **Definition:** Units written off, split by reason, for the chosen products (all products if none is named).
 - **Formula:** `sum(units) group by reason`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs  
 - **Unit:** units
 - **Caveat:** A product with no write-off of a reason has no row for it.
@@ -1540,7 +1540,7 @@ select reason, sum(units) units from write_offs where {product:sku} group by rea
 - **Definition:** Units written off per unit sold, for the same products and days.
 - **Formula:** `write-off units / units sold (same SKU, 1 to 28 June)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs, daily_sales  
 - **Unit:** %
 - **Caveat:** Waste and the empty shelf are one decision (rule 6): read it next to availability.
@@ -1606,7 +1606,7 @@ select sku, count(*) audits, sum(status='on shelf') on_shelf, round(100.0*avg(st
 - **Definition:** What the books believed was on hand at the close of the last day, per product.
 - **Formula:** `inventory_book.book_on_hand_close at max(date)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** inventory_book  
 - **Unit:** packs
 - **Caveat:** A belief (rule 1): last count + receipts - sales - write-offs. Not additive across products (pack sizes differ).
@@ -1636,7 +1636,7 @@ select sku, book_on_hand_close from inventory_book where date=(select max(date) 
 - **Definition:** Book stock at the last day divided by the average daily units sold in June.
 - **Formula:** `book_on_hand_close / avg daily units_sold`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** inventory_book, daily_sales  
 - **Unit:** days
 - **Caveat:** Based on the books, so it inherits their error (see count accuracy).
@@ -1666,7 +1666,7 @@ select b.sku, b.book_on_hand_close, round(s.avg_units,1) avg_daily_units, round(
 - **Definition:** Share of hand counts where the count agreed with the books (adjustment of zero).
 - **Formula:** `count(adjustment = 0) / count(counts)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** stock_counts  
 - **Unit:** %
 - **Caveat:** Counts look at the shelf and backroom (an observation); the books are a copy.
@@ -1684,7 +1684,7 @@ select round(100.0*avg(adjustment=0),1) from stock_counts
 - **Definition:** Net units added or removed by counts, and the total ignoring the sign.
 - **Formula:** `sum(adjustment); sum(abs(adjustment))`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** stock_counts  
 - **Unit:** packs
 - **Caveat:** Packs of different sizes are added together: read per product when it matters.
@@ -1704,7 +1704,7 @@ select sum(adjustment) net, sum(abs(adjustment)) gross from stock_counts
 - **Definition:** Average size of the correction as a share of the books before the count.
 - **Formula:** `avg(abs(adjustment) / book_before) where book_before > 0`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** stock_counts  
 - **Unit:** %
 
@@ -1722,7 +1722,7 @@ select round(100.0*avg(abs(adjustment)*1.0/book_before),1) from stock_counts whe
 - **Definition:** Units and crates delivered on the fresh routes.
 - **Formula:** `sum(units); sum(crates)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries  
 - **Unit:** units, crates
 
@@ -1742,7 +1742,7 @@ select sum(units) units, sum(crates) crates from fresh_deliveries
 - **Definition:** Days between delivery and use-by date.
 - **Formula:** `avg(use_by - delivery date)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries  
 - **Unit:** days
 
@@ -1760,7 +1760,7 @@ select round(avg(julianday(use_by)-julianday(substr(delivery_ts,1,10))),2) from 
 - **Definition:** The longest run of consecutive days, among the days the records cover, with no write-off row.
 - **Formula:** `longest run of days not in write_offs.date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** daily_sales, write_offs  
 - **Unit:** days
 - **Caveat:** Days after the last recorded day are not counted.
@@ -1780,7 +1780,7 @@ with days as (select distinct date d from daily_sales), z as (select d, row_numb
 - **Definition:** For each fresh SKU: units delivered, units written off as expired, units written off as damaged, and the expired share of delivered units.
 - **Formula:** `sum(expired write-off units) / sum(delivered units) per fresh SKU`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries, write_offs  
 - **Unit:** percent
 - **Caveat:** Write-offs of a SKU are not tied to a delivery, so this is a share of the period's units. Damaged units are shown apart and are not in the expired share.
@@ -1803,7 +1803,7 @@ select f.sku, f.delivered, coalesce(w.expired,0) written_off_expired, coalesce(w
 - **Definition:** Products with no write-off row and no shelf-audit row marked empty.
 - **Formula:** `products not in write_offs and not in shelf_audits where status = 'empty'`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** products, write_offs, shelf_audits  
 - **Unit:** products
 
@@ -1826,7 +1826,7 @@ select sku, name from products where sku not in (select sku from write_offs) and
 - **Definition:** Book stock at the close of the last recorded day times each product's single cost, per product and in total.
 - **Formula:** `sum(book_on_hand_close * cost_inr) at the last date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** inventory_book, products  
 - **Unit:** rupees
 - **Caveat:** The book figure is what the books believed; counts show it can be off.
@@ -1857,7 +1857,7 @@ select 0 _order, i.sku, i.book_on_hand_close, p.cost_inr, round(i.book_on_hand_c
 - **Definition:** Stock corrections of the chosen products valued at cost: warehouse adjustments, and store count adjustments times each product's single cost; net and gross (ignoring the sign), for each side and for both together.
 - **Formula:** `sum(value); sum(abs(value))`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** dc_stock_adjustments, stock_counts, products  
 - **Unit:** rupees
 - **Caveat:** Uses the single cost per product; a real cost may differ.
@@ -1879,7 +1879,7 @@ with t as (select 'warehouse' side, round(sum(value_at_cost_inr),2) net_inr, rou
 - **Definition:** Units written off as damaged or expired, and the stock counts' corrections split into losses and gains. Theft is not recorded as a reason.
 - **Formula:** `sum(write-off units) by reason; sum(count adjustment) where < 0 and where > 0`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs, stock_counts  
 - **Unit:** units
 - **Caveat:** Theft has no reason code; a count loss may be theft, error or mis-pick, the records cannot say.
@@ -1903,7 +1903,7 @@ select 0 _order, 'write-off: '||reason kind, sum(units) units from write_offs gr
 - **Definition:** For each chosen product: the stretches of trading time (first to last payment of each day) between two sales that are longer than the given multiple of the product's usual (median) time between sales, with the book stock that day, the units delivered during the stretch and the shelf audits that found it empty; then the total.
 - **Formula:** `trading hours between consecutive sales >= times x median, per product`
 - **Layer:** Knowledge (stand-in; the thing itself is not recorded)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, pos_lines, inventory_book, goods_receipts, fresh_deliveries, shelf_audits  
 - **Unit:** trading hours
 - **Caveat:** Shelf presence is not recorded. A long stretch with no sale of a product that usually sells every few minutes suggests an empty shelf; it does not prove one. Trading time runs from the first to the last payment of each day.
@@ -1939,7 +1939,7 @@ set by the question: times
 - **Definition:** Each correction of the chosen products' stock, in time order: the warehouse's adjustments with their reason, and the store's count corrections (counted minus book) with what triggered the count.
 - **Formula:** `dc_stock_adjustments rows; stock_counts rows where adjustment <> 0`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** dc_stock_adjustments, stock_counts  
 - **Unit:** units
 - **Caveat:** A correction says the count differed from the book, not why. Mirror-image corrections on lookalike items or neighbouring slots are one event (rule 5).
@@ -1984,7 +1984,7 @@ order by 1, 2, 3
 - **Definition:** Per product: the forecast per day, its spread (sigma), the reorder point, and how far the reorder point sits above one day's forecast, in days of forecast. The last row tests whether one multiple of sigma explains every row: reorder point = the next whole unit up from (forecast + z x sigma).
 - **Formula:** `(reorder_point - forecast) / forecast; the range of z for which every row has reorder_point = ceil(forecast + z x sigma)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** forecasts  
 - **Unit:** days
 - **Caveat:** The records do not say what the first term (one day's forecast) stands for, nor give a lead time or a service level: the fit is read from the numbers. 'Days above' includes the rounding up to a whole unit.
@@ -2016,7 +2016,7 @@ order by 1, 2
 - **Definition:** For each chosen product: the trading hours in its long stretches without a sale (as in no_sale_runs), the ordinary trading hours, the units sold per ordinary trading hour, and the units and till lines that rate would give in the long stretches. An estimate: it assumes shoppers came at the ordinary rate during the stretches.
 - **Formula:** `units missed = trading hours in long stretches x units sold / ordinary trading hours; lines missed = units missed x till lines / units`
 - **Layer:** Knowledge (stand-in; the thing itself is not recorded)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, pos_lines  
 - **Unit:** units
 - **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked, which can include hours before a shelf was empty. For milk, which sells mostly in the morning, a flat rate is less reliable for evening sell-outs.
@@ -2049,7 +2049,7 @@ set by the question: times
 - **Definition:** What the books believed was on hand at the close of each chosen day, for the chosen items.
 - **Formula:** `inventory_book.book_on_hand_close by date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** inventory_book  
 - **Unit:** packs
 - **Caveat:** A belief (last count + receipts - sales - write-offs), not a count.
@@ -2376,7 +2376,7 @@ select date, sku, book_on_hand_close from inventory_book where {product:sku} and
 - **Definition:** Each recorded shelf audit of the chosen items on the chosen days: when, which item, on shelf or empty.
 - **Formula:** `shelf_audits rows`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shelf_audits  
 - **Unit:** audits
 - **Caveat:** Audits are 11:00 snapshots on Tuesdays and Fridays, so most days have none.
@@ -2483,7 +2483,7 @@ select audit_ts, sku, status from shelf_audits where {product:sku} and {window:a
 - **Definition:** For the chosen items: how many shelf audits found the item on shelf out of all audits, and on how many days the book showed stock at the close out of all days, each in percent.
 - **Formula:** `avg(status = on shelf); avg(book_on_hand_close > 0)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shelf_audits, inventory_book  
 - **Unit:** percent
 - **Caveat:** Audits are 11:00 snapshots on two days a week; the book is a daily belief. A gap between them is the finding.
@@ -2505,7 +2505,7 @@ union all select 'book stock above zero at close', sum(book_on_hand_close>0), co
 - **Definition:** For each fresh item: units delivered in June, units written off as expired, and the share in percent (an item with no expired write-off shows 0).
 - **Formula:** `expired units / delivered units`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries, write_offs  
 - **Unit:** percent
 - **Caveat:** A write-off is dated by the day it was recorded, not by the delivery it came from.
@@ -2528,7 +2528,7 @@ select d.sku, d.delivered, coalesce(w.expired,0) expired, round(100.0*coalesce(w
 - **Definition:** For the chosen item over the chosen days: the sum of the forecast's units per day, the units sold, the difference and the forecast's excess over sales in percent.
 - **Formula:** `sum(forecast_units_per_day) vs sum(units_sold)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** forecasts, daily_sales  
 - **Unit:** units
 - **Caveat:** Sales are what shoppers could buy, not what they wanted: on a day the shelf was empty, sales understate demand.
@@ -2548,7 +2548,7 @@ select round(sum(f.forecast_units_per_day),2) forecast_units, sum(s.units_sold) 
 - **Definition:** Net value at cost of the chosen products' corrections for each day that has any, by side (warehouse adjustment, store count), with the running net of both sides together.
 - **Formula:** `adjustment value at cost by day and side`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** dc_stock_adjustments, stock_counts, products  
 - **Unit:** rupees
 - **Caveat:** Same single cost per product as the other cost figures.
@@ -2573,7 +2573,7 @@ select day, side, net_inr, round(sum(net_inr) over (order by day, side),2) runni
 - **Definition:** June write-offs of the chosen items by reason, and all reasons together.
 - **Formula:** `sum(units) by reason`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs  
 - **Unit:** units
 - **Caveat:** Theft is not a write-off reason in these records.
@@ -2595,7 +2595,7 @@ select 0 _order, reason, sum(units) units from write_offs where {product:sku} gr
 - **Definition:** Units lost in June: written off (damaged and expired), lost in count corrections, and both together; the units found in counts are shown apart, since they are not a loss. Theft has no reason code.
 - **Formula:** `write-offs + count-correction losses`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** write_offs, stock_counts  
 - **Unit:** units
 - **Caveat:** A count loss may be theft, error or mis-pick; the records cannot say.
@@ -2618,7 +2618,7 @@ select 0 _order, 'written off (damaged and expired)' what, sum(units) units from
 - **Definition:** For each chosen product: the units that missed_sales_at_normal_rate estimates for its long stretches without a sale, times the product's list price. An estimate: it assumes shoppers came at the ordinary rate during the stretches and paid the list price.
 - **Formula:** `value missed = units missed (as in missed_sales_at_normal_rate) x products.price_inr`
 - **Layer:** Knowledge (stand-in; the thing itself is not recorded)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, pos_lines, products  
 - **Unit:** rupees
 - **Caveat:** An estimate, not a record: shelf presence and shoppers who left are not recorded. A till line is one customer taking the product, so lines stand in for shoppers; whether the shelf was really empty in a stretch is not proved (see no_sale_runs). It applies one flat hourly rate, not the time-of-day pattern, and adds up every long stretch in the dates asked, which can include hours before a shelf was empty. The usual gap is the median of the gaps between sales that are not zero minutes (till times are to the minute). Units are rounded to whole packs before the price is applied, so the value can differ from the unrounded figure by a few rupees. Lost sales at list price, not lost profit: nothing here counts the margin, the other items a shopper would have bought, or shoppers who bought a substitute.
@@ -2674,7 +2674,7 @@ select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_s
 - **Definition:** Net over or under forecast relative to recorded units. Positive = forecast above sales.
 - **Formula:** `sum(forecast - sold) / sum(sold)`
 - **Layer:** Knowledge (stand-in; the thing itself is not recorded)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** forecasts, daily_sales  
 - **Unit:** %
 - **Caveat:** Same caveat as WMAPE.
@@ -2692,7 +2692,7 @@ select round(100.0*sum(f.forecast_units_per_day-s.units_sold)/sum(s.units_sold),
 - **Definition:** Units the system ordered, per the forecast rows.
 - **Formula:** `sum(ordered_units)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** forecasts  
 - **Unit:** units
 
@@ -2713,7 +2713,7 @@ select sum(ordered_units) from forecasts
 - **Definition:** Cases asked of the warehouse on store orders.
 - **Formula:** `sum(store_orders.cases)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** store_orders  
 - **Unit:** cases
 
@@ -2731,7 +2731,7 @@ select sum(cases) from store_orders
 - **Definition:** Distinct store orders.
 - **Formula:** `count(distinct order_id)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** store_orders  
 - **Unit:** orders
 
@@ -2767,7 +2767,7 @@ select round(100.0*sum(n.cases)/sum(o.cases),2) from store_orders o join shippin
 - **Definition:** Share of pick lines where cases confirmed equal cases ordered.
 - **Formula:** `count(cases_confirmed = cases_ordered) / count(pick lines)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pick_confirmations  
 - **Unit:** %
 - **Caveat:** Confirmation is by a scan of the slot label: it shows where the picker stood, not what they took (rule 7).
@@ -2847,7 +2847,7 @@ select sum(ontime and p.cases_confirmed=p.cases_ordered) good, count(*) lines, r
 - **Definition:** Share of goods-receipt lines booked as the right item and the units on the notice.
 - **Formula:** `count(asn_sku = sku_booked and asn_units = units_booked) / count(lines)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** goods_receipts  
 - **Unit:** %
 - **Caveat:** Booked by pallet-label scan against the notice: a copy of the notice, so agreement is expected. Check it against the next count (rule 8).
@@ -2867,7 +2867,7 @@ select round(100.0*avg(asn_sku=sku_booked and asn_units=units_booked),1) pct, co
 - **Definition:** Hours from the store order being created to the receipt of its line at the back door.
 - **Formula:** `received_ts - created_ts, joined order to notice line to receipt`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** store_orders, shipping_notice_lines, goods_receipts  
 - **Unit:** hours
 - **Caveat:** Stops at the back door; shelf time is not recorded (restock_times).
@@ -2885,7 +2885,7 @@ select round(avg((julianday(r.received_ts)-julianday(o.created_ts))*24),1) from 
 - **Definition:** Hours from dispatch to arrival of a truck.
 - **Formula:** `arrived_ts - dispatched_ts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shipments  
 - **Unit:** hours
 
@@ -2903,7 +2903,7 @@ select round(avg((julianday(arrived_ts)-julianday(dispatched_ts))*24),2) from sh
 - **Definition:** Average pallets on a truck.
 - **Formula:** `avg(shipments.pallets)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shipments  
 - **Unit:** pallets
 
@@ -2941,7 +2941,7 @@ select round(sum(n.cases*p.case_kg),1) from shipping_notice_lines n join product
 - **Definition:** Units and value at cost of corrections to warehouse stock.
 - **Formula:** `sum(units); sum(value_at_cost_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** dc_stock_adjustments  
 - **Unit:** units, rupees
 - **Caveat:** Mirror-image corrections on lookalike items or neighbouring slots are one event (rule 5).
@@ -2961,7 +2961,7 @@ select sum(units) units, sum(value_at_cost_inr) value_at_cost from dc_stock_adju
 - **Definition:** Notice weight of each pallet minus the weight of the cases on its notice lines (cases times case_kg).
 - **Formula:** `pallets.notice_kg - sum(shipping_notice_lines.cases * products.case_kg)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pallets, shipping_notice_lines, products  
 - **Unit:** kg
 - **Caveat:** Uses the notice's own lines; the real contents are not recorded.
@@ -3010,7 +3010,7 @@ select p.sscc, round(p.notice_kg - sum(n.cases*pr.case_kg),1) tare_kg from palle
 - **Definition:** For each fresh item: deliveries, and the fewest and most days of shelf life (use-by date minus delivery date) on arrival.
 - **Formula:** `use_by - delivery date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries  
 - **Unit:** days
 
@@ -3033,7 +3033,7 @@ select sku, count(*) deliveries, min(cast(julianday(use_by)-julianday(substr(del
 - **Definition:** For the chosen items in June: units delivered, units sold at the till and units written off, with the written-off units as a share of delivered.
 - **Formula:** `fresh_deliveries, daily_sales, write_offs by sku`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** fresh_deliveries, daily_sales, write_offs  
 - **Unit:** units
 - **Caveat:** Delivered minus sold minus written off need not be zero: counts and shrink are not tracked here.
@@ -3056,7 +3056,7 @@ select d.sku, d.delivered, coalesce(s.sold,0) sold, coalesce(w.written_off,0) wr
 - **Definition:** Each day of June on which no shipment arrived, and the shipments that did arrive late (after the end of their slot) with how many hours late.
 - **Formula:** `shipments by arrival day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shipments  
 - **Unit:** days
 - **Caveat:** No record gives the reason for a late arrival or for a day without a shipment.
@@ -3082,7 +3082,7 @@ union all select 1, shipment_id, 'arrived '||substr(arrived_ts,1,16)||', slot '|
 - **Definition:** Each vehicle on the June shipments with how many shipments it carried and the most hours after slot end any of them arrived; no driver is recorded.
 - **Formula:** `shipments by vehicle`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shipments  
 - **Unit:** shipments
 - **Caveat:** Drivers are not recorded; the vehicle is the nearest stand-in.
@@ -3102,7 +3102,7 @@ select vehicle, count(*) shipments, round(max((julianday(arrived_ts)-julianday(s
 - **Definition:** The twelve joins between Store 014's tables (pick confirmations, shipping notice, pallet labels, goods receipts, book stock, stock counts, shelf audits, till lines, payments, provider, settlements, refunds): rows compared, rows that agree, and whether the pair agrees on every row (a copy) or only on some (an observation).
 - **Formula:** `agree / compared per join`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pick_confirmations, shipping_notice_lines, pallets, goods_receipts, stock_counts, inventory_book, fresh_deliveries, daily_sales, write_offs, shelf_audits, pos_lines, pos_payments, psp_upi_report, upi_settlements, upi_refunds  
 - **Unit:** joins
 - **Caveat:** Where a join has no exact rule (timeouts and the provider) agreement means the provider also shows a failure.
@@ -3152,45 +3152,19 @@ union all select 12, 'provider and refunds', 'rrn: each refund names a success f
 - **Definition:** For shipments that arrived in the dates asked: arrival against the slot, pick lines, and lines whose confirmed cases differ from the order.
 - **Formula:** `arrived within slot; count(lines where cases_confirmed <> cases_ordered)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** shipments, pick_confirmations  
 - **Unit:** shipments
 - **Caveat:** In full here means the warehouse's own confirmation, by a scan of the slot label: it does not show what was on the pallet. Check later stock corrections.
 
 ```sql
 select s.shipment_id, s.arrived_ts, s.slot_start, s.slot_end, (s.arrived_ts>=s.slot_start and s.arrived_ts<=s.slot_end) on_time, count(p.shipment_id) lines, sum(p.cases_confirmed<>p.cases_ordered) lines_not_in_full
-from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.dispatched_ts} group by 1,2,3,4 order by 2
+from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where {window:s.arrived_ts} group by 1,2,3,4 order by 2
 ```
 
 **June value:**
 
-| shipment_id | arrived_ts | slot_start | slot_end | on_time | lines | lines_not_in_full |
-|---|---|---|---|---|---|---|
-| SHP-260601 | 2026-06-01T06:20 | 2026-06-01T06:00 | 2026-06-01T06:30 | 1 | 2 | 0 |
-| SHP-260602 | 2026-06-02T06:00 | 2026-06-02T06:00 | 2026-06-02T06:30 | 1 | 1 | 0 |
-| SHP-260603 | 2026-06-03T06:16 | 2026-06-03T06:00 | 2026-06-03T06:30 | 1 | 5 | 0 |
-| SHP-260604 | 2026-06-04T06:00 | 2026-06-04T06:00 | 2026-06-04T06:30 | 1 | 1 | 0 |
-| SHP-260605 | 2026-06-05T06:21 | 2026-06-05T06:00 | 2026-06-05T06:30 | 1 | 3 | 0 |
-| SHP-260606 | 2026-06-06T06:12 | 2026-06-06T06:00 | 2026-06-06T06:30 | 1 | 4 | 0 |
-| SHP-260607 | 2026-06-07T06:10 | 2026-06-07T06:00 | 2026-06-07T06:30 | 1 | 2 | 0 |
-| SHP-260608 | 2026-06-08T06:06 | 2026-06-08T06:00 | 2026-06-08T06:30 | 1 | 4 | 0 |
-| SHP-260609 | 2026-06-09T06:17 | 2026-06-09T06:00 | 2026-06-09T06:30 | 1 | 3 | 0 |
-| SHP-260611 | 2026-06-11T08:21 | 2026-06-11T06:00 | 2026-06-11T06:30 | 0 | 5 | 1 |
-| SHP-260613 | 2026-06-13T06:16 | 2026-06-13T06:00 | 2026-06-13T06:30 | 1 | 4 | 1 |
-| SHP-260614 | 2026-06-14T06:16 | 2026-06-14T06:00 | 2026-06-14T06:30 | 1 | 3 | 0 |
-| SHP-260615 | 2026-06-15T08:08 | 2026-06-15T06:00 | 2026-06-15T06:30 | 0 | 1 | 0 |
-| SHP-260616 | 2026-06-16T06:09 | 2026-06-16T06:00 | 2026-06-16T06:30 | 1 | 3 | 0 |
-| SHP-260617 | 2026-06-17T06:03 | 2026-06-17T06:00 | 2026-06-17T06:30 | 1 | 3 | 0 |
-| SHP-260618 | 2026-06-18T06:02 | 2026-06-18T06:00 | 2026-06-18T06:30 | 1 | 1 | 0 |
-| SHP-260619 | 2026-06-19T06:03 | 2026-06-19T06:00 | 2026-06-19T06:30 | 1 | 3 | 0 |
-| SHP-260620 | 2026-06-20T06:22 | 2026-06-20T06:00 | 2026-06-20T06:30 | 1 | 4 | 0 |
-| SHP-260622 | 2026-06-22T06:12 | 2026-06-22T06:00 | 2026-06-22T06:30 | 1 | 4 | 0 |
-| SHP-260623 | 2026-06-23T06:18 | 2026-06-23T06:00 | 2026-06-23T06:30 | 1 | 3 | 0 |
-| SHP-260624 | 2026-06-24T06:07 | 2026-06-24T06:00 | 2026-06-24T06:30 | 1 | 1 | 0 |
-| SHP-260625 | 2026-06-25T06:13 | 2026-06-25T06:00 | 2026-06-25T06:30 | 1 | 2 | 0 |
-| SHP-260626 | 2026-06-26T06:20 | 2026-06-26T06:00 | 2026-06-26T06:30 | 1 | 3 | 0 |
-| SHP-260627 | 2026-06-27T06:05 | 2026-06-27T06:00 | 2026-06-27T06:30 | 1 | 3 | 0 |
-| SHP-260628 | 2026-06-28T06:07 | 2026-06-28T06:00 | 2026-06-28T06:30 | 1 | 2 | 0 |
+ERROR 'NoneType' object is not subscriptable
 
 
 ## Payments
@@ -3200,7 +3174,7 @@ from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where 
 - **Definition:** Attempts to pay by UPI at the till.
 - **Formula:** `count(attempts where tender = 'UPI')`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** attempts
 
@@ -3218,7 +3192,7 @@ select count(*) from pos_payments where tender='UPI'
 - **Definition:** Share of UPI attempts the till marked approved.
 - **Formula:** `approved / UPI attempts`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** %
 - **Caveat:** A timeout is a question, not a failure (rule 9): UPI's final status decides.
@@ -3296,7 +3270,7 @@ select sum(till_status='failed: no response') timeouts, round(100.0*avg(till_sta
 - **Definition:** Share of the provider's transactions with final status success.
 - **Formula:** `count(status = 'success') / count(transactions)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report  
 - **Unit:** %
 - **Caveat:** The provider's report is the final word on whether the customer was debited (rule 9).
@@ -3338,7 +3312,7 @@ select count(*) n, round(sum(amount_inr),2) rupees from psp_upi_report where sta
 - **Definition:** Customer complaints, split by kind, with rupees disputed.
 - **Formula:** `count(*), sum(amount_inr) group by kind`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** customer_complaints  
 - **Unit:** complaints
 
@@ -3359,7 +3333,7 @@ select kind, count(*) n, round(sum(amount_inr),2) rupees from customer_complaint
 - **Definition:** Complaints relative to bills.
 - **Formula:** `complaints / bills * 10000`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** customer_complaints, pos_payments  
 - **Unit:** per 10,000 bills
 
@@ -3377,7 +3351,7 @@ select round(10000.0*(select count(*) from customer_complaints)/(select count(di
 - **Definition:** UPI refunds sent back, with rupees.
 - **Formula:** `count(*), sum(amount_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_refunds  
 - **Unit:** refunds, rupees
 
@@ -3397,7 +3371,7 @@ select count(*) n, round(sum(amount_inr),2) rupees, sum(completed_ts is not null
 - **Definition:** Share of extra debits that have a refund.
 - **Formula:** `extra debits with a refund / extra debits`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report, pos_payments, upi_refunds  
 - **Unit:** %
 
@@ -3453,7 +3427,7 @@ median 3.0, max 5.0 (n = 23)
 - **Definition:** Gross credited, refunds, merchant discount (MDR) and net, for the month.
 - **Formula:** `sum(gross_inr), sum(refunds_inr), sum(mdr_inr), sum(net_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** rupees
 - **Caveat:** One row per day; covers 2 to 30 June. The MDR column is 0 in every row of these records, so net = gross - refunds.
@@ -3473,7 +3447,7 @@ select round(sum(gross_inr),2) gross, round(sum(refunds_inr),2) refunds, round(s
 - **Definition:** Merchant discount as a share of gross UPI credited.
 - **Formula:** `sum(mdr_inr) / sum(gross_inr)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** %
 - **Caveat:** Zero in these records: no merchant discount was charged on UPI.
@@ -3491,7 +3465,7 @@ select round(100.0*sum(mdr_inr)/sum(gross_inr),3) from upi_settlements
 - **Definition:** Days on which the settlement arithmetic holds.
 - **Formula:** `count(abs(gross - refunds - mdr - net) < 0.01) / days`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** days
 - **Caveat:** A copy: arithmetic on its own row. A check against the provider's report is a better contradiction.
@@ -3511,7 +3485,7 @@ select sum(abs(gross_inr-refunds_inr-mdr_inr-net_inr)<0.01) ok, count(*) days fr
 - **Definition:** For bills where a UPI attempt did not succeed (declined, failed or no response): the tender of the approved payment that ended the bill, counted by tender. Bills with no approved payment show as none (gave up), with 0 when there are none.
 - **Formula:** `count(bills with a non-approved UPI attempt) by tender of the approved payment`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** bills
 - **Caveat:** Shoppers who left before a bill existed are not recorded. A bill that ends with an approved payment of any tender is not a walk-out.
@@ -3536,7 +3510,7 @@ select final_tender, count(*) bills from e group by 1 union all select 'none (ga
 - **Definition:** Bills with more than one distinct tender among approved payments, shown beside bills where more than one tender was only attempted.
 - **Formula:** `count(bills with >1 distinct approved tender); count(bills with >1 distinct attempted tender)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** bills
 - **Caveat:** A failed attempt followed by another tender is a retry, not a split payment.
@@ -3557,7 +3531,7 @@ select sum(approved_tenders>1) paid_two_ways, sum(attempted_tenders>1) tried_mor
 - **Definition:** For each bill with extra debits: its approved payment plus the provider successes with no till payment that the refunds table links to the bill by rrn, or, with no refund, that match a till timeout on start time and amount.
 - **Formula:** `1 + count(refunded provider successes with no till payment) per bill`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_refunds, psp_upi_report, pos_payments  
 - **Unit:** bills
 - **Caveat:** Bills are not customers: shopper identity is not recorded. An extra debit with no refund is tied to its bill by start time and amount, a match and not a link (the till keeps no rrn for a timeout).
@@ -3622,7 +3596,7 @@ select s.status provider_status, count(*) timeouts from pos_payments p join psp_
 - **Definition:** Hours from a refund's requested_ts to its completed_ts, median and maximum.
 - **Formula:** `median(completed_ts - requested_ts)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_refunds  
 - **Unit:** hours
 - **Caveat:** Measured from the request, not from the customer's debit.
@@ -3640,7 +3614,7 @@ median 72.0, max 120.0 (n = 23)
 - **Definition:** Hours from a complaint's complaint_ts to its resolved_ts, for resolved complaints: median and maximum, and how many were resolved.
 - **Formula:** `median(resolved_ts - complaint_ts) where resolved_ts is not null`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** customer_complaints  
 - **Unit:** hours
 
@@ -3658,7 +3632,7 @@ median 72.0, max 120.0 (n = 26)
 - **Definition:** Seconds from initiated_ts to status_ts on the provider's success rows: median and maximum.
 - **Formula:** `median(status_ts - initiated_ts) where status = 'success'`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report  
 - **Unit:** seconds
 
@@ -3676,7 +3650,7 @@ median 0.0, max 97206.0 (n = 18410)
 - **Definition:** Approved UPI bills above a given amount, their takings, and what a fee of a given percentage per bill, capped at a given amount, would cost.
 - **Formula:** `count(bills); sum(amount); sum(min(rate x amount, cap))`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** rupees
 - **Caveat:** A what-if: the amount, the rate and the cap come from the question, not from the records.
@@ -3694,7 +3668,7 @@ set by the question: above, cap, rate pct
 - **Definition:** Bills with a declined attempt; of them, the bills where a declined UPI attempt was followed by another UPI attempt on the same bill (and how many declined attempts that was), and the bills where a declined attempt was followed by an attempt with another tender.
 - **Formula:** `count(distinct bills with a declined UPI attempt followed by a later UPI attempt)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** bills
 
@@ -3714,7 +3688,7 @@ select (select count(distinct bill_id) from pos_payments where tender='UPI' and 
 - **Definition:** Refunds whose completion came more than a given number of days after the provider's debit, and the longest wait.
 - **Formula:** `count(refunds where completed_ts - debit status_ts > days)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_refunds, psp_upi_report  
 - **Unit:** refunds
 - **Caveat:** The clock starts at the debit; from the refund request the wait is shorter.
@@ -3732,7 +3706,7 @@ set by the question: days
 - **Definition:** For each day: UPI approved payments as a share of all approved payments, and the overall share for all the days.
 - **Formula:** `count(approved UPI) / count(approved) per day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** percent
 - **Caveat:** The payments cover June only.
@@ -3780,7 +3754,7 @@ select 0 _order, substr(ts,1,10) day, count(*) approved, sum(tender='UPI') upi, 
 - **Definition:** For each till timeout: how many provider success rows with the same amount started within the given number of seconds.
 - **Formula:** `count(provider success rows within the seconds, same amount) per timeout`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, psp_upi_report  
 - **Unit:** timeouts
 - **Caveat:** Not one-to-one when any timeout has 0 or 2 or more candidates.
@@ -3798,7 +3772,7 @@ set by the question: seconds
 - **Definition:** Till attempts that failed or got no response, less the timeouts the provider shows as success; beside the provider's own failed and returned counts.
 - **Formula:** `till failed + timeouts - timeouts that succeeded`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, psp_upi_report  
 - **Unit:** payments
 - **Caveat:** Provider 'failed' includes bank declines the till also logged as declined.
@@ -3818,7 +3792,7 @@ select (select count(*) from pos_payments where tender='UPI' and till_status='fa
 - **Definition:** Each bill with at least the given number of attempts, with its attempts in order: tender and till status.
 - **Formula:** `group_concat(tender:till_status ordered by attempt) for bills with at least n attempts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** bills
 
@@ -3836,7 +3810,7 @@ set by the question: min attempts
 - **Definition:** Till attempts marked 'failed: no response' that the provider's report shows as a success (same start time and amount): by day, the bills they were on, how many of those bills then got an approved payment, and how long the provider took to confirm.
 - **Formula:** `count(till timeouts with a provider success) by day; bills with an approved payment after the timeout`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, psp_upi_report  
 - **Unit:** timeouts
 - **Caveat:** Matched on start time and amount, as the till keeps no rrn for a timeout. A timeout means not known yet; the provider's final status decides (rule 9).
@@ -3871,7 +3845,7 @@ order by 1, 2
 - **Definition:** UPI payments the provider completed that no approved till payment carries (same rrn): for each day asked about (a day with none shows 0), how many, how many the customer complained about, how many were refunded, how many were not; the total for the dates asked and for all the records; then each one not refunded with its bill and how the bill was paid in the end.
 - **Formula:** `provider successes whose rrn is on no approved till payment; complaints and refunds on the same rrn`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report, pos_payments, customer_complaints, upi_refunds  
 - **Unit:** payments
 - **Caveat:** The till keeps no rrn for a timeout, so the bill is matched on start time and amount. A credit is a provider success: why it sits in a ledger as suspense, and when finance may recognise it, is not in these records. A day with 0 had no such payment.
@@ -3940,7 +3914,7 @@ order by 1, 2
 - **Definition:** For each settlement day: the credits and gross in the settlement against the provider's successes of the day before (count and rupees); then how many days tie exactly. The settlement files hold daily totals with no rrn, so individual payments cannot be matched to them.
 - **Formula:** `settlement credits and gross = provider successes of the previous day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements, psp_upi_report  
 - **Unit:** payments
 - **Caveat:** Days that tie are not listed one by one; only days that differ are. The previous-day rule was found by trying the same day (1 of 29 days tie) and the previous day (29 of 29). A settlement day's provider successes may be missing at the edge of the records.
@@ -3967,7 +3941,7 @@ order by 1, 2
 - **Definition:** How many rows the provider's report holds, and how many have a bill reference (bill_ref).
 - **Formula:** `count(*); count(bill_ref)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report  
 - **Unit:** rows
 - **Caveat:** An empty bill reference means a provider row cannot be matched to a bill on it; the till's rrn is the join key.
@@ -3987,7 +3961,7 @@ select count(*) rows_, count(bill_ref) with_bill_ref, count(*) - count(bill_ref)
 - **Definition:** For the completed refunds: how many, and the shortest, mean, median and longest time from the store's request (requested_ts) to completion (completed_ts), in hours.
 - **Formula:** `completed_ts - requested_ts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_refunds  
 - **Unit:** hours
 - **Caveat:** This is the store's clock from its own request; the customer's wait from the provider's debit is a different clock (refund_wait_debit).
@@ -4008,7 +3982,7 @@ select (select count(*) from w) refunds, round((select min(h) from w),1) shortes
 - **Definition:** For resolved complaints: how many, and the shortest, mean, median and longest time from complaint_ts to resolved_ts, in hours.
 - **Formula:** `resolved_ts - complaint_ts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** customer_complaints  
 - **Unit:** hours
 - **Caveat:** Only resolved complaints count.
@@ -4029,7 +4003,7 @@ select (select count(*) from w) resolved, round((select min(h) from w),1) shorte
 - **Definition:** Each settlement date with refunds above zero and the refunds taken off that day; then the total of those and the total of the completed refunds in the refunds table, with how many there are.
 - **Formula:** `sum(upi_settlements.refunds_inr) vs sum(upi_refunds.amount_inr)`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements, upi_refunds  
 - **Unit:** rupees
 - **Caveat:** The settlement files hold daily totals with no rrn, so a refund cannot be matched to its day line by line.
@@ -4064,7 +4038,7 @@ order by 1, 2
 - **Definition:** For each day with a UPI timeout ('failed: no response'): how many, and the share of the day's UPI attempts; then the total.
 - **Formula:** `count(till_status = failed: no response) by day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** attempts
 - **Caveat:** Only UPI attempts can time out in these records.
@@ -4102,7 +4076,7 @@ union all select 1, 'all days', sum(till_status='failed: no response'), count(*)
 - **Definition:** Each hour with at least the chosen number of UPI timeouts: timeouts, UPI attempts that hour, the hour's timeout rate and how many times the month's overall rate that is.
 - **Formula:** `hourly timeout rate / monthly timeout rate`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** hours
 - **Caveat:** The hour is the till's clock hour.
@@ -4121,7 +4095,7 @@ set by the question: min timeouts
 - **Definition:** Every UPI attempt the till did not approve, by till status, with the total; and how many bills ended with an approved payment out of all bills with a payment attempt.
 - **Formula:** `count by till_status`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** attempts
 - **Caveat:** A not-approved attempt is not a lost sale: the shopper may have paid again.
@@ -4149,7 +4123,7 @@ union all select 3, 'bills with an approved payment', count(distinct bill_id) fr
 - **Definition:** For each day (by start time) of the provider's success rows: how many, and the mean, median and longest delay from initiated_ts to status_ts in seconds; the days where the longest delay passes a minute are shown first.
 - **Formula:** `status_ts - initiated_ts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report  
 - **Unit:** seconds
 - **Caveat:** A success row's delay is the provider's own clock.
@@ -4197,7 +4171,7 @@ select day, count(*) rows_, round(avg(s),1) mean_seconds, round((select avg(s) f
 - **Definition:** For each settlement day in the chosen window: day of week, credits, gross, refunds taken off and net, in rupees.
 - **Formula:** `upi_settlements by settlement_date`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** rupees
 - **Caveat:** A settlement day holds the previous day's provider successes (see settlement_vs_provider_successes).
@@ -4245,7 +4219,7 @@ select settlement_date, case strftime('%w', settlement_date) when '0' then 'Sun'
 - **Definition:** How many bills have till lines; of them how many have a line total equal to the approved payment amount and how many differ; and how many bills have an approved payment but no till lines.
 - **Formula:** `sum(line_amount) vs approved amount per bill`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_lines, pos_payments  
 - **Unit:** bills
 - **Caveat:** Till lines hold the eleven followed items only, so a bill's lines are only part of what was paid.
@@ -4266,7 +4240,7 @@ select (select count(*) from l) bills_with_lines, (select count(*) from l join a
 - **Definition:** Bills that were charged by UPI without an approved till payment (an extra debit): how many bills, over how many days, and how the bill was finally paid at the till (cash, card, or UPI again).
 - **Formula:** `approved till tender of each bill that has an extra debit`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report, upi_refunds, pos_payments  
 - **Unit:** bills
 - **Caveat:** The bill of an extra debit is found through the refund row or the timed-out till attempt with the same start time and amount.
@@ -4293,7 +4267,7 @@ union all select 2, 'finally paid by '||p.tender, count(*) from b join pos_payme
 - **Definition:** Till UPI timeouts ('failed: no response') on the chosen dates between two times of day (minutes after midnight), matched to the provider's row by start time and amount: success (debited, a late credit), returned (debited then returned by the bank), failed (never debited).
 - **Formula:** `provider status of each timeout`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments, psp_upi_report  
 - **Unit:** timeouts
 - **Caveat:** The till keeps no rrn for a timeout, so the match is by start time and amount.
@@ -4311,7 +4285,7 @@ set by the question: from minute, to minute
 - **Definition:** For each settlement day: its weekday, gross, credits, and the change in gross and credits from the day before.
 - **Formula:** `upi_settlements, day over day`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** rupees
 - **Caveat:** A settlement day holds the previous trading day's provider successes.
@@ -4359,7 +4333,7 @@ select settlement_date, case strftime('%w', settlement_date) when '0' then 'Sun'
 - **Definition:** The settlement days with the smallest net, split into days with credits and days with only refunds.
 - **Formula:** `upi_settlements by net`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** rupees
 - **Caveat:** A day with no credits holds only refunds.
@@ -4381,7 +4355,7 @@ select settlement_date, cast(upi_credits as int) credits, round(gross_inr,2) gro
 - **Definition:** June UPI attempts and how many were not approved: declined, till failed, no response; each as a share of all UPI attempts, and the technical failures with and without the timeouts.
 - **Formula:** `till_status of UPI attempts`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** pos_payments  
 - **Unit:** attempts
 - **Caveat:** Declines are the shopper's bank saying no; failures are technical; a decline is not a failure in this sense.
@@ -4401,7 +4375,7 @@ select (select count(*) from pos_payments where tender='UPI') upi_attempts, sum(
 - **Definition:** The fee (MDR) recorded in the settlements: total, and gross settled, so a fee that is recorded as nothing is visible beside what was settled.
 - **Formula:** `upi_settlements.mdr_inr`
 - **Layer:** Schema (data model)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** upi_settlements  
 - **Unit:** rupees
 - **Caveat:** A fee of zero means none is recorded as deducted, not that none was charged elsewhere.
@@ -4421,7 +4395,7 @@ select round(sum(mdr_inr),2) mdr_total_inr, round(sum(gross_inr),2) gross_inr, s
 - **Definition:** Provider successes with no approved till payment that had no completed refund by 29 June 2026, 09:00 (the review time the posts use).
 - **Formula:** `count(extra debits with no refund completed by 2026-06-29 09:00)`
 - **Layer:** Ontology (business definition)
-- **Source of definition:** proposed here from the recorded columns (owner to confirm)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report, pos_payments, upi_refunds  
 - **Unit:** payments
 - **Caveat:** At the 29 June review. The full records also hold a refund completed later on 29 June.

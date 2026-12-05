@@ -57,6 +57,11 @@ def window_table(metric):
         T = O.tables[short_names()[s]]
         if T["date"] and metric["settings"].get("window", "").split(".")[-1] == T["date"]:
             return T
+    for s in metric["sources"]:   # a time column of a dated source other than its main date (for example arrival, not dispatch)
+        T = O.tables[short_names()[s]]
+        col = metric["settings"].get("window", "").split(".")[-1]
+        if T["date"] and T["start"] and T["cols"].get(col, {}).get("kind") == "time":
+            return T
     return None
 
 
