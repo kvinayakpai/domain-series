@@ -1,0 +1,110 @@
+---
+title: "Same question, same answer: the technical steps in detail"
+description: "For engineers, part two: how the data model, semantic layer, ontology, conversation layer and planner are built, how the benchmark harness and the blind checks work, and what the continuous-integration job does and does not test."
+order: 226
+part: "on-honest"
+slug: "same-question-same-answer-the-steps-in-detail"
+pubDate: 2026-12-05
+updatedDate: 2026-12-05
+draft: false
+image: "og/same-question-same-answer-the-steps-in-detail.png"
+---
+
+import Picture from '../../components/figures/Picture.astro';
+
+The last post showed the architecture and the answer path. This one fills in the steps it left out: how each layer is built, how the offline planner and the benchmark harness work, how the blind checks are run, and what the automated pipeline tests. Each step below was read from the code in the repository, not from memory. Where something is not automated, I say so.
+
+## How is the data model built?
+
+The data model is generated from the records, not drawn by hand. A script reads the 21 CSV files and writes the tables, the columns (140 of them) and the links between tables. Keys are found by testing the data: a key is a set of columns whose values never repeat together. A link is accepted only when every value in the child column exists in the parent, and its cardinality (one to many, or one to one) comes from the same test. That gave 33 checked links and one daily-total link.
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/er.png" width={1057} height={1972} narrow zoom alt="Entity-relationship diagram of the 21 tables of Store 014 in three groups: store, warehouse and payments, with the join keys drawn between them." />
+
+Two things the test also finds are written into the model. Two columns are empty in every row (the bill reference in the provider's report, and the note on payments), so a question about them gets "no record" rather than a guess. And each time column is marked as a date only or a date with a time, which later decides whether an hour question can be answered at all.
+
+At run time the records are loaded into an in-memory SQLite database, one table per file. Every empty cell becomes NULL, so "no RRN" can be asked as `is_null`, and numeric columns are stored as numbers. An environment variable can shuffle the rows of every table, which is how we test that no answer depends on the order the rows were stored in.
+
+## How does the semantic layer bind a question to a metric?
+
+A metric is one fixed piece of SQL with marked places for what a question may set. There are three kinds of place.
+
+- `{product:<column>}` becomes `<column> in (...)` with one bound value per product, or `1=1` when no product is named.
+- `{window:<column>}` becomes a between-dates test on the first ten characters of the column.
+- `:<name>` is a value the question must give, such as a threshold or a rate. There is no default.
+
+Code writes these pieces and binds the values. Nothing from a question is ever pasted into SQL. A setting the metric does not declare is refused, so "OTIF for atta" works only if OTIF declares a product.
+
+Dates get two further checks. The window is cut to the dates the metric's source tables cover, and the reply says so in a note. If nothing of the window is covered, the metric is refused with the dates the records do hold. The window's table is the source whose date column the metric filters. Where a metric filters a different time column of a dated source, such as arrival rather than dispatch, the layer falls back to that source. That fallback came from the on-time-in-full fix.
+
+## How is the ontology built and checked?
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/ont_rules.png" width={1257} height={1211} narrow zoom alt="Diagram of the Store 014 ontology rules and the classes they act on." />
+
+The ontology is hand-written in Turtle: 33 classes and 12 rules, with SHACL shapes that say what a valid graph looks like. A second layer binds it to the data, mapping each class and code value to the table, column and value that holds it. Two scripts check it.
+
+`scripts/ontology/check.py` writes the ontology in more formats, validates the June graph against the shapes with pySHACL, runs the OWL 2 RL rules with owlrl, runs the HermiT reasoner through Owlready2 and asks three SPARQL questions of Oxigraph. It records what each tool said in a JSON file that the site's tests read.
+
+`check_bindings.py` checks the bindings four ways:
+
+1. pySHACL, with the base ontology merged in and OWL RL inference on.
+2. HermiT, to confirm the merged ontology is consistent.
+3. The data itself: every column and code value in the bindings exists in the CSV files, and every code value in the files is bound.
+4. Planted faults, to prove the checks can fail. A column in no table, a flag on a missing table and a bill that is also a table must each be caught.
+
+## How does the conversation layer work?
+
+Code keeps the state of a conversation, and a model may only propose the next step. A step is one of five kinds: a new question, a set of metrics to run, "show the working", a shortcut the knowledge layer says does not hold, or a sentence to check before it is published. Anything else is refused.
+
+The state holds what was calculated, the labels and limits (which only accumulate) and what the user said, which is never used as a record. The rules live in `conversation-rules.json`. For seven metrics it gives the label a reply must carry and, where relevant, what the figure stands in for. It also lists three shortcuts that look right and are not. One is starting the refund clock at the complaint, which drops the time between the extra debit and the complaint. Another is reading the till's status as final. The third is treating the refunds table as the list of who is still owed.
+
+The publishing check is a word check, not a reading of the sentence. It looks at numbers, the stated basis and confidence words. No confidence level is accepted, because no rule for one has been agreed. The tests use hand-written steps, and no model has been run on this layer yet.
+
+## How does the offline planner work?
+
+A model drafts a plan in a small fixed JSON form: a table, joins, conditions, groups, selected expressions, an order and a limit of at most 200 rows, plus the layer it believes answers the question. It never writes SQL and never writes the answer.
+
+Code then does five things.
+
+1. Refuses at once when the registry says no record can hold the question.
+2. Checks every table, column, join, value, function and aggregate against the ontology, and refuses what is not defined instead of repairing it.
+3. Checks the period, and requires every day, month-day and year in the question to appear in the plan.
+4. Compiles the SQL itself and runs it.
+5. Writes the reply from the rows and shows the plan in plain words.
+
+Two independent planners must produce agreeing results, or the system refuses. In the later panel round, Opus, Sonnet and Haiku voted on which layer should answer each of the 291 questions, and the 269 not refused outright were planned at the layer they were given. The known limit is unchanged: code checks the form of a plan, not its meaning, so a valid plan can answer a different question. The agreement rule and the plan in words are the guard against that.
+
+## How does the plan cache stay honest?
+
+A stored plan carries three fingerprints: of the records, of the logic, and of the reply it gave when it was accepted.
+
+- The data fingerprint hashes every record file. If it changes and the logic does not, the accepted steps run on the new records. The steps were accepted, not the numbers.
+- The logic fingerprint hashes the metric definitions, the gap list, the learned entries, the ontology (less the dates the records cover) and the date rules. If it changes, stored plans wait.
+- If the records and logic are both unchanged and a plan's reply no longer matches the accepted one, the plan is blocked and the reply says so. It is not guessed.
+
+Four commands keep the cache in order. `refresh` re-runs every plan after a logic change and re-stamps only those that give exactly their accepted reply. The others are left out until someone accepts them again. `newrecords` re-stamps the plans for new records. `clear` removes only plans nobody has reviewed. `review` records a person's approval of one plan.
+
+## How does the benchmark harness run?
+
+The text-to-SQL benchmarks run as GitHub Actions workflows. Each job starts a Postgres 16 service, generates a SQL file from the records and loads it into a database. It then checks that the question file still matches the data, and fails the job if regenerating it changes the file. Models are run as a matrix of four models and four conditions: schema only, or the hand-written OWL and SHACL pack, each with and without the "no record" line.
+
+The agent replies with one SQL query at a time, in a session that is read-only and has a 30-second statement timeout. Rows come back, cut to a fixed length, until the model gives its final answers or reaches the 40-turn cap. Each answer carries one of three verdicts: `answer`, `proxy` (a stand-in measure, with the basis named) or `no_record`. A failed API call is tried up to six times, and a model the service does not serve is recorded as such. Before the results are committed, a scrub script removes the throwaway passwords and API keys from every text file.
+
+## How do the blind checks work?
+
+A checker is an independent Claude agent. It sees the question, the reply and the raw CSV files, and nothing else: not the code, not the other checkers' verdicts. It recomputes the answer from the files and gives one of five verdicts: correct, correct refusal, partly right, wrong, or wrongly refused. After a round of fixes, the replies that changed are rechecked by a new checker, and the verdicts are kept with the run. The checkers are Claude, which is why the owner also reviews the plans, entries, readings and metrics before they are approved.
+
+## What does continuous integration test?
+
+This is the part that is not finished.
+
+The deploy workflow runs on every pull request and on main. It installs dependencies, builds the site, installs a browser and runs the site's end-to-end tests on desktop and mobile. Only a push to main that passes them is published to GitHub Pages. Those tests pin every number in the posts to the data files, which is why a figure in a post cannot drift from the data without a failing build.
+
+The answer layer's own tests are not in that job. The planner tests, the plan-cache tests, the conversation tests and the thin-layer tests are scripts that I run by hand. So is the repeatability check: it runs all 837 replies in separate processes with three hash seeds and compares the hashes. The benchmark workflows are separate and run on a push to a branch or on request. They need API-key secrets.
+
+So a change that makes the same question give a different answer would pass the deploy job. We catch it because we re-run the checks before each merge, not because a machine stops the merge. Adding the answer-layer tests and the three-seed hash comparison to the pull-request job is the next step, and the first thing I would do for anyone who wanted to run this in their own team.
+
+**A deterministic answer layer is only as good as the checks that run every time. Ours are written and pass; most of them still depend on someone remembering to run them.**
+
+This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding, as the objective is to learn from your responses.
+
+Curious to know what you think 🙏
