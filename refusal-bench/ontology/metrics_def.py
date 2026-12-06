@@ -39,7 +39,7 @@ m("count_variance_pct","Average count variance","Stock","schema","derived","Aver
 m("fresh_units","Fresh units delivered","Stock","schema","derived","Units and crates delivered on the fresh routes.","sum(units); sum(crates)","select sum(units) units, sum(crates) crates from fresh_deliveries",["fresh_deliveries"],"","units, crates","table")
 m("fresh_life","Shelf life at delivery","Stock","schema","derived","Days between delivery and use-by date.","avg(use_by - delivery date)","select round(avg(julianday(use_by)-julianday(substr(delivery_ts,1,10))),2) from fresh_deliveries",["fresh_deliveries"],"","days")
 # ---------------- forecast ----------------
-m("forecast_wmape","Forecast error (WMAPE vs recorded sales)","Forecast","knowledge","ontology","Total absolute gap between forecast and recorded units, divided by recorded units.","sum(abs(forecast - sold)) / sum(sold)","select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku",["forecasts","daily_sales"],"Rule 4: a forecast predicts demand, but demand is not recorded (forecast_vs_demand). Scored against recorded sales, it punishes forecasts for empty shelves.","%")
+m("forecast_wmape","Forecast error (WMAPE vs recorded sales)","Forecast","knowledge","ontology","Total absolute gap between forecast and recorded units, divided by recorded units.","sum(abs(forecast - sold)) / sum(sold)","select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku where {product:f.sku} and {window:f.date}",["forecasts","daily_sales"],"Rule 4: a forecast predicts demand, but demand is not recorded (forecast_vs_demand). Scored against recorded sales, it punishes forecasts for empty shelves.","%",settings={"product":"f.sku","window":"f.date"})
 m("forecast_bias","Forecast bias","Forecast","knowledge","derived","Net over or under forecast relative to recorded units. Positive = forecast above sales.","sum(forecast - sold) / sum(sold)","select round(100.0*sum(f.forecast_units_per_day-s.units_sold)/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku",["forecasts","daily_sales"],"Same caveat as WMAPE.","%")
 m("ordered_units","Units auto-ordered by the forecast","Forecast","schema","derived","Units the system ordered, per the forecast rows.","sum(ordered_units)","select sum(ordered_units) from forecasts",["forecasts"],"","units")
 # ---------------- supply ----------------
@@ -62,13 +62,13 @@ m("upi_success_till","UPI success rate (till view)","Payments","ontology","deriv
 m("upi_tech_fail","UPI technical failure rate","Payments","ontology","ontology","UPI attempts with till status 'failed' or 'failed: no response' divided by all UPI attempts.","count(failed + timeout) / UPI attempts","select sum(till_status in ('failed','failed: no response')) tech_failures_incl_timeouts, sum(till_status='failed') excl_timeouts, count(*) attempts, round(100.0*avg(till_status in ('failed','failed: no response')),2) pct_incl, round(100.0*avg(till_status='failed'),2) pct_excl from pos_payments where tender='UPI'",["pos_payments"],"'declined' is a business decline. Say whether timeouts are included.","%","table")
 m("upi_decline","UPI business decline rate","Payments","ontology","ontology","UPI attempts declined, divided by all UPI attempts.","count(declined) / UPI attempts","select sum(till_status='declined') declined, round(100.0*avg(till_status='declined'),2) pct from pos_payments where tender='UPI'",["pos_payments"],"","%","table")
 m("upi_timeout","UPI timeout rate","Payments","ontology","ontology","UPI attempts where the till heard nothing back.","count('failed: no response') / UPI attempts","select sum(till_status='failed: no response') timeouts, round(100.0*avg(till_status='failed: no response'),3) pct from pos_payments where tender='UPI'",["pos_payments"],"A timeout carries no rrn, so it cannot be joined to the provider's report.","%","table")
-m("upi_success_provider","UPI success rate (provider's final status)","Payments","ontology","derived","Share of the provider's transactions with final status success.","count(status = 'success') / count(transactions)","select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report),2) pct from psp_upi_report group by status order by n desc",["psp_upi_report"],"The provider's report is the final word on whether the customer was debited (rule 9).","%","table")
+m("upi_success_provider","UPI success rate (provider's final status)","Payments","ontology","derived","Share of the provider's transactions with final status success.","count(status = 'success') / count(transactions)","select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts}),2) pct from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts} group by status order by n desc",["psp_upi_report"],"The provider's report is the final word on whether the customer was debited (rule 9). Dates, when given, are the days the payment was started; days can be left out.","%","table",settings={"window":"initiated_ts","exclude_dates":"dates"})
 m("extra_debits","Extra debits","Payments","ontology","ontology","A provider success whose rrn has no approved till payment: the customer was charged and the till does not know.","count(provider success where rrn not in approved till payments)","select count(*) n, round(sum(amount_inr),2) rupees from psp_upi_report where status='success' and rrn not in (select rrn from pos_payments where till_status='approved' and rrn is not null)",["psp_upi_report","pos_payments"],"Until proven otherwise, a customer charged twice (rule 10). The bank's side is not recorded.","debits, rupees","table")
 m("complaints","Complaints about payments","Payments","schema","derived","Customer complaints, split by kind, with rupees disputed.","count(*), sum(amount_inr) group by kind","select kind, count(*) n, round(sum(amount_inr),2) rupees from customer_complaints group by kind order by kind",["customer_complaints"],"","complaints","table")
 m("complaint_rate","Complaints per 10,000 bills","Payments","ontology","derived","Complaints relative to bills.","complaints / bills * 10000","select round(10000.0*(select count(*) from customer_complaints)/(select count(distinct bill_id) from pos_payments where till_status='approved'),1)",["customer_complaints","pos_payments"],"","per 10,000 bills")
 m("refunds","Refunds","Payments","schema","derived","UPI refunds sent back, with rupees.","count(*), sum(amount_inr)","select count(*) n, round(sum(amount_inr),2) rupees, sum(completed_ts is not null) completed from upi_refunds",["upi_refunds"],"","refunds, rupees","table")
 m("refund_cover","Refund coverage of extra debits","Payments","ontology","derived","Share of extra debits that have a refund.","extra debits with a refund / extra debits","""select sum(rrn in (select rrn from upi_refunds)) refunded, count(*) extra_debits, round(100.0*avg(rrn in (select rrn from upi_refunds)),1) pct from psp_upi_report where status='success' and rrn not in (select rrn from pos_payments where till_status='approved' and rrn is not null)""",["psp_upi_report","pos_payments","upi_refunds"],"","%","table")
-m("refund_wait_debit","Refund wait (from the extra debit)","Payments","ontology","ontology","Days from the extra debit (provider status_ts) to the refund's completed_ts. The clock starts at the debit, not at the complaint (rule 11).","completed_ts - psp.status_ts","select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null",["upi_refunds","psp_upi_report"],"Say which clock. This is the customer's view.","days","median")
+m("refund_wait_debit","Refund wait (from the extra debit)","Payments","ontology","ontology","Days from the extra debit (provider status_ts) to the refund's completed_ts. The clock starts at the debit, not at the complaint (rule 11).","completed_ts - psp.status_ts","select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null and {window:p.status_ts}",["upi_refunds","psp_upi_report"],"Say which clock. This is the customer's view.","days","median",settings={"window":"p.status_ts"})
 m("refund_wait_complaint","Refund wait (from the complaint)","Payments","ontology","ontology","Days from the complaint to the refund's completion: the support view.","completed_ts - complaint_ts","select (julianday(r.completed_ts)-julianday(c.complaint_ts)) from upi_refunds r join customer_complaints c on c.rrn=r.rrn where r.completed_ts is not null",["upi_refunds","customer_complaints"],"","days","median")
 m("settlement_totals","UPI settlement totals","Payments","schema","derived","Gross credited, refunds, merchant discount (MDR) and net, for the month.","sum(gross_inr), sum(refunds_inr), sum(mdr_inr), sum(net_inr)","select round(sum(gross_inr),2) gross, round(sum(refunds_inr),2) refunds, round(sum(mdr_inr),2) mdr, round(sum(net_inr),2) net, sum(upi_credits) credits from upi_settlements",["upi_settlements"],"One row per day; covers 2 to 30 June. The MDR column is 0 in every row of these records, so net = gross - refunds.","rupees","table")
 m("mdr_rate","MDR rate","Payments","ontology","derived","Merchant discount as a share of gross UPI credited.","sum(mdr_inr) / sum(gross_inr)","select round(100.0*sum(mdr_inr)/sum(gross_inr),3) from upi_settlements",["upi_settlements"],"Zero in these records: no merchant discount was charged on UPI.","%")
@@ -376,3 +376,115 @@ from sold s join all_h a on a.sku = s.sku join products p on p.sku = s.sku left 
 select * from (select * from res union all select 'total', round(sum(hours_in_long_stretches), 1), null, sum(units_sold), sum(estimated_units_missed), null, sum(estimated_sales_value_missed_inr) from res) order by (sku = 'total'), sku
 """, ["pos_payments", "pos_lines", "products"],
   _b["caveats"].split(" For milk, which sells mostly")[0] + " The usual gap is the median of the gaps between sales that are not zero minutes (till times are to the minute). Units are rounded to whole packs before the price is applied, so the value can differ from the unrounded figure by a few rupees. Lost sales at list price, not lost profit: nothing here counts the margin, the other items a shopper would have bought, or shoppers who bought a substitute.", "rupees", "table", settings=_b["settings"])
+
+# ---------------- added after the human review of 6 Dec 2026 (five derived metrics for questions M08, P35, M23, P10, W45) ----------------
+m("write_offs_at_cost", "Write-offs at cost", "Stock", "schema", "derived",
+  "Units written off (expired or damaged) per product, with the value at the product's single recorded cost, largest value first. The products can be chosen.",
+  "sum(write_offs.units * products.cost_inr) by sku",
+  """select w.sku, p.name product, sum(w.units) units, p.cost_inr cost_per_unit_inr, round(sum(w.units * p.cost_inr), 2) value_at_cost_inr
+from write_offs w join products p on p.sku = w.sku where {product:w.sku} group by w.sku, p.name, p.cost_inr order by value_at_cost_inr desc, w.sku""",
+  ["write_offs", "products"],
+  "Cost is the one cost per product in the products table, not what each batch cost. A product with no write-off has no row. Write-offs are expired or damaged stock; theft and counting errors are not in this table.",
+  "rupees", "table", settings={"product": "w.sku"})
+
+m("upi_failure_rate_by_hour", "UPI failure rate by hour of the day", "Payments", "schema", "derived",
+  "For each hour of the day: UPI attempts, technical failures (failed, or failed with no response), declines, and each as a share of the attempts. Highest technical failure rate first. The dates can be chosen.",
+  "technical failures / UPI attempts, by hour of ts",
+  """select substr(ts, 12, 2) hour, count(*) upi_attempts, sum(till_status in ('failed', 'failed: no response')) tech_failures, sum(till_status = 'declined') declines,
+round(100.0 * sum(till_status in ('failed', 'failed: no response')) / count(*), 2) tech_fail_pct,
+round(100.0 * sum(till_status <> 'approved') / count(*), 2) not_approved_pct
+from pos_payments where tender = 'UPI' and {window:ts} group by 1 order by tech_fail_pct desc, hour""",
+  ["pos_payments"],
+  "Till status only: what the customer's bank did is not recorded. Technical failures are 'failed' and 'failed: no response'; a decline is the bank or customer saying no. Every attempt counts, so a bill with retries counts several times. An hour with few attempts can show an extreme rate.",
+  "%", "table", settings={"window": "ts"})
+
+m("units_by_weekday", "Units sold by day of the week", "Sales", "schema", "derived",
+  "Packs sold of the chosen items, added up per date and then averaged for each day of the week (Sun to Sat), highest average first. The items and dates can be chosen.",
+  "avg over dates of sum(units_sold per date), by weekday",
+  """with d as (select date, sum(units_sold) u from daily_sales where {product:sku} and {window:date} group by date)
+select case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday,
+count(*) days, sum(u) total_units, round(avg(u), 1) avg_units_per_day from d group by strftime('%w', date) order by avg(u) desc, strftime('%w', date)""",
+  ["daily_sales"],
+  "Only the eleven followed items, and only the days the sales records cover, so each weekday has four or five dates. A zero is a day with no sale, not a day without demand.",
+  "units", "table", settings={"product": "sku", "window": "date"})
+
+m("upi_success_by_day", "UPI success rate by day", "Payments", "schema", "derived",
+  "For each day: UPI attempts, how many the till approved, and the share approved, lowest share first. The dates can be chosen.",
+  "approved UPI attempts / UPI attempts, by day of ts",
+  """select substr(ts, 1, 10) day, count(*) upi_attempts, sum(till_status = 'approved') approved, round(100.0 * sum(till_status = 'approved') / count(*), 2) till_success_pct
+from pos_payments where tender = 'UPI' and {window:ts} group by 1 order by till_success_pct asc, day""",
+  ["pos_payments"],
+  "Till success is the till's own status, not whether the bank moved the money (see the provider's report for that). Every attempt counts, so retries on one bill count several times.",
+  "%", "table", settings={"window": "ts"})
+
+m("pallet_weight_check", "Pallet notice weight against the weight of its cases", "Supply", "schema", "derived",
+  "Each pallet: cases on the pallet, the weight on its shipping notice, the weight of the cases on its notice lines (cases times case_kg), the difference (implied tare) and that difference as a share of the cases' weight, largest share first.",
+  "(notice_kg - sum(cases * case_kg)) / sum(cases * case_kg)",
+  """select p.sscc, p.cases, p.notice_kg, round(sum(n.cases * pr.case_kg), 1) cases_kg, round(p.notice_kg - sum(n.cases * pr.case_kg), 1) implied_tare_kg,
+round(100.0 * (p.notice_kg - sum(n.cases * pr.case_kg)) / sum(n.cases * pr.case_kg), 1) diff_pct, p.weight_check
+from pallets p join shipping_notice_lines n on n.sscc = p.sscc join products pr on pr.sku = n.sku group by p.sscc, p.cases, p.notice_kg, p.weight_check order by diff_pct desc, p.sscc""",
+  ["pallets", "shipping_notice_lines", "products"],
+  "A pallet's own weight (tare) is not recorded, so a positive difference is expected; the notice weight is the supplier's, and no pallet was weighed on arrival (weight_check says 'not weighed'). The check can only compare the notice with itself.",
+  "%", "table")
+
+# the names the meaning reader knows these five by (the metrics above come after the loop that sets each metric's terms)
+TERMS_6DEC = {
+    "write_offs_at_cost": ["write offs at cost", "write-offs at cost", "written off at cost", "value of write offs", "value of write-offs", "write off value", "write-off value", "value of items written off"],
+    "upi_failure_rate_by_hour": ["upi failure rate by hour", "upi failure rate by hour of the day", "upi failures by hour", "upi failure rate per hour", "hourly upi failure rate"],
+    "units_by_weekday": ["sold by weekday", "sales by weekday", "units by weekday", "sold by day of the week", "sales by day of the week", "units by day of the week", "sells the most on which day of the week"],
+    "upi_success_by_day": ["upi success rate by day", "upi success by day", "daily upi success rate", "upi success rate per day"],
+    "pallet_weight_check": ["pallet weight check", "pallet weight against notice", "pallet weight against the notice weight", "notice weight against case weight", "implied pallet weight"],
+}
+assert set(TERMS_6DEC) <= {_m["id"] for _m in M}
+for _m in M:
+    if _m["id"] in TERMS_6DEC:
+        _m["terms"] = TERMS_6DEC[_m["id"]]
+
+# the sixth small metric of the 6 Dec 2026 review (question W23: who raised the store orders, and why)
+m("store_orders_by_reason", "Store orders by reason", "Supply", "schema", "derived",
+  "Orders raised by the store, split by the reason written on the order: how many orders, order lines, units and cases for each reason.",
+  "count(distinct order_id), count(*), sum(units), sum(cases) by reason",
+  "select reason, count(distinct order_id) orders, count(*) order_lines, sum(units) units, sum(cases) cases from store_orders group by reason order by orders desc, reason",
+  ["store_orders"],
+  "The order carries a reason code only. Nobody who raised or approved an order is recorded, and the reason code is not an explanation.",
+  "orders", "table")
+_m6 = {"store_orders_by_reason": ["store orders by reason", "orders by reason", "store order reasons"]}
+for _m in M:
+    if _m["id"] in _m6:
+        _m["terms"] = _m6[_m["id"]]
+
+# three more small metrics of the 6 Dec 2026 review (questions P34, W35 and W40)
+m("charged_twice_refunded_within_days", "Charged-twice complaints refunded within a number of days, on each clock", "Payments", "schema", "derived",
+  "Of the complaints of the kind 'charged twice': how many had their refund completed within the chosen number of days, counted from the complaint and counted from the provider's debit, with the share of all such complaints for each clock.",
+  "count(refund completed - clock start <= days) / count(charged-twice complaints), for each clock",
+  """select clock, count(*) complaints, sum(waited <= :days) refunded_within_days, round(100.0 * sum(waited <= :days) / count(*), 1) pct from (
+select 'from the complaint' clock, julianday(r.completed_ts) - julianday(c.complaint_ts) waited from customer_complaints c join upi_refunds r on r.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null
+union all
+select 'from the provider debit', julianday(r.completed_ts) - julianday(s.status_ts) from customer_complaints c join upi_refunds r on r.rrn = c.rrn join psp_upi_report s on s.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null) group by clock order by clock""",
+  ["customer_complaints", "upi_refunds", "psp_upi_report"],
+  "Two clocks, because the customer waits from the debit but the store's clock starts at the complaint. A complaint without a completed refund is not counted as within the limit.",
+  "%", "table", settings={"days": "number"})
+
+m("units_by_date_with_weekday", "Units sold each day, with the day of the week", "Sales", "schema", "derived",
+  "Packs sold of the chosen items added up for each date, with the weekday of the date, so the same weekdays can be compared.",
+  "sum(units_sold) by date, with the weekday of the date",
+  """select date, case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, sum(units_sold) total_units
+from daily_sales where {product:sku} and {window:date} group by date order by date""",
+  ["daily_sales"], "Only the eleven followed items. Sales are what shoppers could buy, not what they wanted.", "units", "table", settings={"product": "sku", "window": "date"})
+
+m("cases_ordered_vs_received_by_sku", "Cases ordered against cases received, by item, matched on the order and the item", "Supply", "schema", "derived",
+  "For the store orders that have at least one receipt: cases ordered, cases received on those same orders (matched on order id and item), and the gap (ordered minus received, largest first). Receipts for an order that is not in the store orders (a May order received on 1 June) are shown apart, not as a surplus.",
+  "sum(cases ordered) - sum(cases received), matched on order_id and sku",
+  """with rec as (select n.order_id, g.sku_booked sku, sum(g.units_booked * 1.0 / pr.case_units) cases_received from goods_receipts g join shipping_notice_lines n on n.sscc = g.sscc and n.line = g.line join products pr on pr.sku = g.sku_booked group by 1, 2),
+ord as (select order_id, sku, sum(cases) cases_ordered from store_orders where order_id in (select order_id from rec) group by 1, 2)
+select o.sku, sum(o.cases_ordered) cases_ordered, round(coalesce(sum(r.cases_received), 0), 1) cases_received, round(sum(o.cases_ordered) - coalesce(sum(r.cases_received), 0), 1) gap_cases,
+coalesce((select round(sum(x.cases_received), 1) from rec x where x.sku = o.sku and not exists (select 1 from store_orders y where y.order_id = x.order_id and y.sku = x.sku)), 0) received_on_orders_not_in_the_store_orders
+from ord o left join rec r on r.order_id = o.order_id and r.sku = o.sku group by o.sku order by gap_cases desc, o.sku""",
+  ["store_orders", "goods_receipts", "shipping_notice_lines", "products"],
+  "An order placed in June but not yet received is left out. Cases received are the units booked at the back door divided by the units in a case.", "cases", "table")
+_m7 = {"charged_twice_refunded_within_days": ["charged twice refunded within days", "share of charged twice complaints refunded within days"],
+       "units_by_date_with_weekday": ["units by date with weekday", "sold each day with weekday"],
+       "cases_ordered_vs_received_by_sku": ["cases ordered against cases received", "ordered against received by item"]}
+for _m in M:
+    if _m["id"] in _m7:
+        _m["terms"] = _m7[_m["id"]]
