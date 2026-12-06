@@ -284,7 +284,7 @@ async function tech() {
   const seeds = [['PYTHONHASHSEED=1', 'Run 1: 837 replies'], ['PYTHONHASHSEED=2', 'Run 2: 837 replies'], ['PYTHONHASHSEED=3', 'Run 3: 837 replies']];
   seeds.forEach((r, i) => { stat(s, M + i * 4.15, 1.5, 3.8, r[0].replace('PYTHONHASHSEED=', 'seed '), r[1] + ', STORE_SHUFFLE_SEED=7', true); });
   s.addShape('roundRect', { x: M, y: 3.5, w: 12.1, h: 1.1, fill: { color: 'F2A541' }, line: { color: 'F2A541' }, rectRadius: 0.1 });
-  s.addText('The three hashes must match: one hash, 66a3f275b74916eb, on 837 rows in all three runs (after the 5 Dec changes).', { isTextBox: true, x: M + 0.2, y: 3.5, w: 11.7, h: 1.1, align: 'center', valign: 'middle', fontFace: 'Calibri', fontSize: 22, bold: true, color: '12372A', margin: 0 });
+  s.addText('The three hashes must match: one hash, e59ca1b0e4eff73e, on 837 rows in all three runs (after the 6 Dec changes).', { isTextBox: true, x: M + 0.2, y: 3.5, w: 11.7, h: 1.1, align: 'center', valign: 'middle', fontFace: 'Calibri', fontSize: 22, bold: true, color: '12372A', margin: 0 });
   bullets(s, ['By design: no model in the path, fixed SQL, ordered checks, replies written from meaning, stored plans carry data and logic fingerprints.', 'The first repeat check of an earlier guard failed: the order of two reason strings followed the hash seed because a set was iterated. It was fixed by sorting. The check only catches this if each run is a separate process.'], M, 4.9, 12.1, 2.1, 16);
   s = S(p, 'Mutation test: wording noise');
   stat(s, M, 1.5, 3.8, '4,440', 'variants of the questions', false);
