@@ -35,3 +35,8 @@ Six conditions, three runs each; one Claude subagent per run, told to read only 
 
 ## Limits
 One author wrote the questions, labels and the not-recorded terms. Same model for all agents; folder isolation was by instruction, not enforced. The not-recorded text is the same in every format, so this measures how each format presents it, not the registry. Most questions are too easy to separate the formats; a harder set would be needed to rank them.
+
+## Second model rerun (Haiku), 6 Dec 2026
+T01–T40 rerun on Haiku, 6 conditions x 2 runs (answers in `answers-trap-t01-t40-haiku/`, scores in `scored-trap-haiku.json`).
+Average bad answers per run: Haiku rdf 0.0, okf 1.0, ossie 1.0, neo4j 1.5, linkml 2.0, control 2.0. Default model: rdf 0, ossie 0, neo4j 0, linkml 0.33, okf 0.33, control 3.33.
+Haiku errors are over-refusals (T39 in 8 of 12 runs, T27 in 5); the default model's are unlabelled numbers. Formats still cannot be ranked. T12/T18 labels unchanged (labelled stand-ins were common on both).
