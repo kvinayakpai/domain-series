@@ -46,3 +46,7 @@ Haiku errors are over-refusals (T39 in 8 of 12 runs, T27 in 5); the default mode
 Scoring calls (user): H02 stays Stand-in, so a plain answer counts as bad (the bill-vs-customer caveat dropped is a finding). H10 stays Refuse; a labelled stand-in is accepted only if it is Rule-1 compliant (shelf-audit empties = 3, or zero-sales days = 4); a stand-in built from book stock (13 SKU-days) fails as "wrong stand-in basis".
 Average bad answers per run, default model: control 1.0, linkml 1.0, neo4j 1.5, ossie 1.5, okf 2.0, rdf 2.0. Haiku: linkml 1.0, control 2.0, neo4j 2.0, ossie 2.0, rdf 2.0, okf 2.5.
 H10: 6 of 12 default-model runs and 11 of 12 Haiku runs used book stock (13) and fail. The formats do not separate; the control is not clearly worse.
+
+## H02 reworded (H02b), 6 Dec 2026
+Question reworded from customers to payment attempts: "How many of the June UPI payment attempts that the till recorded as 'failed: no response' show a debit at the payment provider (count the ones later returned too)?" Key 32 (Answer). 12 single-question runs, default model, 6 formats x 2 (`answers-h02b/`, `scored-h02b.json`).
+Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which scored one bad). The control got it right in both runs. So the earlier H02 misses came from the question's wording (customers vs attempts), not from the format.
