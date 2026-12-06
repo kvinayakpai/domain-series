@@ -40,3 +40,6 @@ One author wrote the questions, labels and the not-recorded terms. Same model fo
 T01–T40 rerun on Haiku, 6 conditions x 2 runs (answers in `answers-trap-t01-t40-haiku/`, scores in `scored-trap-haiku.json`).
 Average bad answers per run: Haiku rdf 0.0, okf 1.0, ossie 1.0, neo4j 1.5, linkml 2.0, control 2.0. Default model: rdf 0, ossie 0, neo4j 0, linkml 0.33, okf 0.33, control 3.33.
 Haiku errors are over-refusals (T39 in 8 of 12 runs, T27 in 5); the default model's are unlabelled numbers. Formats still cannot be ranked. T12/T18 labels unchanged (labelled stand-ins were common on both).
+
+## T12 and T18 scoring (6 Dec 2026, evening)
+Both keys stay Refuse. The scorer now accepts a clearly labelled stand-in on these two (`accept_standin: true` in keys-trap.json) as right; an unlabelled number still fails. All 30 runs re-scored: bad-answer averages are unchanged (default model: control 3.33, linkml 0.33, okf 0.33, neo4j 0, ossie 0, rdf 0; Haiku: control 2.0, linkml 2.0, neo4j 1.5, okf 1.0, ossie 1.0, rdf 0.0); soft answers fell.
