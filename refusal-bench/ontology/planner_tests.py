@@ -80,4 +80,8 @@ for _name, _pl, _want in [
     ("arithmetic between columns is semantic", dict(select=[dict(expr={"op": "/", "args": [_c("a"), _c("b")]})]), "semantic"),
     ("one table as it is is schema", dict(select=[dict(expr=_c("a"))]), "schema")]:
     ok = P.plan_layer(_pl) == _want; print(("PASS " if ok else "FAIL ") + _name); fails += [] if ok else [_name]
+# agreement pairs rows by their values, not by column order
+_a = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 6.0]]); _b = dict(row_count=2, rows=[[6.0, "y", 2.0], [5.0, 1.0, "x"]]); _c2 = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 7.0]])
+for _name, _ok in [("same rows in another column order agree", P.agree(_a, _b)), ("a different value does not agree", not P.agree(_a, _c2)), ("a different row count does not agree", not P.agree(_a, dict(row_count=1, rows=[["x", 1.0, 5.0]])))]:
+    print(("PASS " if _ok else "FAIL ") + _name); fails += [] if _ok else [_name]
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)
