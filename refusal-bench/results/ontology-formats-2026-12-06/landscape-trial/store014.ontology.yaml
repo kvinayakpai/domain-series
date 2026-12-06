@@ -1,0 +1,176 @@
+version: 0.3.0.dev0
+name: store014_ontology
+description: 'The Store 014 ontology for Season 2: the things the store sells, moves and gets paid for, the links between them, twelve rules and what each record sees. Every rule is a Season 1 fix written down; ''solves'' names the Season 1 KPIs (ids from domain-kpis.yaml). Each link''s id is its property in the OWL file (public/data/ontology/store-014.ttl).'
+ontology:
+- concept: Product
+  type: EntityType
+  description: 'what a customer asks for: whole-wheat atta'
+  relationships:
+  - name: comesInPack
+    roles:
+    - concept: Item
+    verbalizes:
+    - '{Product} comes in packs {Item}'
+- concept: Item
+  type: EntityType
+  description: "the pack: a 5 kg bag, known by the GTIN on it | Rule 7: An item is the pack, known by the code on the pack. Match on that code \u2013 never on the slot, the pallet label or the product name."
+- concept: Place
+  type: EntityType
+  description: a warehouse slot, the store's shelf or backroom
+- concept: Customer
+  type: EntityType
+  description: wants items, pays bills, has a bank account
+- concept: Order
+  type: EntityType
+  description: cases of an item, for Store 014
+  relationships:
+  - name: pickedAs
+    roles:
+    - concept: Pick
+    verbalizes:
+    - '{Order} picked as {Pick}'
+- concept: Pick
+  type: EntityType
+  description: "cases taken from a warehouse slot | Rule 7: An item is the pack, known by the code on the pack. Match on that code \u2013 never on the slot, the pallet label or the product name."
+  relationships:
+  - name: takesCase
+    roles:
+    - concept: Case
+    verbalizes:
+    - '{Pick} takes {Case}'
+- concept: Case
+  type: EntityType
+  description: "packs of exactly one item | Rule 7: An item is the pack, known by the code on the pack. Match on that code \u2013 never on the slot, the pallet label or the product name."
+  relationships:
+  - name: loadedOn
+    roles:
+    - concept: Pallet
+    verbalizes:
+    - '{Case} loaded on {Pallet}'
+- concept: Pallet
+  type: EntityType
+  description: cases, known by the SSCC label
+  relationships:
+  - name: carriedBy
+    roles:
+    - concept: Shipment
+    verbalizes:
+    - '{Pallet} carried by {Shipment}'
+- concept: Shipment
+  type: EntityType
+  description: "pallets on a truck, in a delivery window | Rule 8: A delivery is on time, in full and right \u2013 checked case by case at the door, and done only when the stock is on the shelf."
+  relationships:
+  - name: endsIn
+    roles:
+    - concept: Receiving
+    verbalizes:
+    - '{Shipment} ends in {Receiving}'
+- concept: Receiving
+  type: EntityType
+  description: "the store takes in the pallets | Rule 8: A delivery is on time, in full and right \u2013 checked case by case at the door, and done only when the stock is on the shelf."
+  relationships:
+  - name: addsTo
+    roles:
+    - concept: Stock
+    verbalizes:
+    - '{Receiving} adds to {Stock}'
+- concept: Stock
+  type: EntityType
+  description: "packs of an item at a place, now | Rule 1: Available means on the shelf. Book stock is a belief \u2013 the last count, plus receipts, minus sales and write-offs. | Rule 2: Silence is a question. No sales while the books show stock means someone should look at the shelf."
+  relationships:
+  - name: soldAs
+    roles:
+    - concept: Sale
+    verbalizes:
+    - '{Stock} sold as {Sale}'
+- concept: StockChange
+  type: EntityType
+  description: "receipt, sale, write-off or count, with a reason | Rule 5: Every stock correction has a reason. Mirror-image corrections on lookalike items, neighboring slots or two buildings are one event. | Rule 6: Fresh stock expires. Waste and the empty shelf are one decision \u2013 count both."
+  relationships:
+  - name: changes
+    roles:
+    - concept: Stock
+    verbalizes:
+    - '{StockChange} changes {Stock}'
+- concept: Forecast
+  type: EntityType
+  description: 'expected demand, per day | Rule 4: A forecast predicts demand, so score it against demand, not sales.'
+  relationships:
+  - name: predicts
+    roles:
+    - concept: Demand
+    verbalizes:
+    - '{Forecast} predicts {Demand}'
+- concept: Demand
+  type: EntityType
+  description: "a customer wants an item | Rule 3: Demand is not sales. Demand that finds an empty shelf becomes a lost sale, which no record holds \u2013 estimate it and say how."
+  relationships:
+  - name: metAs
+    roles:
+    - concept: Sale
+    verbalizes:
+    - '{Demand} met as {Sale}'
+  - name: unmetAs
+    roles:
+    - concept: LostSale
+    verbalizes:
+    - '{Demand} or, if empty {LostSale}'
+- concept: Sale
+  type: EntityType
+  description: demand met from the shelf
+  relationships:
+  - name: lineOn
+    roles:
+    - concept: Bill
+    verbalizes:
+    - '{Sale} a line on {Bill}'
+- concept: LostSale
+  type: EntityType
+  description: "demand that found the shelf empty | Rule 2: Silence is a question. No sales while the books show stock means someone should look at the shelf. | Rule 3: Demand is not sales. Demand that finds an empty shelf becomes a lost sale, which no record holds \u2013 estimate it and say how."
+- concept: Bill
+  type: EntityType
+  description: 'one checkout: its lines and total'
+  relationships:
+  - name: paidBy
+    roles:
+    - concept: Payment
+    verbalizes:
+    - '{Bill} paid by {Payment}'
+- concept: Payment
+  type: EntityType
+  description: "a UPI request for a bill, with its RRN | Rule 9: A payment has three witnesses \u2013 the till, UPI and the banks. A timeout at the till means \u201Cnot known yet\u201D, and UPI's final status decides. | Rule 10: One bill, one payment. Every UPI request carries the bill ID, and a debit with no approved payment is a customer charged twice until proven otherwise."
+  relationships:
+  - name: mayEndIn
+    roles:
+    - concept: Debit
+    verbalizes:
+    - '{Payment} may end in {Debit}'
+- concept: Debit
+  type: EntityType
+  description: 'money taken from the customer''s bank | Rule 10: One bill, one payment. Every UPI request carries the bill ID, and a debit with no approved payment is a customer charged twice until proven otherwise.'
+  relationships:
+  - name: creditedIn
+    roles:
+    - concept: Settlement
+    verbalizes:
+    - '{Debit} credited in {Settlement}'
+  - name: returnedBy
+    roles:
+    - concept: Refund
+    verbalizes:
+    - '{Debit} if extra {Refund}'
+- concept: Settlement
+  type: EntityType
+  description: the store's bank credited, daily
+- concept: Refund
+  type: EntityType
+  description: 'an extra debit given back | Rule 11: A refund answers a debit. The clock starts at the extra debit, not at the complaint.'
+- concept: Complaint
+  type: EntityType
+  description: a customer reports a debit
+  relationships:
+  - name: asksFor
+    roles:
+    - concept: Refund
+    verbalizes:
+    - '{Complaint} asks for {Refund}'

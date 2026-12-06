@@ -1,0 +1,2 @@
+import {GraphSpec} from '@neo4j/ontology-graph-spec';import fs from 'fs';
+const m=GraphSpec.Json.decodeFromString(fs.readFileSync(process.argv[2],'utf8'));const e=GraphSpec.Json.encodeToString(m);console.log(process.argv.slice(3).filter(t=>e.includes(t)).length)

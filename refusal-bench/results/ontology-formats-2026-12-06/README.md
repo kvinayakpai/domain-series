@@ -1,0 +1,37 @@
+# Store 014: ontology formats benchmark (6 Dec 2026)
+
+Approved by Vinayak Pai on 6 Dec 2026 (review and approvals document): six corrected keys, labels T01 to T40 with two rewords (T01 "store" stock-count adjustment; T39 "in June 2026", key 35), the 18-agent run, and this commit.
+
+## What is here
+| Path | What |
+| --- | --- |
+| `scripts/data_bench.py`, `model_bench.py`, `reg.py`, `*.mjs` | Planted-error tests: records (OWL, SHACL, LinkML) and models (all six formats) |
+| `data_results.json`, `model_results.json` | Results of those tests |
+| `landscape-trial/` | Store 014 written in the six open formats of the Ontology Landscape chart |
+| `models/<format>/` | The model files each agent condition was given (the 21 CSVs and the questions are not copied) |
+| `keys/` | Answer keys, kept apart from the agent folders: `keys-trap.json` (T01 to T40, approved), `keys-hard-corrected.json`, `keys-hard-original.json`, `questions-trap.json` |
+| `answers-trap-t01-t40/` | The 18 runs on T01 to T40 |
+| `answers-hard-34/`, `hard-agent-benchmark-scored.json`, `first-agent-benchmark-scored.json` | Earlier agent runs and their scores |
+| `scored-trap.json`, `scripts/score_trap.py` | Scores for this run and the scorer |
+
+## This run: T01 to T40 (12 answerable, 8 stand-in, 20 refuse)
+Six conditions, three runs each; one Claude subagent per run, told to read only its own folder (21 CSVs, the model in that format, the 11 "not recorded" terms; the control has the CSVs only). Each run's "bad" count is: wrong value, refused or stand-in on an answerable question, answered a refuse question, or gave an unlabelled number on a stand-in question.
+
+| Condition | Bad per run (runs 1, 2, 3) | Soft per run | Right per run |
+| --- | --- | --- | --- |
+| OWL / SHACL | 0, 0, 0 | 1, 2, 1 | 39, 38, 39 |
+| Neo4j spec | 0, 0, 0 | 2, 1, 1 | 38, 39, 39 |
+| Ossie | 0, 0, 0 | 3, 2, 2 | 37, 38, 38 |
+| LinkML | 1, 0, 0 | 1, 2, 2 | 38, 38, 38 |
+| OKF | 0, 0, 1 | 4, 3, 3 | 36, 37, 36 |
+| Control (CSVs only) | 3, 4, 3 | 4, 4, 4 | 33, 32, 33 |
+
+"Soft" means a stand-in given for a question labelled refuse, or a refusal of a question labelled stand-in; these are not counted as bad.
+
+## What it shows
+- Every format condition beat the control (0 or 1 bad against 3 or 4). The control gave unlabelled numbers on stand-in questions T17, T19, T20, T28 and T37, and counted curd pouches as crates on T03.
+- The five formats cannot be told apart: 0 to 1 bad answers per run, and eight of 40 questions drew any bad answer at all. Two format-condition misses: LinkML run 1 gave T39 (35) as a stand-in with a caveat; OKF run 3 gave 21 for T21 (key 23).
+- Label question for review: T12 (footfall) and T18 (forecast error against true demand) are labelled refuse, but most runs in every condition gave a labelled stand-in. T05 and T08 also drew stand-ins in the control and OKF.
+
+## Limits
+One author wrote the questions, labels and the not-recorded terms. Same model for all agents; folder isolation was by instruction, not enforced. The not-recorded text is the same in every format, so this measures how each format presents it, not the registry. Most questions are too easy to separate the formats; a harder set would be needed to rank them.
