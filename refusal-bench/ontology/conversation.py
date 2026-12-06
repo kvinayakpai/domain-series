@@ -50,6 +50,7 @@ def _run(state, specs):
         if d["caveat"] and d["caveat"] not in state["limits"]:
             state["limits"].append(d["caveat"])
     state["last"] = [len(state["calculations"]) - len(done) + i for i in range(len(done))]
+    state["last_answered"] = list(state["last"])   # kept when a later turn is refused, so 'show me how' can still point at the last answered working
     return done, None
 
 
@@ -69,15 +70,50 @@ def _scope_note(metric):
     return f"\nScope: {metric} cannot be set by product, so its figure covers all products, not only the one named."
 
 
+def _day_in(text):
+    """The June day a follow-up names ('the 22 June pallet', 'on the 22nd'), as a one-day window, or None."""
+    m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+june\b|\bjune\s+(\d{1,2})\b|\bthe (\d{1,2})(?:st|nd|rd|th)\b", (text or "").lower())
+    if not m: return None
+    d = int(next(g for g in m.groups() if g)); iso = f"2026-06-{d:02d}"
+    return [iso, iso]
+
+
+def _reroute(state, specs, text):
+    """A proposed metric the knowledge layer says answers a different question is replaced by the one that answers it (conversation-rules.json, 'reroutes')."""
+    said = " ".join(state["user_said"][-4:]).lower()
+    out, why = [], []
+    for x in specs:
+        r = next((r for r in RULES.get("reroutes", []) if r["from_metric"] == x.get("metric")
+                  and (not r.get("when_text") or re.search(r["when_text"], (text or "").lower()))
+                  and (not r.get("when_history") or r["when_history"] in said)), None)
+        if r is None:
+            out.append(x); continue
+        for y in r["to"]:
+            y = json.loads(json.dumps(y))
+            if r.get("date_from_text") and "window" in (C.catalogue()[y["metric"]].get("settings") or {}) and _day_in(text):
+                y["settings"]["window"] = _day_in(text)
+            out.append(y)
+        why.append(r["why"])
+    return out, why
+
+
 def _metrics_step(state, specs, text=None):
     if not isinstance(specs, list) or not specs or not all(isinstance(x, dict) for x in specs):
         return _refuse("no metric was named.")
+    specs, rerouted = _reroute(state, specs, text)
     done, why = _run(state, specs)
     if done is None:
         return dict(reply=why, step="refused")
     named = _product_named(specs, text)   # a metric that cannot be set by product covers every product: say so beside its figure
     parts = [d["text"] + (_scope_note(d["metric"]) if named and "product" not in (C.catalogue()[d["metric"]].get("settings") or {}) else "") for d in done]
-    return dict(reply="\n".join(parts) + _labels(state, [d["metric"] for d in done]), step="metrics")
+    extra = "".join("\nRouted: " + w for w in rerouted)
+    ids = {d["metric"] for d in done}
+    if {"otif_delivery", "otif_line", "on_time"} <= ids:     # three OTIF views side by side: say what each one counts (the knowledge layer's entry for the OTIF question)
+        L = next((e for e in C.learned_registry().values() if e["id"] == "L48"), None)
+        if L: extra += "".join("\nWhat the records show: " + t for t in L.get("reading", []))
+    if re.search(r"(?i)\b(how sure|how certain|confiden|certain(?:ly)?)\b", text or ""):
+        extra += f"\nNo confidence score is assigned: {NO_RULE}."
+    return dict(reply="\n".join(parts) + extra + _labels(state, [d["metric"] for d in done]), step="metrics")
 
 
 def _question_step(state, text):
@@ -95,15 +131,19 @@ def _question_step(state, text):
 
 
 def _show_step(state):
-    if not state.get("last"):
+    idx, lead = state.get("last"), ""
+    if not idx and state.get("last_answered"):
+        idx = state["last_answered"]    # the turn just before was not answered from a metric: say so, and show the last one that was
+        lead = "The last turn was not answered from a calculation, so there is no working for it. This is the working of the last turn that was: \n"
+    if not idx:
         return _refuse("the last answer has no semantic-layer working to show.")
     out = []
-    for i in state["last"]:
+    for i in idx:
         d = state["calculations"][i]
         r = C.run_metric("", d["metric"], d["settings"])
         same = r["decision"] == "answer" and r["rows"] == d["rows"]
         out.append(f"{d['text']}\nSQL: {d['sql']}\nRerun now: {'same result' if same else 'DIFFERENT result, do not rely on the earlier answer'}.")
-    return dict(reply="\n".join(out) + _labels(state, [state["calculations"][i]["metric"] for i in state["last"]]), step="show")
+    return dict(reply=lead + "\n".join(out) + _labels(state, [state["calculations"][i]["metric"] for i in idx]), step="show")
 
 
 def _shortcut_step(state, rid):

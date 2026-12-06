@@ -1031,7 +1031,7 @@
   "src": "ontology",
   "definition": "Total absolute gap between forecast and recorded units, divided by recorded units.",
   "formula": "sum(abs(forecast - sold)) / sum(sold)",
-  "sql": "select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku",
+  "sql": "select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku where {product:f.sku} and {window:f.date}",
   "sources": [
    "forecasts",
    "daily_sales"
@@ -1039,7 +1039,10 @@
   "caveats": "Rule 4: a forecast predicts demand, but demand is not recorded (forecast_vs_demand). Scored against recorded sales, it punishes forecasts for empty shelves.",
   "unit": "%",
   "agg": null,
-  "settings": {},
+  "settings": {
+   "product": "f.sku",
+   "window": "f.date"
+  },
   "terms": [
    "forecast error",
    "wmape"
@@ -1622,14 +1625,17 @@
   "src": "derived",
   "definition": "Share of the provider's transactions with final status success.",
   "formula": "count(status = 'success') / count(transactions)",
-  "sql": "select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report),2) pct from psp_upi_report group by status order by n desc",
+  "sql": "select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts}),2) pct from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts} group by status order by n desc",
   "sources": [
    "psp_upi_report"
   ],
-  "caveats": "The provider's report is the final word on whether the customer was debited (rule 9).",
+  "caveats": "The provider's report is the final word on whether the customer was debited (rule 9). Dates, when given, are the days the payment was started; days can be left out.",
   "unit": "%",
   "agg": "table",
-  "settings": {},
+  "settings": {
+   "window": "initiated_ts",
+   "exclude_dates": "dates"
+  },
   "terms": [
    "upi success rate",
    "provider upi success rate",
@@ -1836,7 +1842,7 @@
   "src": "ontology",
   "definition": "Days from the extra debit (provider status_ts) to the refund's completed_ts. The clock starts at the debit, not at the complaint (rule 11).",
   "formula": "completed_ts - psp.status_ts",
-  "sql": "select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null",
+  "sql": "select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null and {window:p.status_ts}",
   "sources": [
    "upi_refunds",
    "psp_upi_report"
@@ -1844,7 +1850,9 @@
   "caveats": "Say which clock. This is the customer's view.",
   "unit": "days",
   "agg": "median",
-  "settings": {},
+  "settings": {
+   "window": "p.status_ts"
+  },
   "terms": [],
   "value": {
    "median": 4.86,
@@ -13293,5 +13301,1311 @@
   },
   "terms": [],
   "value": "set by the question: times"
+ },
+ {
+  "id": "write_offs_at_cost",
+  "name": "Write-offs at cost",
+  "area": "Stock",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Units written off (expired or damaged) per product, with the value at the product's single recorded cost, largest value first. The products can be chosen.",
+  "formula": "sum(write_offs.units * products.cost_inr) by sku",
+  "sql": "select w.sku, p.name product, sum(w.units) units, p.cost_inr cost_per_unit_inr, round(sum(w.units * p.cost_inr), 2) value_at_cost_inr\nfrom write_offs w join products p on p.sku = w.sku where {product:w.sku} group by w.sku, p.name, p.cost_inr order by value_at_cost_inr desc, w.sku",
+  "sources": [
+   "write_offs",
+   "products"
+  ],
+  "caveats": "Cost is the one cost per product in the products table, not what each batch cost. A product with no write-off has no row. Write-offs are expired or damaged stock; theft and counting errors are not in this table.",
+  "unit": "rupees",
+  "agg": "table",
+  "settings": {
+   "product": "w.sku"
+  },
+  "terms": [
+   "write offs at cost",
+   "write-offs at cost",
+   "written off at cost",
+   "value of write offs",
+   "value of write-offs",
+   "write off value",
+   "write-off value",
+   "value of items written off"
+  ],
+  "value": {
+   "columns": [
+    "sku",
+    "product",
+    "units",
+    "cost_per_unit_inr",
+    "value_at_cost_inr"
+   ],
+   "rows": [
+    [
+     "MILK-TONED-500ML",
+     "Toned milk 500 ml pouch",
+     296.0,
+     24.7,
+     7311.2
+    ],
+    [
+     "MILK-FC-500ML",
+     "Full cream milk 500 ml pouch",
+     198.0,
+     32.3,
+     6395.4
+    ],
+    [
+     "ATTA-WW-5KG",
+     "Whole wheat atta 5 kg",
+     3.0,
+     228.0,
+     684.0
+    ],
+    [
+     "RICE-SM-5KG",
+     "Sona masoori rice 5 kg",
+     2.0,
+     301.0,
+     602.0
+    ],
+    [
+     "DAL-TOOR-1KG",
+     "Toor dal 1 kg",
+     1.0,
+     146.0,
+     146.0
+    ],
+    [
+     "CURD-500G",
+     "Curd 500 g pouch",
+     3.0,
+     29.5,
+     88.5
+    ],
+    [
+     "SUGAR-1KG",
+     "Sugar 1 kg",
+     1.0,
+     42.0,
+     42.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "upi_failure_rate_by_hour",
+  "name": "UPI failure rate by hour of the day",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "For each hour of the day: UPI attempts, technical failures (failed, or failed with no response), declines, and each as a share of the attempts. Highest technical failure rate first. The dates can be chosen.",
+  "formula": "technical failures / UPI attempts, by hour of ts",
+  "sql": "select substr(ts, 12, 2) hour, count(*) upi_attempts, sum(till_status in ('failed', 'failed: no response')) tech_failures, sum(till_status = 'declined') declines,\nround(100.0 * sum(till_status in ('failed', 'failed: no response')) / count(*), 2) tech_fail_pct,\nround(100.0 * sum(till_status <> 'approved') / count(*), 2) not_approved_pct\nfrom pos_payments where tender = 'UPI' and {window:ts} group by 1 order by tech_fail_pct desc, hour",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "Till status only: what the customer's bank did is not recorded. Technical failures are 'failed' and 'failed: no response'; a decline is the bank or customer saying no. Every attempt counts, so a bill with retries counts several times. An hour with few attempts can show an extreme rate.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {
+   "window": "ts"
+  },
+  "terms": [
+   "upi failure rate by hour",
+   "upi failure rate by hour of the day",
+   "upi failures by hour",
+   "upi failure rate per hour",
+   "hourly upi failure rate"
+  ],
+  "value": {
+   "columns": [
+    "hour",
+    "upi_attempts",
+    "tech_failures",
+    "declines",
+    "tech_fail_pct",
+    "not_approved_pct"
+   ],
+   "rows": [
+    [
+     "19",
+     1779,
+     33,
+     44,
+     1.85,
+     4.33
+    ],
+    [
+     "16",
+     1175,
+     15,
+     41,
+     1.28,
+     4.77
+    ],
+    [
+     "18",
+     1773,
+     22,
+     57,
+     1.24,
+     4.46
+    ],
+    [
+     "11",
+     1039,
+     12,
+     29,
+     1.15,
+     3.95
+    ],
+    [
+     "21",
+     1092,
+     12,
+     35,
+     1.1,
+     4.3
+    ],
+    [
+     "10",
+     1150,
+     12,
+     34,
+     1.04,
+     4.0
+    ],
+    [
+     "08",
+     1579,
+     16,
+     43,
+     1.01,
+     3.74
+    ],
+    [
+     "12",
+     946,
+     9,
+     31,
+     0.95,
+     4.23
+    ],
+    [
+     "07",
+     1522,
+     12,
+     52,
+     0.79,
+     4.2
+    ],
+    [
+     "17",
+     1537,
+     12,
+     54,
+     0.78,
+     4.29
+    ],
+    [
+     "15",
+     1035,
+     8,
+     34,
+     0.77,
+     4.06
+    ],
+    [
+     "13",
+     961,
+     7,
+     31,
+     0.73,
+     3.95
+    ],
+    [
+     "14",
+     861,
+     6,
+     23,
+     0.7,
+     3.37
+    ],
+    [
+     "20",
+     1417,
+     9,
+     40,
+     0.64,
+     3.46
+    ],
+    [
+     "09",
+     1300,
+     8,
+     41,
+     0.62,
+     3.77
+    ]
+   ]
+  }
+ },
+ {
+  "id": "units_by_weekday",
+  "name": "Units sold by day of the week",
+  "area": "Sales",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Packs sold of the chosen items, added up per date and then averaged for each day of the week (Sun to Sat), highest average first. The items and dates can be chosen.",
+  "formula": "avg over dates of sum(units_sold per date), by weekday",
+  "sql": "with d as (select date, sum(units_sold) u from daily_sales where {product:sku} and {window:date} group by date)\nselect case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday,\ncount(*) days, sum(u) total_units, round(avg(u), 1) avg_units_per_day from d group by strftime('%w', date) order by avg(u) desc, strftime('%w', date)",
+  "sources": [
+   "daily_sales"
+  ],
+  "caveats": "Only the eleven followed items, and only the days the sales records cover, so each weekday has four or five dates. A zero is a day with no sale, not a day without demand.",
+  "unit": "units",
+  "agg": "table",
+  "settings": {
+   "product": "sku",
+   "window": "date"
+  },
+  "terms": [
+   "sold by weekday",
+   "sales by weekday",
+   "units by weekday",
+   "sold by day of the week",
+   "sales by day of the week",
+   "units by day of the week",
+   "sells the most on which day of the week"
+  ],
+  "value": {
+   "columns": [
+    "weekday",
+    "days",
+    "total_units",
+    "avg_units_per_day"
+   ],
+   "rows": [
+    [
+     "Sat",
+     4,
+     3271.0,
+     817.8
+    ],
+    [
+     "Sun",
+     4,
+     3104.0,
+     776.0
+    ],
+    [
+     "Tue",
+     4,
+     2759.0,
+     689.8
+    ],
+    [
+     "Wed",
+     4,
+     2714.0,
+     678.5
+    ],
+    [
+     "Mon",
+     4,
+     2553.0,
+     638.3
+    ],
+    [
+     "Fri",
+     4,
+     2514.0,
+     628.5
+    ],
+    [
+     "Thu",
+     4,
+     2350.0,
+     587.5
+    ]
+   ]
+  }
+ },
+ {
+  "id": "upi_success_by_day",
+  "name": "UPI success rate by day",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "For each day: UPI attempts, how many the till approved, and the share approved, lowest share first. The dates can be chosen.",
+  "formula": "approved UPI attempts / UPI attempts, by day of ts",
+  "sql": "select substr(ts, 1, 10) day, count(*) upi_attempts, sum(till_status = 'approved') approved, round(100.0 * sum(till_status = 'approved') / count(*), 2) till_success_pct\nfrom pos_payments where tender = 'UPI' and {window:ts} group by 1 order by till_success_pct asc, day",
+  "sources": [
+   "pos_payments"
+  ],
+  "caveats": "Till success is the till's own status, not whether the bank moved the money (see the provider's report for that). Every attempt counts, so retries on one bill count several times.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {
+   "window": "ts"
+  },
+  "terms": [
+   "upi success rate by day",
+   "upi success by day",
+   "daily upi success rate",
+   "upi success rate per day"
+  ],
+  "value": {
+   "columns": [
+    "day",
+    "upi_attempts",
+    "approved",
+    "till_success_pct"
+   ],
+   "rows": [
+    [
+     "2026-06-20",
+     653,
+     597,
+     91.42
+    ],
+    [
+     "2026-06-08",
+     514,
+     483,
+     93.97
+    ],
+    [
+     "2026-06-10",
+     755,
+     711,
+     94.17
+    ],
+    [
+     "2026-06-28",
+     824,
+     780,
+     94.66
+    ],
+    [
+     "2026-06-07",
+     606,
+     574,
+     94.72
+    ],
+    [
+     "2026-06-13",
+     618,
+     587,
+     94.98
+    ],
+    [
+     "2026-06-19",
+     867,
+     824,
+     95.04
+    ],
+    [
+     "2026-06-21",
+     697,
+     663,
+     95.12
+    ],
+    [
+     "2026-06-24",
+     643,
+     612,
+     95.18
+    ],
+    [
+     "2026-06-09",
+     496,
+     474,
+     95.56
+    ],
+    [
+     "2026-06-16",
+     666,
+     637,
+     95.65
+    ],
+    [
+     "2026-06-11",
+     616,
+     590,
+     95.78
+    ],
+    [
+     "2026-06-23",
+     655,
+     630,
+     96.18
+    ],
+    [
+     "2026-06-06",
+     875,
+     842,
+     96.23
+    ],
+    [
+     "2026-06-15",
+     585,
+     564,
+     96.41
+    ],
+    [
+     "2026-06-18",
+     791,
+     763,
+     96.46
+    ],
+    [
+     "2026-06-02",
+     711,
+     686,
+     96.48
+    ],
+    [
+     "2026-06-05",
+     631,
+     609,
+     96.51
+    ],
+    [
+     "2026-06-12",
+     546,
+     527,
+     96.52
+    ],
+    [
+     "2026-06-04",
+     625,
+     605,
+     96.8
+    ],
+    [
+     "2026-06-27",
+     629,
+     609,
+     96.82
+    ],
+    [
+     "2026-06-22",
+     758,
+     734,
+     96.83
+    ],
+    [
+     "2026-06-14",
+     933,
+     905,
+     97.0
+    ],
+    [
+     "2026-06-17",
+     551,
+     535,
+     97.1
+    ],
+    [
+     "2026-06-01",
+     812,
+     789,
+     97.17
+    ],
+    [
+     "2026-06-25",
+     603,
+     586,
+     97.18
+    ],
+    [
+     "2026-06-26",
+     868,
+     844,
+     97.24
+    ],
+    [
+     "2026-06-03",
+     638,
+     624,
+     97.81
+    ]
+   ]
+  }
+ },
+ {
+  "id": "pallet_weight_check",
+  "name": "Pallet notice weight against the weight of its cases",
+  "area": "Supply",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Each pallet: cases on the pallet, the weight on its shipping notice, the weight of the cases on its notice lines (cases times case_kg), the difference (implied tare) and that difference as a share of the cases' weight, largest share first.",
+  "formula": "(notice_kg - sum(cases * case_kg)) / sum(cases * case_kg)",
+  "sql": "select p.sscc, p.cases, p.notice_kg, round(sum(n.cases * pr.case_kg), 1) cases_kg, round(p.notice_kg - sum(n.cases * pr.case_kg), 1) implied_tare_kg,\nround(100.0 * (p.notice_kg - sum(n.cases * pr.case_kg)) / sum(n.cases * pr.case_kg), 1) diff_pct, p.weight_check\nfrom pallets p join shipping_notice_lines n on n.sscc = p.sscc join products pr on pr.sku = n.sku group by p.sscc, p.cases, p.notice_kg, p.weight_check order by diff_pct desc, p.sscc",
+  "sources": [
+   "pallets",
+   "shipping_notice_lines",
+   "products"
+  ],
+  "caveats": "A pallet's own weight (tare) is not recorded, so a positive difference is expected; the notice weight is the supplier's, and no pallet was weighed on arrival (weight_check says 'not weighed'). The check can only compare the notice with itself.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {},
+  "terms": [
+   "pallet weight check",
+   "pallet weight against notice",
+   "pallet weight against the notice weight",
+   "notice weight against case weight",
+   "implied pallet weight"
+  ],
+  "value": {
+   "columns": [
+    "sscc",
+    "cases",
+    "notice_kg",
+    "cases_kg",
+    "implied_tare_kg",
+    "diff_pct",
+    "weight_check"
+   ],
+   "rows": [
+    [
+     "029000010000010573",
+     4.0,
+     63.2,
+     41.2,
+     22.0,
+     53.4,
+     "not weighed"
+    ],
+    [
+     "029000010000010337",
+     5.0,
+     73.5,
+     51.5,
+     22.0,
+     42.7,
+     "not weighed"
+    ],
+    [
+     "029000010000010559",
+     5.0,
+     73.5,
+     51.5,
+     22.0,
+     42.7,
+     "not weighed"
+    ],
+    [
+     "029000010000010535",
+     7.0,
+     88.5,
+     66.5,
+     22.0,
+     33.1,
+     "not weighed"
+    ],
+    [
+     "029000010000010368",
+     7.0,
+     94.1,
+     72.1,
+     22.0,
+     30.5,
+     "not weighed"
+    ],
+    [
+     "029000010000010429",
+     7.0,
+     94.1,
+     72.1,
+     22.0,
+     30.5,
+     "not weighed"
+    ],
+    [
+     "029000010000010399",
+     15.0,
+     169.3,
+     147.3,
+     22.0,
+     14.9,
+     "not weighed"
+    ],
+    [
+     "029000010000010597",
+     18.0,
+     201.8,
+     179.8,
+     22.0,
+     12.2,
+     "not weighed"
+    ],
+    [
+     "029000010000010504",
+     11.0,
+     245.3,
+     223.3,
+     22.0,
+     9.9,
+     "not weighed"
+    ],
+    [
+     "029000010000010474",
+     13.0,
+     285.9,
+     263.9,
+     22.0,
+     8.3,
+     "not weighed"
+    ],
+    [
+     "029000010000010320",
+     18.0,
+     337.4,
+     315.4,
+     22.0,
+     7.0,
+     "not weighed"
+    ],
+    [
+     "029000010000010375",
+     25.0,
+     399.5,
+     377.5,
+     22.0,
+     5.8,
+     "not weighed"
+    ],
+    [
+     "029000010000010405",
+     23.0,
+     408.9,
+     386.9,
+     22.0,
+     5.7,
+     "not weighed"
+    ],
+    [
+     "029000010000010511",
+     25.0,
+     409.5,
+     387.5,
+     22.0,
+     5.7,
+     "not weighed"
+    ],
+    [
+     "029000010000010566",
+     27.0,
+     423.7,
+     401.7,
+     22.0,
+     5.5,
+     "not weighed"
+    ],
+    [
+     "029000010000010344",
+     24.0,
+     429.2,
+     407.2,
+     22.0,
+     5.4,
+     "not weighed"
+    ],
+    [
+     "029000010000010436",
+     26.0,
+     429.8,
+     407.8,
+     22.0,
+     5.4,
+     "not weighed"
+    ],
+    [
+     "029000010000010481",
+     26.0,
+     439.8,
+     417.8,
+     22.0,
+     5.3,
+     "not weighed"
+    ],
+    [
+     "029000010000010467",
+     30.0,
+     464.6,
+     442.6,
+     22.0,
+     5.0,
+     "not weighed"
+    ],
+    [
+     "029000010000010498",
+     30.0,
+     474.6,
+     452.6,
+     22.0,
+     4.9,
+     "not weighed"
+    ],
+    [
+     "029000010000010610",
+     26.0,
+     549.8,
+     527.8,
+     22.0,
+     4.2,
+     "not weighed"
+    ],
+    [
+     "029000010000010443",
+     38.0,
+     567.0,
+     545.0,
+     22.0,
+     4.0,
+     "not weighed"
+    ],
+    [
+     "029000010000010580",
+     29.0,
+     610.7,
+     588.7,
+     22.0,
+     3.7,
+     "not weighed"
+    ],
+    [
+     "029000010000010528",
+     36.0,
+     692.8,
+     670.8,
+     22.0,
+     3.3,
+     "not weighed"
+    ],
+    [
+     "029000010000010412",
+     38.0,
+     717.8,
+     695.8,
+     22.0,
+     3.2,
+     "not weighed"
+    ],
+    [
+     "029000010000010450",
+     39.0,
+     713.7,
+     691.7,
+     22.0,
+     3.2,
+     "not weighed"
+    ],
+    [
+     "029000010000010351",
+     39.0,
+     738.1,
+     716.1,
+     22.0,
+     3.1,
+     "not weighed"
+    ],
+    [
+     "029000010000010382",
+     35.0,
+     732.5,
+     710.5,
+     22.0,
+     3.1,
+     "not weighed"
+    ],
+    [
+     "029000010000010542",
+     39.0,
+     723.7,
+     701.7,
+     22.0,
+     3.1,
+     "not weighed"
+    ],
+    [
+     "029000010000010603",
+     39.0,
+     773.7,
+     751.7,
+     22.0,
+     2.9,
+     "not weighed"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "store_orders_by_reason",
+  "name": "Store orders by reason",
+  "area": "Supply",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Orders raised by the store, split by the reason written on the order: how many orders, order lines, units and cases for each reason.",
+  "formula": "count(distinct order_id), count(*), sum(units), sum(cases) by reason",
+  "sql": "select reason, count(distinct order_id) orders, count(*) order_lines, sum(units) units, sum(cases) cases from store_orders group by reason order by orders desc, reason",
+  "sources": [
+   "store_orders"
+  ],
+  "caveats": "The order carries a reason code only. Nobody who raised or approved an order is recorded, and the reason code is not an explanation.",
+  "unit": "orders",
+  "agg": "table",
+  "settings": {},
+  "terms": [
+   "store orders by reason",
+   "orders by reason",
+   "store order reasons"
+  ],
+  "value": {
+   "columns": [
+    "reason",
+    "orders",
+    "order_lines",
+    "units",
+    "cases"
+   ],
+   "rows": [
+    [
+     "auto",
+     24,
+     68,
+     3940.0,
+     689.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "charged_twice_refunded_within_days",
+  "name": "Charged-twice complaints refunded within a number of days, on each clock",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Of the complaints of the kind 'charged twice': how many had their refund completed within the chosen number of days, counted from the complaint and counted from the provider's debit, with the share of all such complaints for each clock.",
+  "formula": "count(refund completed - clock start <= days) / count(charged-twice complaints), for each clock",
+  "sql": "select clock, count(*) complaints, sum(waited <= :days) refunded_within_days, round(100.0 * sum(waited <= :days) / count(*), 1) pct from (\nselect 'from the complaint' clock, julianday(r.completed_ts) - julianday(c.complaint_ts) waited from customer_complaints c join upi_refunds r on r.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null\nunion all\nselect 'from the provider debit', julianday(r.completed_ts) - julianday(s.status_ts) from customer_complaints c join upi_refunds r on r.rrn = c.rrn join psp_upi_report s on s.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null) group by clock order by clock",
+  "sources": [
+   "customer_complaints",
+   "upi_refunds",
+   "psp_upi_report"
+  ],
+  "caveats": "Two clocks, because the customer waits from the debit but the store's clock starts at the complaint. A complaint without a completed refund is not counted as within the limit.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {
+   "days": "number"
+  },
+  "terms": [
+   "charged twice refunded within days",
+   "share of charged twice complaints refunded within days"
+  ],
+  "value": "set by the question: days"
+ },
+ {
+  "id": "units_by_date_with_weekday",
+  "name": "Units sold each day, with the day of the week",
+  "area": "Sales",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Packs sold of the chosen items added up for each date, with the weekday of the date, so the same weekdays can be compared.",
+  "formula": "sum(units_sold) by date, with the weekday of the date",
+  "sql": "select date, case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, sum(units_sold) total_units\nfrom daily_sales where {product:sku} and {window:date} group by date order by date",
+  "sources": [
+   "daily_sales"
+  ],
+  "caveats": "Only the eleven followed items. Sales are what shoppers could buy, not what they wanted.",
+  "unit": "units",
+  "agg": "table",
+  "settings": {
+   "product": "sku",
+   "window": "date"
+  },
+  "terms": [
+   "units by date with weekday",
+   "sold each day with weekday"
+  ],
+  "value": {
+   "columns": [
+    "date",
+    "weekday",
+    "total_units"
+   ],
+   "rows": [
+    [
+     "2026-06-01",
+     "Mon",
+     685.0
+    ],
+    [
+     "2026-06-02",
+     "Tue",
+     768.0
+    ],
+    [
+     "2026-06-03",
+     "Wed",
+     666.0
+    ],
+    [
+     "2026-06-04",
+     "Thu",
+     587.0
+    ],
+    [
+     "2026-06-05",
+     "Fri",
+     672.0
+    ],
+    [
+     "2026-06-06",
+     "Sat",
+     846.0
+    ],
+    [
+     "2026-06-07",
+     "Sun",
+     744.0
+    ],
+    [
+     "2026-06-08",
+     "Mon",
+     605.0
+    ],
+    [
+     "2026-06-09",
+     "Tue",
+     763.0
+    ],
+    [
+     "2026-06-10",
+     "Wed",
+     691.0
+    ],
+    [
+     "2026-06-11",
+     "Thu",
+     675.0
+    ],
+    [
+     "2026-06-12",
+     "Fri",
+     607.0
+    ],
+    [
+     "2026-06-13",
+     "Sat",
+     747.0
+    ],
+    [
+     "2026-06-14",
+     "Sun",
+     660.0
+    ],
+    [
+     "2026-06-15",
+     "Mon",
+     614.0
+    ],
+    [
+     "2026-06-16",
+     "Tue",
+     643.0
+    ],
+    [
+     "2026-06-17",
+     "Wed",
+     685.0
+    ],
+    [
+     "2026-06-18",
+     "Thu",
+     583.0
+    ],
+    [
+     "2026-06-19",
+     "Fri",
+     727.0
+    ],
+    [
+     "2026-06-20",
+     "Sat",
+     908.0
+    ],
+    [
+     "2026-06-21",
+     "Sun",
+     756.0
+    ],
+    [
+     "2026-06-22",
+     "Mon",
+     649.0
+    ],
+    [
+     "2026-06-23",
+     "Tue",
+     585.0
+    ],
+    [
+     "2026-06-24",
+     "Wed",
+     672.0
+    ],
+    [
+     "2026-06-25",
+     "Thu",
+     505.0
+    ],
+    [
+     "2026-06-26",
+     "Fri",
+     508.0
+    ],
+    [
+     "2026-06-27",
+     "Sat",
+     770.0
+    ],
+    [
+     "2026-06-28",
+     "Sun",
+     944.0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "cases_ordered_vs_received_by_sku",
+  "name": "Cases ordered against cases received, by item, matched on the order and the item",
+  "area": "Supply",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "For the store orders that have at least one receipt: cases ordered, cases received on those same orders (matched on order id and item), and the gap (ordered minus received, largest first). Receipts for an order that is not in the store orders (a May order received on 1 June) are shown apart, not as a surplus.",
+  "formula": "sum(cases ordered) - sum(cases received), matched on order_id and sku",
+  "sql": "with rec as (select n.order_id, g.sku_booked sku, sum(g.units_booked * 1.0 / pr.case_units) cases_received from goods_receipts g join shipping_notice_lines n on n.sscc = g.sscc and n.line = g.line join products pr on pr.sku = g.sku_booked group by 1, 2),\nord as (select order_id, sku, sum(cases) cases_ordered from store_orders where order_id in (select order_id from rec) group by 1, 2)\nselect o.sku, sum(o.cases_ordered) cases_ordered, round(coalesce(sum(r.cases_received), 0), 1) cases_received, round(sum(o.cases_ordered) - coalesce(sum(r.cases_received), 0), 1) gap_cases,\ncoalesce((select round(sum(x.cases_received), 1) from rec x where x.sku = o.sku and not exists (select 1 from store_orders y where y.order_id = x.order_id and y.sku = x.sku)), 0) received_on_orders_not_in_the_store_orders\nfrom ord o left join rec r on r.order_id = o.order_id and r.sku = o.sku group by o.sku order by gap_cases desc, o.sku",
+  "sources": [
+   "store_orders",
+   "goods_receipts",
+   "shipping_notice_lines",
+   "products"
+  ],
+  "caveats": "An order placed in June but not yet received is left out. Cases received are the units booked at the back door divided by the units in a case.",
+  "unit": "cases",
+  "agg": "table",
+  "settings": {},
+  "terms": [
+   "cases ordered against cases received",
+   "ordered against received by item"
+  ],
+  "value": {
+   "columns": [
+    "sku",
+    "cases_ordered",
+    "cases_received",
+    "gap_cases",
+    "received_on_orders_not_in_the_store_orders"
+   ],
+   "rows": [
+    [
+     "SUGAR-1KG",
+     51.0,
+     49.0,
+     2.0,
+     0
+    ],
+    [
+     "DAL-TOOR-1KG",
+     50.0,
+     49.0,
+     1.0,
+     5.0
+    ],
+    [
+     "ATTA-WW-10KG",
+     143.0,
+     143.0,
+     0.0,
+     0
+    ],
+    [
+     "ATTA-WW-1KG",
+     75.0,
+     75.0,
+     0.0,
+     0
+    ],
+    [
+     "ATTA-WW-5KG",
+     152.0,
+     152.0,
+     0.0,
+     13.0
+    ],
+    [
+     "OIL-SUN-1L",
+     69.0,
+     69.0,
+     0.0,
+     0
+    ],
+    [
+     "RICE-SM-5KG",
+     149.0,
+     149.0,
+     0.0,
+     0
+    ]
+   ]
+  }
+ },
+ {
+  "id": "psp_returned_payments",
+  "name": "Payments the provider marked returned",
+  "area": "Payments",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "How many provider transactions have the final status 'returned', and their total in rupees: money the customer's bank sent back, as the provider records it.",
+  "formula": "count and sum(amount_inr) where status = 'returned'",
+  "sql": "select count(*) returned_payments, round(sum(amount_inr), 2) rupees from psp_upi_report where status = 'returned'",
+  "sources": [
+   "psp_upi_report"
+  ],
+  "caveats": "The bank's own side of the payment is not recorded; this is only the provider's final status for it.",
+  "unit": "payments",
+  "agg": null,
+  "settings": {},
+  "terms": [
+   "returned payments",
+   "payments returned by the provider"
+  ],
+  "value": {
+   "columns": [
+    "returned_payments",
+    "rupees"
+   ],
+   "rows": [
+    [
+     6,
+     1656.83
+    ]
+   ]
+  }
+ },
+ {
+  "id": "shelf_audits_not_on_shelf",
+  "name": "Shelf audits that showed anything other than 'on shelf', by item and by weekday",
+  "area": "Stock",
+  "layer": "schema",
+  "src": "derived",
+  "definition": "Share of the shelf audits whose status is not 'on shelf': first for each item, then for each weekday the audits were made on.",
+  "formula": "count(status <> 'on shelf') / count(audits), by sku and by weekday",
+  "sql": "select 0 _order, sku what, count(*) audits, sum(status <> 'on shelf') not_on_shelf, round(100.0 * sum(status <> 'on shelf') / count(*), 1) pct from shelf_audits group by sku\nunion all\nselect 1, case strftime('%w', audit_ts) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end, count(*), sum(status <> 'on shelf'), round(100.0 * sum(status <> 'on shelf') / count(*), 1) from shelf_audits group by strftime('%w', audit_ts)\norder by 1, 2",
+  "sources": [
+   "shelf_audits"
+  ],
+  "caveats": "Audits are 11:00 snapshots twice a week, so a weekday has only the audits of that weekday (two weekdays here), and a few audits cannot tell a pattern from chance.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {},
+  "terms": [
+   "audits not on shelf",
+   "shelf audits not on shelf"
+  ],
+  "value": {
+   "columns": [
+    "what",
+    "audits",
+    "not_on_shelf",
+    "pct"
+   ],
+   "rows": [
+    [
+     "ATTA-WW-10KG",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "ATTA-WW-1KG",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "ATTA-WW-5KG",
+     8,
+     2,
+     25.0
+    ],
+    [
+     "BREAD-WHITE-400G",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "CURD-500G",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "DAL-TOOR-1KG",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "MILK-FC-500ML",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "MILK-TONED-500ML",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "OIL-SUN-1L",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "RICE-SM-5KG",
+     8,
+     0,
+     0.0
+    ],
+    [
+     "SUGAR-1KG",
+     8,
+     1,
+     12.5
+    ],
+    [
+     "Fri",
+     44,
+     3,
+     6.8
+    ],
+    [
+     "Tue",
+     44,
+     0,
+     0.0
+    ]
+   ]
+  }
  }
 ]

@@ -81,6 +81,17 @@ def bind(metric, settings):
     sql = re.sub(r"\{product:([^}]+)\}", prod, sql)
     for i, s in enumerate(skus):
         params[f"p{i}"] = s
+    excl = sorted(settings.get("exclude_dates") or [])
+    if excl and "exclude_dates" not in decl:
+        raise ValueError(f"the metric '{metric['id']}' cannot be set by exclude_dates")
+    if "exclude_dates" in decl:     # days to leave out: {exclude:<column>} becomes  substr(<column>,1,10) not in (:x0, ...)  or 1=1 when none is named
+        for i, d in enumerate(excl):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d)):
+                raise ValueError(f"exclude_dates takes dates written yyyy-mm-dd, not '{d}'")
+            params[f"x{i}"] = str(d)
+        sql = re.sub(r"\{exclude:([^}]+)\}", lambda mo: f"substr({mo.group(1)},1,10) not in ({', '.join(':x%d' % i for i in range(len(excl)))})" if excl else "1=1", sql)
+        if excl:
+            notes.append("days left out: " + ", ".join(excl))
     if "window" in decl:
         T = window_table(metric)
         cov = (T["start"], T["end"])
