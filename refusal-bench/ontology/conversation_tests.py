@@ -41,4 +41,18 @@ check("a month the records do not fully cover is flagged", "records cover" in c(
 check("customers for bills is flagged", "no record identifies a person" in c("3 days from complaint for customers"))
 check("a June date with nothing recorded is flagged", "shows nothing on that date" in c("3 days from complaint on 11 June"))
 check("every shortcut and rule names a real metric", all(m in V.C.catalogue() for m in V.RULES["metrics"]) and all(x[k] in V.C.catalogue() for x in V.RULES["shortcuts"] for k in ("instead_of", "tempting")))
+# a metric that cannot be set by product covers all products: say so when a product is named
+w = V.new_state()
+two = V.turn(w, "forecast accuracy for atta 5kg", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape"}, {"metric": "forecast_vs_sales", "settings": {"product": ["ATTA-WW-5KG"]}}]}))["reply"]
+check("a metric with no product setting is labelled all products when another metric names a product", "Scope: forecast_wmape cannot be set by product" in two and "Scope: forecast_vs_sales" not in two)
+one = V.turn(V.new_state(), "wmape for ATTA-WW-5KG", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape"}]}))["reply"]
+check("the same label when the user names the product's code", "Scope: forecast_wmape" in one)
+none = V.turn(V.new_state(), "overall forecast error", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape"}]}))["reply"]
+check("no scope label when no product is named", "Scope:" not in none)
+# a limit is judged against the longest value, not a median that rounds to the same number
+L = V.new_state(); V.turn(L, "x", planner({"step": "metrics", "metrics": [{"metric": "refund_wait_debit"}]}))
+lim = V.turn(L, 'Can I publish "all UPI refunds are done within 5 days of the debit"?')
+check("a limit below the longest wait is not supported", lim["ok"] is False and "not supported as a limit" in lim["reply"] and "7.8" in lim["reply"])
+check("a limit at or above the longest wait is not flagged as one", "not supported as a limit" not in V.turn(L, 'Can I publish "refunds are done within 9 days of the debit"?')["reply"])
+check("a limit with no longest value calculated is flagged", V.turn(V.new_state(), 'Can I publish "refunds are done within 5 days"?')["ok"] is False)
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)

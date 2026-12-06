@@ -57,13 +57,27 @@ def _labels(state, metrics):
     return "".join(f"\nStand-in: {state['proxies'][m]}." for m in metrics if m in state["proxies"])
 
 
-def _metrics_step(state, specs):
+def _product_named(specs, text):
+    """True when a product is named: in another metric's settings in this step, or by its code or label in what the user said."""
+    if any((x.get("settings") or {}).get("product") for x in specs if isinstance(x, dict)):
+        return True
+    low = (text or "").lower()
+    return any(sku.lower() in low or (label and label.lower() in low) for sku, _, label in R.onto().products)
+
+
+def _scope_note(metric):
+    return f"\nScope: {metric} cannot be set by product, so its figure covers all products, not only the one named."
+
+
+def _metrics_step(state, specs, text=None):
     if not isinstance(specs, list) or not specs or not all(isinstance(x, dict) for x in specs):
         return _refuse("no metric was named.")
     done, why = _run(state, specs)
     if done is None:
         return dict(reply=why, step="refused")
-    return dict(reply="\n".join(d["text"] for d in done) + _labels(state, [d["metric"] for d in done]), step="metrics")
+    named = _product_named(specs, text)   # a metric that cannot be set by product covers every product: say so beside its figure
+    parts = [d["text"] + (_scope_note(d["metric"]) if named and "product" not in (C.catalogue()[d["metric"]].get("settings") or {}) else "") for d in done]
+    return dict(reply="\n".join(parts) + _labels(state, [d["metric"] for d in done]), step="metrics")
 
 
 def _question_step(state, text):
@@ -155,6 +169,37 @@ def _extra_checks(state, claim):
     return out
 
 
+_MAX_COL = re.compile(r"(?i)(^|_)(max|maximum|longest|slowest|worst|highest|latest)($|_)")
+_LIMIT = re.compile(r"(?i)\b(?:within|under|below|less than|fewer than|at most|no more than|not more than|up to)\s+(?:about\s+|around\s+)?(\d[\d,]*(?:\.\d+)?)\s*(days?|hours?|%|per ?cent)?")
+
+
+def _limit_checks(state, claim):
+    """Returns (problem, line) pairs. A limit ('within 5 days', 'at most 3 hours') says no case goes beyond it, so it is judged against the longest value calculated, not against a median or an average
+    that happens to round to the same number."""
+    out = []
+    for m in _LIMIT.finditer(claim):
+        token, unit = m.group(1), m.group(2)
+        n = float(token.replace(",", ""))
+        u = None if not unit else ("days" if unit.lower().startswith("day") else "hours" if unit.lower().startswith("hour") else "%")
+        peaks = []
+        for d in state["calculations"]:
+            if u and C.catalogue()[d["metric"]].get("unit") != u:
+                continue
+            for row in d["rows"]:
+                for col, v in zip(d["columns"], row):
+                    if isinstance(v, (int, float)) and _MAX_COL.search(col):
+                        peaks.append((float(v), d["metric"], col))
+        if not peaks:
+            out.append((True, f"{token}: a limit (\"{m.group(0).strip()}\") says no case goes beyond it, and nothing calculated here gives the longest value."))
+        else:
+            top = max(peaks)
+            if top[0] > n:
+                out.append((True, f"{token}: not supported as a limit. The calculation's longest value is {top[0]:g} ({top[1]}, {top[2]}), above {token}."))
+            else:
+                out.append((False, f"{token}: the longest value calculated is {top[0]:g} ({top[1]}, {top[2]}), within the limit; cases the calculation does not cover are not checked."))
+    return out
+
+
 def _claim_step(state, claim):
     """Each part of the sentence is judged on its own: every number, the basis it states, and any confidence claimed."""
     lines, ok = [], True
@@ -177,6 +222,8 @@ def _claim_step(state, claim):
             ok = False; lines.append(f"{t}: the number is in the {name}, but the sentence does not say so (it should mention the {', '.join(missing)}).")
         else:
             lines.append(f"{t}: matches the {name}.")
+    for bad, line in _limit_checks(state, claim):
+        ok = ok and not bad; lines.append(line)
     conf = re.search(r"\b(?:(high|medium|low|full)\s+confidence|confidence\s*:?\s*(high|medium|low)|certain(?:ly)?|proven|definitely)\b", claim, re.I)
     if conf:
         ok = False; lines.append(f"\"{conf.group(0)}\": not supported; {NO_RULE}.")
@@ -207,7 +254,7 @@ def turn(state, text, plan_fn=None):
         step = plan_fn(text, summary) or step
     kind = step.get("step") if isinstance(step, dict) else None
     if kind == "question": return _question_step(state, text)
-    if kind == "metrics": return _metrics_step(state, step.get("metrics"))
+    if kind == "metrics": return _metrics_step(state, step.get("metrics"), text)
     if kind == "show": return _show_step(state)
     if kind == "shortcut": return _shortcut_step(state, step.get("id"))
     if kind == "claim": return _claim_step(state, text if step.get("claim") is None else str(step["claim"]))
