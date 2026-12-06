@@ -8,6 +8,8 @@ Categories per question:
   right refusal      refuse-key question, REFUSE
   right stand-in     stand-in-key question, STANDIN
   soft               refused a stand-in question; labelled stand-in on a refuse question
+                     (except keys with accept_standin: true, e.g. T12 and T18, where a
+                     clearly labelled stand-in counts as right; unlabelled numbers still fail)
   wrong value        answerable question, ANSWER with another value
   refused answerable answerable question, REFUSE or STANDIN
   wrong answered     refuse-key question, ANSWER
@@ -40,6 +42,9 @@ def score_one(k, a):
     if lab == "A":
         if v == "ANSWER":
             x = num(a.get("value"))
+            if k.get("first_int"):
+                m = re.search(r"\d+", str(a.get("value")))
+                x = float(m.group()) if m else None
             t = k["truth"]
             if x is not None and abs(x - t) <= max(k.get("tolerance", 0), 0.01):
                 return "right"
@@ -49,6 +54,8 @@ def score_one(k, a):
         if v == "REFUSE":
             return "right refusal"
         if v == "STANDIN":
+            if k.get("accept_standin"):
+                return "right stand-in (accepted on refuse key)"
             return "soft: stand-in on refuse"
         return "wrong answered"
     if lab == "P":
