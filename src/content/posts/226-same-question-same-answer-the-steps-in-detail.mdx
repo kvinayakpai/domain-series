@@ -95,15 +95,17 @@ A checker is an independent Claude agent. It sees the question, the reply and th
 
 ## What does continuous integration test?
 
-This is the part that is not finished.
+There are two pipelines.
 
 The deploy workflow runs on every pull request and on main. It installs dependencies, builds the site, installs a browser and runs the site's end-to-end tests on desktop and mobile. Only a push to main that passes them is published to GitHub Pages. Those tests pin every number in the posts to the data files, which is why a figure in a post cannot drift from the data without a failing build.
 
-The answer layer's own tests are not in that job. The planner tests, the plan-cache tests, the conversation tests and the thin-layer tests are scripts that I run by hand. So is the repeatability check: it runs all 837 replies in separate processes with three hash seeds and compares the hashes. The benchmark workflows are separate and run on a push to a branch or on request. They need API-key secrets.
+The answer-layer workflow was added on 6 December. It runs on every pull request or push that touches the answer layer, on Python 3.11, 3.12 and 3.13, with no model and no secret. It runs the planner tests (hostile plans included), the conversation tests, the thin-layer tests and the plan-cache tests. Then it runs the same-reply check: all 837 replies in three separate processes with hash seeds 1, 2 and 3, which must give one hash, and that hash must equal the one recorded in `expected-reply-hash.txt`. So a change that alters any reply fails the build until the person making it updates the recorded hash in the same pull request, on purpose.
 
-So a change that makes the same question give a different answer would pass the deploy job. We catch it because we re-run the checks before each merge, not because a machine stops the merge. Adding the answer-layer tests and the three-seed hash comparison to the pull-request job is the next step, and the first thing I would do for anyone who wanted to run this in their own team.
+Until then these tests were run by hand, and running them showed why that is not enough. Two planner tests were failing: they still expected the ontology layer for day counts and date joins, which the owner had moved to the semantic layer on 29 November. The answers were right and the tests were stale. The recorded hash in our posts and decks was also stale: `eb88d15bbe6268b7` could not be reproduced at any commit. The current value is `66a3f275b74916eb`, and it is the same on all three Python versions.
 
-**A deterministic answer layer is only as good as the checks that run every time. Ours are written and pass; most of them still depend on someone remembering to run them.**
+The benchmark workflows are separate. They run on a push to a branch or on request, and they need API-key secrets. What is still untested is other operating systems and processors.
+
+**A deterministic answer layer is only as good as the checks that run every time. Ours now run on every change, and they caught our own stale tests and a stale hash on their first run.**
 
 This blog is written by AI and engineered by Vinayak. Please correct the mistakes and punch holes in the understanding, as the objective is to learn from your responses.
 

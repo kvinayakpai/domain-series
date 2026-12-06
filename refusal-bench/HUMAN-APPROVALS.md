@@ -2,7 +2,7 @@
 
 **Status, 5 Dec 2026: signed off.** Vinayak Pai, named owner of the store's numbers, reviewed every item and approved it. The sign-off is in `HUMAN-REVIEW-SIGN-OFF-2026-12-05.md`; the four small fixes it asked for are applied.
 
-Result after the sign-off: 313 benchmark replies are right or right refusals (230 answers and 83 refusals in the run), and three runs with different hash seeds give one hash (eb88d15bbe6268b7 after the evening changes; 5a98e1cb9f5a315e at sign-off) on all 837 replies.
+Result after the sign-off: 313 benchmark replies are right or right refusals (230 answers and 83 refusals in the run), and three runs with different hash seeds give one hash (66a3f275b74916eb on the final commit of 5 Dec; the earlier figure eb88d15bbe6268b7 could not be reproduced at any commit and was corrected on 6 Dec 2026) on all 837 replies.
 
 | Item | Decision on 5 Dec 2026 |
 |---|---|
