@@ -96,7 +96,7 @@ async function arch() {
   s = slide(p, 'Why it is repeatable, and how we test it', 'Determinism comes from the design; the test makes sure nothing slipped in.');
   card(s, M, 1.7, 3.9, 3.0, 'By design', 'No model in the path. Fixed SQL. Ordered checks. Stored plans stamped with a logic fingerprint (includes learned.json and readings.json).');
   card(s, M + 4.1, 1.7, 3.9, 3.0, 'By test', 'Three processes with PYTHONHASHSEED 1, 2, 3 and STORE_SHUFFLE_SEED=7 run all 837 replies. Output hashes must match.');
-  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: 66a3f275b74916eb on 837 rows, after the 5 Dec changes.');
+  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: e59ca1b0e4eff73e on 837 rows, after the 6 Dec changes.');
   T(s, 'After editing learned.json or readings.json, run plan_cache.py refresh: the fingerprint changes, and a stale one makes readings_check report false failures.', { x: M, y: 5.0, w: 12.1, h: 1.2, fontSize: 15, color: '5B6B64' });
   s = slide(p, 'Evaluation: blind checkers and a repair loop', 'Accuracy is measured against the raw CSVs, not against the system.');
   flow(s, [['Blind recompute', 'Checkers read only the CSVs, never the code'], ['Verdict', 'correct, correct-refusal, partly, wrong, wrongly-refused'], ['Fix in a layer', 'Metric, learned entry or reading'], ['Recheck', 'Until each reply\'s current wording is verified'], ['Hash check', 'Same output on all 837']], 1.8, 2.3);
