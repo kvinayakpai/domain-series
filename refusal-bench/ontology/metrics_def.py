@@ -488,3 +488,23 @@ _m7 = {"charged_twice_refunded_within_days": ["charged twice refunded within day
 for _m in M:
     if _m["id"] in _m7:
         _m["terms"] = _m7[_m["id"]]
+
+# two more small metrics from the full 6 Dec 2026 review decisions (P12: the provider's 'returned' payments; W42: audits that did not show the item on the shelf)
+m("psp_returned_payments", "Payments the provider marked returned", "Payments", "schema", "derived",
+  "How many provider transactions have the final status 'returned', and their total in rupees: money the customer's bank sent back, as the provider records it.",
+  "count and sum(amount_inr) where status = 'returned'",
+  "select count(*) returned_payments, round(sum(amount_inr), 2) rupees from psp_upi_report where status = 'returned'",
+  ["psp_upi_report"], "The bank's own side of the payment is not recorded; this is only the provider's final status for it.", "payments")
+
+m("shelf_audits_not_on_shelf", "Shelf audits that showed anything other than 'on shelf', by item and by weekday", "Stock", "schema", "derived",
+  "Share of the shelf audits whose status is not 'on shelf': first for each item, then for each weekday the audits were made on.",
+  "count(status <> 'on shelf') / count(audits), by sku and by weekday",
+  """select 0 _order, sku what, count(*) audits, sum(status <> 'on shelf') not_on_shelf, round(100.0 * sum(status <> 'on shelf') / count(*), 1) pct from shelf_audits group by sku
+union all
+select 1, case strftime('%w', audit_ts) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end, count(*), sum(status <> 'on shelf'), round(100.0 * sum(status <> 'on shelf') / count(*), 1) from shelf_audits group by strftime('%w', audit_ts)
+order by 1, 2""",
+  ["shelf_audits"], "Audits are 11:00 snapshots twice a week, so a weekday has only the audits of that weekday (two weekdays here), and a few audits cannot tell a pattern from chance.", "%", "table")
+_m8 = {"psp_returned_payments": ["returned payments", "payments returned by the provider"], "shelf_audits_not_on_shelf": ["audits not on shelf", "shelf audits not on shelf"]}
+for _m in M:
+    if _m["id"] in _m8:
+        _m["terms"] = _m8[_m["id"]]

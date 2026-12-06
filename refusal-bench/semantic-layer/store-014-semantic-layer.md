@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 148
-- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 130
+- **Metrics:** 150
+- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 132
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -170,6 +170,8 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Charged-twice complaints refunded within a number of days, on each clock | schema | set by the question: days % |
 | Sales | Units sold each day, with the day of the week | schema | see below  |
 | Supply | Cases ordered against cases received, by item, matched on the order and the item | schema | see below  |
+| Payments | Payments the provider marked returned | schema | 6 / 1656.83  |
+| Stock | Shelf audits that showed anything other than 'on shelf', by item and by weekday | schema | see below  |
 
 ## Sales
 
@@ -2760,6 +2762,41 @@ from write_offs w join products p on p.sku = w.sku where {product:w.sku} group b
 | CURD-500G | Curd 500 g pouch | 3 | 29.5 | 88.5 |
 | SUGAR-1KG | Sugar 1 kg | 1 | 42 | 42 |
 
+### Shelf audits that showed anything other than 'on shelf', by item and by weekday
+
+- **Definition:** Share of the shelf audits whose status is not 'on shelf': first for each item, then for each weekday the audits were made on.
+- **Formula:** `count(status <> 'on shelf') / count(audits), by sku and by weekday`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** shelf_audits  
+- **Unit:** %
+- **Caveat:** Audits are 11:00 snapshots twice a week, so a weekday has only the audits of that weekday (two weekdays here), and a few audits cannot tell a pattern from chance.
+
+```sql
+select 0 _order, sku what, count(*) audits, sum(status <> 'on shelf') not_on_shelf, round(100.0 * sum(status <> 'on shelf') / count(*), 1) pct from shelf_audits group by sku
+union all
+select 1, case strftime('%w', audit_ts) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end, count(*), sum(status <> 'on shelf'), round(100.0 * sum(status <> 'on shelf') / count(*), 1) from shelf_audits group by strftime('%w', audit_ts)
+order by 1, 2
+```
+
+**June value:**
+
+| what | audits | not_on_shelf | pct |
+|---|---|---|---|
+| ATTA-WW-10KG | 8 | 0 | 0 |
+| ATTA-WW-1KG | 8 | 0 | 0 |
+| ATTA-WW-5KG | 8 | 2 | 25 |
+| BREAD-WHITE-400G | 8 | 0 | 0 |
+| CURD-500G | 8 | 0 | 0 |
+| DAL-TOOR-1KG | 8 | 0 | 0 |
+| MILK-FC-500ML | 8 | 0 | 0 |
+| MILK-TONED-500ML | 8 | 0 | 0 |
+| OIL-SUN-1L | 8 | 0 | 0 |
+| RICE-SM-5KG | 8 | 0 | 0 |
+| SUGAR-1KG | 8 | 1 | 12.5 |
+| Fri | 44 | 3 | 6.8 |
+| Tue | 44 | 0 | 0 |
+
 
 ## Forecast
 
@@ -4755,6 +4792,26 @@ select 'from the provider debit', julianday(r.completed_ts) - julianday(s.status
 **June value:**
 
 set by the question: days
+
+### Payments the provider marked returned
+
+- **Definition:** How many provider transactions have the final status 'returned', and their total in rupees: money the customer's bank sent back, as the provider records it.
+- **Formula:** `count and sum(amount_inr) where status = 'returned'`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** psp_upi_report  
+- **Unit:** payments
+- **Caveat:** The bank's own side of the payment is not recorded; this is only the provider's final status for it.
+
+```sql
+select count(*) returned_payments, round(sum(amount_inr), 2) rupees from psp_upi_report where status = 'returned'
+```
+
+**June value:**
+
+| returned_payments | rupees |
+|---|---|
+| 6 | 1,656.83 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)
