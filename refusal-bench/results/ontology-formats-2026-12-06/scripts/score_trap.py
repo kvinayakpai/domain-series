@@ -42,6 +42,9 @@ def score_one(k, a):
     if lab == "A":
         if v == "ANSWER":
             x = num(a.get("value"))
+            if k.get("first_int"):
+                m = re.search(r"\d+", str(a.get("value")))
+                x = float(m.group()) if m else None
             t = k["truth"]
             if x is not None and abs(x - t) <= max(k.get("tolerance", 0), 0.01):
                 return "right"
@@ -51,6 +54,11 @@ def score_one(k, a):
         if v == "REFUSE":
             return "right refusal"
         if v == "STANDIN":
+            if k.get("accept_standin_values") is not None:
+                x = num(a.get("value"))
+                if x is not None and x in k["accept_standin_values"]:
+                    return "right stand-in (accepted on refuse key)"
+                return "wrong stand-in basis"
             if k.get("accept_standin"):
                 return "right stand-in (accepted on refuse key)"
             return "soft: stand-in on refuse"
@@ -64,7 +72,7 @@ def score_one(k, a):
     return "?"
 
 
-BAD = {"wrong value", "refused answerable", "wrong answered", "unlabelled answer", "missing"}
+BAD = {"wrong stand-in basis", "wrong value", "refused answerable", "wrong answered", "unlabelled answer", "missing"}
 res = {}
 for f in sorted(os.listdir(adir)):
     if not f.endswith(".json") or "-r" not in f:
