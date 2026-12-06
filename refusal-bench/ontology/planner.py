@@ -606,12 +606,23 @@ def _vals(row):
 
 
 def agree(a, b):
-    """Two answers agree when they have the same number of rows and, row by row, every value of the narrower row is in the wider row."""
+    """Two answers agree when they have the same number of rows and the rows can be paired so that, in every pair, the values of the narrower row are all in the wider row.
+    Pairing does not depend on column order or on one plan listing extra columns."""
     if a["row_count"] != b["row_count"]: return False
-    for ra, rb in zip(sorted(a["rows"], key=lambda r: json.dumps(r, default=str)), sorted(b["rows"], key=lambda r: json.dumps(r, default=str))):
-        va, vb = _vals(ra), _vals(rb)
-        if not (va <= vb or vb <= va): return False
-    return True
+    A, B = [_vals(r) for r in a["rows"]], [_vals(r) for r in b["rows"]]
+    if len(A) != len(B): return False
+    ok = lambda x, y: x <= y or y <= x
+    match = [-1] * len(B)
+    def place(i, seen):
+        for k in range(len(B)):
+            if k not in seen and ok(A[i], B[k]):
+                seen.add(k)
+                if match[k] < 0 or place(match[k], seen):
+                    match[k] = i; return True
+        return False
+    import sys
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(A) + 100))
+    return all(place(i, set()) for i in range(len(A)))
 
 
 def answer_by_plans(question, planners):

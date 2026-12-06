@@ -80,6 +80,10 @@ for _name, _pl, _want in [
     ("arithmetic between columns is semantic", dict(select=[dict(expr={"op": "/", "args": [_c("a"), _c("b")]})]), "semantic"),
     ("one table as it is is schema", dict(select=[dict(expr=_c("a"))]), "schema")]:
     ok = P.plan_layer(_pl) == _want; print(("PASS " if ok else "FAIL ") + _name); fails += [] if ok else [_name]
+# agreement pairs rows by their values, not by column order
+_a = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 6.0]]); _b = dict(row_count=2, rows=[[6.0, "y", 2.0], [5.0, 1.0, "x"]]); _c2 = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 7.0]])
+for _name, _ok in [("same rows in another column order agree", P.agree(_a, _b)), ("a different value does not agree", not P.agree(_a, _c2)), ("a different row count does not agree", not P.agree(_a, dict(row_count=1, rows=[["x", 1.0, 5.0]])))]:
+    print(("PASS " if _ok else "FAIL ") + _name); fails += [] if _ok else [_name]
 # 6 Dec 2026 review: month-end day lists and 'before/after <date>'
 inl = lambda t, c, vals: {"op": "in", "arg": C(t, c), "values": vals}
 def _ds_dates(vals): return {"from": "daily-sales-june", "where": [inl("daily-sales-june", "date", vals), EQ(C("daily-sales-june", "sku"), L("MILK-TONED-500ML"))], "select": [{"as": "u", "expr": {"agg": "sum", "arg": C("daily-sales-june", "units_sold")}}]}
