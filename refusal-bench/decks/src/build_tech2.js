@@ -64,7 +64,7 @@ async function tech() {
   title(p, 'How the Store 014 answer layer works, in detail', 'Architecture, answer path, definitions, knowledge, repeatability tests, evaluation, operations and limits', 'CORE TECHNOLOGY ARCHITECTS · DETAILED');
   let s = S(p, 'The objective, and the rules we held to');
   stat(s, M, 1.5, 3.8, '21', 'tables, 140 columns: Store 014, 1 to 28 June 2026', true);
-  stat(s, M + 4.15, 1.5, 3.8, '139', 'metrics, each with one fixed SQL definition', true);
+  stat(s, M + 4.15, 1.5, 3.8, '150', 'metrics, each with one fixed SQL definition', true);
   stat(s, M + 8.3, 1.5, 3.8, '837', 'questions in 12 sets, run through the answer path', true);
   bullets(s, ['Objective: the same reply to the same question every time, and an honest "not in the records" when the records cannot answer.', 'No hard-coding, no fabrication: no question text, number or product appears in the answer path.', 'Order of precedence: data model, semantic layer, ontology, knowledge layer, then a polite refusal.', 'No model writes an answer. A model may draft plans offline; code checks them before they are stored.', 'What a run learns goes into the knowledge-layer files, and a person approves it.'], M, 3.8, 12.1, 3.2, 18);
   s = S(p, 'What this deck covers');
@@ -116,9 +116,9 @@ async function tech() {
   s = S(p, 'The five layers in numbers and where they live');
   table(s, [['Layer', 'What it holds', 'Where it lives', 'Size today'],
     ['Data model', 'Tables, columns, keys, links, code values, empty columns', 'refusal-bench/data-model/', '21 tables, 140 columns, 33 links'],
-    ['Semantic layer', 'KPIs and metrics with fixed SQL, settings, caveats', 'ontology/metrics_def.py, semantic-layer/', '139 metrics, 18 of them KPIs'],
+    ['Semantic layer', 'KPIs and metrics with fixed SQL, settings, caveats', 'ontology/metrics_def.py, semantic-layer/', '150 metrics, 18 of them KPIs'],
     ['Ontology', 'Classes, rules, KPIs, records, data-bound bindings', 'public/data/ontology/*.ttl', '33 classes, 12 rules, 18 KPIs, 13 records'],
-    ['Knowledge layer', 'Gap list, learned entries, readings, KPI blind spots, conversation rules', 'refusal-bench/knowledge-layer/', '54 gap questions, 67 learned entries, 53 readings'],
+    ['Knowledge layer', 'Gap list, learned entries, readings, KPI blind spots, conversation rules', 'refusal-bench/knowledge-layer/', '54 gap questions, 109 learned entries, 53 readings'],
     ['Refusal', 'A polite reply that names the layer that could not answer', 'plan_cache.py (refusal_text)', 'five kinds of gap']], M, 1.5, 12.1, [1.9, 3.7, 3.7, 2.8], 16);
   s = S(p, 'One question, end to end');
   const w = pic(s, 'path', M, 1.4, 5.7);
@@ -155,10 +155,10 @@ async function tech() {
   twoBar(s, ['Book vs counts', 'Provider vs till (timeouts)', 'Book vs audits', 'Receipts vs counts'], [16, 33, 98, 90], [100, 100, 100, 100], 'Rows that agree (%)', 'A copy would agree (%)', M, 1.4, 7.4, 4.6);
   T(s, 'Agreement: 4 of 25, 16 of 48, 86 of 88, 9 of 10.', { x: M, y: 6.1, w: 7.4, h: 0.4, fontSize: 14, color: '5B6B64' });
   card(s, 8.3, 1.4, 4.4, 5.3, 'Eight copies', 'Picks and notice 70 of 70, notice and labels 30 of 30, notice and receipts 70 of 70, book and lines 297 of 297, lines and payments 13,851 of 13,851, payments and provider 18,384 of 18,384, provider and settlements 29 of 29, provider and refunds 23 of 23.');
-  s = S(p, 'Semantic layer: 139 metrics, defined once');
-  bar(s, ['Payments', 'Stock', 'Sales', 'Supply', 'Logistics', 'Forecast'], [50, 32, 30, 20, 4, 3], M, 1.4, 6.8, 4.6, ['1F6F54'], 'Metrics');
+  s = S(p, 'Semantic layer: 150 metrics, defined once');
+  bar(s, ['Payments', 'Stock', 'Sales', 'Supply', 'Logistics', 'Forecast'], [54, 34, 32, 23, 4, 3], M, 1.4, 6.8, 4.6, ['1F6F54'], 'Metrics');
   T(s, 'Metrics by area', { x: M, y: 6.05, w: 6.8, h: 0.4, fontSize: 14, color: '5B6B64' });
-  bullets(s, ['By layer: 93 from the schema, 40 from the ontology, 6 knowledge-only.', 'By source: 18 canonical KPIs from the ontology; 121 derived from the recorded columns and confirmed by the owner.', 'Free settings only: product (29 metrics), window of dates (23), and numbers such as times, days, seconds, rate and minimum attempts.', 'Every metric carries its SQL, sources, caveats and unit.'], 7.7, 1.5, 5.0, 5.2, 17);
+  bullets(s, ['By layer: 104 from the schema, 40 from the ontology, 6 knowledge-only.', 'By source: 18 canonical KPIs from the ontology; 132 derived from the recorded columns (121 confirmed by the owner on 5 Dec, 11 added with the 6 Dec review).', 'Free settings only: product (33 metrics), window of dates (30), and numbers such as times, days, seconds, rate and minimum attempts.', 'Every metric carries its SQL, sources, caveats and unit.'], 7.7, 1.5, 5.0, 5.2, 17);
   s = S(p, 'Anatomy of a metric, with one real example');
   bullets(s, ['id, title, area, layer, src, unit', 'definition and formula in words', 'sql: fixed, parameterised, run on SQLite', 'sources: the tables it reads', 'caveats: what the number does not mean', 'settings: product, window, number'], M, 1.5, 4.6, 4.2, 17);
   T(s, 'missed_sales_value_at_normal_rate, 5 kg atta, 1 to 28 June', { x: 5.5, y: 1.4, w: 7.2, h: 0.5, fontSize: 16, bold: true, color: '12372A' });
@@ -228,10 +228,10 @@ async function tech() {
   bullets(s, ['Each has a reason ("nothing records a shopper who did not buy") and what would answer it ("a footfall counter").', '54 are still refused from the gap list. 9 now have learned entries that give what the records do show, or a labelled estimate.'], 8.9, 1.6, 3.8, 5.0, 16);
   s = S(p, 'How a run teaches the layers');
   flow(s, [['Check', 'Blind checkers recompute from the raw files'], ['Find', 'A reply is partly right, wrong or wrongly refused'], ['Fix in a layer', 'A metric, a learned entry or a reading, never code for one question'], ['Recheck', 'Changed replies go back to a checker'], ['Approve', 'A person signs off before it is stored']], 1.5, 2.6);
-  bullets(s, ['67 learned entries and 53 readings, all approved by the owner on 5 Dec.', 'Each learned entry holds: id, the question, who found it and how, how it was verified, who decided, what it was before, what changed, the records it shows, what they do not hold, and an open note.', 'A reading is added only to a reply that answered. readings_check.py fails if a reading prints a number the reply does not show.', 'The logic fingerprint includes learned.json and readings.json, so editing either needs plan_cache.py refresh.'], M, 4.3, 12.1, 2.7, 16);
+  bullets(s, ['109 learned entries and 53 readings: 67 and 53 approved by the owner on 5 Dec, 42 entries added with the 6 Dec review.', 'Each learned entry holds: id, the question, who found it and how, how it was verified, who decided, what it was before, what changed, the records it shows, what they do not hold, and an open note.', 'A reading is added only to a reply that answered. readings_check.py fails if a reading prints a number the reply does not show.', 'The logic fingerprint includes learned.json and readings.json, so editing either needs plan_cache.py refresh.'], M, 4.3, 12.1, 2.7, 16);
   s = S(p, 'Plan cache: the same wording, the same plan');
   flow(s, [['Normalise', 'Case, quotes, punctuation, spaces; digits, %, . and / kept'], ['Key', 'First 16 hex of a sha256 of the normalised text'], ['Match', 'Stored plan whose data and logic fingerprints still hold'], ['Run in code', 'No model call; reply fingerprint must equal the accepted one'], ['Fail closed', 'A plan that no longer gives its accepted reply is blocked']], 1.4, 2.6);
-  bullets(s, ['Plan forms: a checked JSON plan, several parts, a refusal written by code, or a metric id whose fixed SQL is run. A model never supplies SQL for a metric.', '227 stored plans, all approved by a person. Commands: plan_cache.py seed, check, refresh, review "<question>" "<name>", clear.'], M, 4.2, 12.1, 2.6, 17);
+  bullets(s, ['Plan forms: a checked JSON plan, several parts, a refusal written by code, or a metric id whose fixed SQL is run. A model never supplies SQL for a metric.', '256 stored plans, all approved by a person. Commands: plan_cache.py seed, check, refresh, review "<question>" "<name>", clear.'], M, 4.2, 12.1, 2.6, 17);
   s = S(p, 'Planner (offline): a model proposes, code decides');
   flow(s, [['Model drafts', 'A plan in a small fixed JSON form: never SQL, never the answer'], ['Code checks', 'Tables, columns, join keys, status values, functions, aggregates, dates'], ['Two planners agree', 'Otherwise the system refuses'], ['Code compiles', 'Writes the SQL and the reply, with the plan in plain words']], 1.4, 2.5);
   bullets(s, ['On the 55 questions of sets 8 and 9: 14 answered and 41 refused; the 14 were checked against the data. 25 planner tests, hostile ones included, pass.', 'Known limits: code checks the plan\'s form, not its meaning; a valid plan can answer a different question.'], M, 4.2, 12.1, 2.6, 17);
@@ -284,7 +284,7 @@ async function tech() {
   const seeds = [['PYTHONHASHSEED=1', 'Run 1: 837 replies'], ['PYTHONHASHSEED=2', 'Run 2: 837 replies'], ['PYTHONHASHSEED=3', 'Run 3: 837 replies']];
   seeds.forEach((r, i) => { stat(s, M + i * 4.15, 1.5, 3.8, r[0].replace('PYTHONHASHSEED=', 'seed '), r[1] + ', STORE_SHUFFLE_SEED=7', true); });
   s.addShape('roundRect', { x: M, y: 3.5, w: 12.1, h: 1.1, fill: { color: 'F2A541' }, line: { color: 'F2A541' }, rectRadius: 0.1 });
-  s.addText('The three hashes must match: one hash, 66a3f275b74916eb, on 837 rows in all three runs (after the 5 Dec changes).', { isTextBox: true, x: M + 0.2, y: 3.5, w: 11.7, h: 1.1, align: 'center', valign: 'middle', fontFace: 'Calibri', fontSize: 22, bold: true, color: '12372A', margin: 0 });
+  s.addText('The three hashes must match: one hash, e59ca1b0e4eff73e, on 837 rows in all three runs (after the 6 Dec changes).', { isTextBox: true, x: M + 0.2, y: 3.5, w: 11.7, h: 1.1, align: 'center', valign: 'middle', fontFace: 'Calibri', fontSize: 22, bold: true, color: '12372A', margin: 0 });
   bullets(s, ['By design: no model in the path, fixed SQL, ordered checks, replies written from meaning, stored plans carry data and logic fingerprints.', 'The first repeat check of an earlier guard failed: the order of two reason strings followed the hash seed because a set was iterated. It was fixed by sorting. The check only catches this if each run is a separate process.'], M, 4.9, 12.1, 2.1, 16);
   s = S(p, 'Mutation test: wording noise');
   stat(s, M, 1.5, 3.8, '4,440', 'variants of the questions', false);

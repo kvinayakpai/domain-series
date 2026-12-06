@@ -84,4 +84,12 @@ for _name, _pl, _want in [
 _a = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 6.0]]); _b = dict(row_count=2, rows=[[6.0, "y", 2.0], [5.0, 1.0, "x"]]); _c2 = dict(row_count=2, rows=[["x", 1.0, 5.0], ["y", 2.0, 7.0]])
 for _name, _ok in [("same rows in another column order agree", P.agree(_a, _b)), ("a different value does not agree", not P.agree(_a, _c2)), ("a different row count does not agree", not P.agree(_a, dict(row_count=1, rows=[["x", 1.0, 5.0]])))]:
     print(("PASS " if _ok else "FAIL ") + _name); fails += [] if _ok else [_name]
+# 6 Dec 2026 review: month-end day lists and 'before/after <date>'
+inl = lambda t, c, vals: {"op": "in", "arg": C(t, c), "values": vals}
+def _ds_dates(vals): return {"from": "daily-sales-june", "where": [inl("daily-sales-june", "date", vals), EQ(C("daily-sales-june", "sku"), L("MILK-TONED-500ML"))], "select": [{"as": "u", "expr": {"agg": "sum", "arg": C("daily-sales-june", "units_sold")}}]}
+check("a list of Mondays that runs past the end of the records (29 June) still answers", "For each Monday in June, how much milk was sold?", _ds_dates(["2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22", "2026-06-29"]), True, sum(int(r["units_sold"]) for r in ds if r["sku"] == "MILK-TONED-500ML" and r["date"] in ("2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22")))
+check("a list with every day outside the records is refused", "How much milk was sold on 29 and 30 June?", _ds_dates(["2026-06-29", "2026-06-30"]), False, why="outside the records")
+bt = lambda lo, hi: {"from": "pos-payments-june", "where": [EQ(C("pos-payments-june", "tender"), L("UPI")), EQ(C("pos-payments-june", "till_status"), L("declined")), {"op": "between", "arg": {"fn": "day", "arg": C("pos-payments-june", "ts")}, "low": lo, "high": hi}], "select": [{"as": "n", "expr": {"agg": "count", "arg": "*"}}]}
+check("'the week before 20 June' does not need 20 June in the filtered dates", "Compare UPI declines in the week before 20 June", bt("2026-06-13", "2026-06-19"), True)
+check("a day named without before/after must still be in the plan", "How many UPI payments were declined on 20 June?", bt("2026-06-13", "2026-06-19"), False, why="no part of the plan covers that date")
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)

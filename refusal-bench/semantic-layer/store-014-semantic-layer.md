@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 139
-- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 121
+- **Metrics:** 150
+- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 132
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -161,6 +161,17 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Payments | Extra debits not yet refunded at the 29 June review | ontology | 4 / 2846.06  |
 | Supply | Deliveries on a date: on time and in full | ontology | see below  |
 | Stock | Value of the sales missed in the long stretches without a sale, at list price | knowledge | set by the question: times rupees |
+| Stock | Write-offs at cost | schema | see below  |
+| Payments | UPI failure rate by hour of the day | schema | see below  |
+| Sales | Units sold by day of the week | schema | see below  |
+| Payments | UPI success rate by day | schema | see below  |
+| Supply | Pallet notice weight against the weight of its cases | schema | see below  |
+| Supply | Store orders by reason | schema | auto / 24 / 68 / 3940 / 689  |
+| Payments | Charged-twice complaints refunded within a number of days, on each clock | schema | set by the question: days % |
+| Sales | Units sold each day, with the day of the week | schema | see below  |
+| Supply | Cases ordered against cases received, by item, matched on the order and the item | schema | see below  |
+| Payments | Payments the provider marked returned | schema | 6 / 1656.83  |
+| Stock | Shelf audits that showed anything other than 'on shelf', by item and by weekday | schema | see below  |
 
 ## Sales
 
@@ -1445,6 +1456,82 @@ select day, tender, round(rev,2) revenue_inr, round(100.0*rev/sum(rev) over (par
 | all June | card | 160,474 | 12.9 |
 | all June | cash | 311,579 | 25 |
 
+### Units sold by day of the week
+
+- **Definition:** Packs sold of the chosen items, added up per date and then averaged for each day of the week (Sun to Sat), highest average first. The items and dates can be chosen.
+- **Formula:** `avg over dates of sum(units_sold per date), by weekday`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** daily_sales  
+- **Unit:** units
+- **Caveat:** Only the eleven followed items, and only the days the sales records cover, so each weekday has four or five dates. A zero is a day with no sale, not a day without demand.
+
+```sql
+with d as (select date, sum(units_sold) u from daily_sales where {product:sku} and {window:date} group by date)
+select case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday,
+count(*) days, sum(u) total_units, round(avg(u), 1) avg_units_per_day from d group by strftime('%w', date) order by avg(u) desc, strftime('%w', date)
+```
+
+**June value:**
+
+| weekday | days | total_units | avg_units_per_day |
+|---|---|---|---|
+| Sat | 4 | 3,271 | 817.8 |
+| Sun | 4 | 3,104 | 776 |
+| Tue | 4 | 2,759 | 689.8 |
+| Wed | 4 | 2,714 | 678.5 |
+| Mon | 4 | 2,553 | 638.3 |
+| Fri | 4 | 2,514 | 628.5 |
+| Thu | 4 | 2,350 | 587.5 |
+
+### Units sold each day, with the day of the week
+
+- **Definition:** Packs sold of the chosen items added up for each date, with the weekday of the date, so the same weekdays can be compared.
+- **Formula:** `sum(units_sold) by date, with the weekday of the date`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** daily_sales  
+- **Unit:** units
+- **Caveat:** Only the eleven followed items. Sales are what shoppers could buy, not what they wanted.
+
+```sql
+select date, case strftime('%w', date) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end weekday, sum(units_sold) total_units
+from daily_sales where {product:sku} and {window:date} group by date order by date
+```
+
+**June value:**
+
+| date | weekday | total_units |
+|---|---|---|
+| 2026-06-01 | Mon | 685 |
+| 2026-06-02 | Tue | 768 |
+| 2026-06-03 | Wed | 666 |
+| 2026-06-04 | Thu | 587 |
+| 2026-06-05 | Fri | 672 |
+| 2026-06-06 | Sat | 846 |
+| 2026-06-07 | Sun | 744 |
+| 2026-06-08 | Mon | 605 |
+| 2026-06-09 | Tue | 763 |
+| 2026-06-10 | Wed | 691 |
+| 2026-06-11 | Thu | 675 |
+| 2026-06-12 | Fri | 607 |
+| 2026-06-13 | Sat | 747 |
+| 2026-06-14 | Sun | 660 |
+| 2026-06-15 | Mon | 614 |
+| 2026-06-16 | Tue | 643 |
+| 2026-06-17 | Wed | 685 |
+| 2026-06-18 | Thu | 583 |
+| 2026-06-19 | Fri | 727 |
+| 2026-06-20 | Sat | 908 |
+| 2026-06-21 | Sun | 756 |
+| 2026-06-22 | Mon | 649 |
+| 2026-06-23 | Tue | 585 |
+| 2026-06-24 | Wed | 672 |
+| 2026-06-25 | Thu | 505 |
+| 2026-06-26 | Fri | 508 |
+| 2026-06-27 | Sat | 770 |
+| 2026-06-28 | Sun | 944 |
+
 
 ## Stock
 
@@ -2648,6 +2735,68 @@ select * from (select * from res union all select 'total', round(sum(hours_in_lo
 
 set by the question: times
 
+### Write-offs at cost
+
+- **Definition:** Units written off (expired or damaged) per product, with the value at the product's single recorded cost, largest value first. The products can be chosen.
+- **Formula:** `sum(write_offs.units * products.cost_inr) by sku`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** write_offs, products  
+- **Unit:** rupees
+- **Caveat:** Cost is the one cost per product in the products table, not what each batch cost. A product with no write-off has no row. Write-offs are expired or damaged stock; theft and counting errors are not in this table.
+
+```sql
+select w.sku, p.name product, sum(w.units) units, p.cost_inr cost_per_unit_inr, round(sum(w.units * p.cost_inr), 2) value_at_cost_inr
+from write_offs w join products p on p.sku = w.sku where {product:w.sku} group by w.sku, p.name, p.cost_inr order by value_at_cost_inr desc, w.sku
+```
+
+**June value:**
+
+| sku | product | units | cost_per_unit_inr | value_at_cost_inr |
+|---|---|---|---|---|
+| MILK-TONED-500ML | Toned milk 500 ml pouch | 296 | 24.7 | 7,311.2 |
+| MILK-FC-500ML | Full cream milk 500 ml pouch | 198 | 32.3 | 6,395.4 |
+| ATTA-WW-5KG | Whole wheat atta 5 kg | 3 | 228 | 684 |
+| RICE-SM-5KG | Sona masoori rice 5 kg | 2 | 301 | 602 |
+| DAL-TOOR-1KG | Toor dal 1 kg | 1 | 146 | 146 |
+| CURD-500G | Curd 500 g pouch | 3 | 29.5 | 88.5 |
+| SUGAR-1KG | Sugar 1 kg | 1 | 42 | 42 |
+
+### Shelf audits that showed anything other than 'on shelf', by item and by weekday
+
+- **Definition:** Share of the shelf audits whose status is not 'on shelf': first for each item, then for each weekday the audits were made on.
+- **Formula:** `count(status <> 'on shelf') / count(audits), by sku and by weekday`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** shelf_audits  
+- **Unit:** %
+- **Caveat:** Audits are 11:00 snapshots twice a week, so a weekday has only the audits of that weekday (two weekdays here), and a few audits cannot tell a pattern from chance.
+
+```sql
+select 0 _order, sku what, count(*) audits, sum(status <> 'on shelf') not_on_shelf, round(100.0 * sum(status <> 'on shelf') / count(*), 1) pct from shelf_audits group by sku
+union all
+select 1, case strftime('%w', audit_ts) when '0' then 'Sun' when '1' then 'Mon' when '2' then 'Tue' when '3' then 'Wed' when '4' then 'Thu' when '5' then 'Fri' else 'Sat' end, count(*), sum(status <> 'on shelf'), round(100.0 * sum(status <> 'on shelf') / count(*), 1) from shelf_audits group by strftime('%w', audit_ts)
+order by 1, 2
+```
+
+**June value:**
+
+| what | audits | not_on_shelf | pct |
+|---|---|---|---|
+| ATTA-WW-10KG | 8 | 0 | 0 |
+| ATTA-WW-1KG | 8 | 0 | 0 |
+| ATTA-WW-5KG | 8 | 2 | 25 |
+| BREAD-WHITE-400G | 8 | 0 | 0 |
+| CURD-500G | 8 | 0 | 0 |
+| DAL-TOOR-1KG | 8 | 0 | 0 |
+| MILK-FC-500ML | 8 | 0 | 0 |
+| MILK-TONED-500ML | 8 | 0 | 0 |
+| OIL-SUN-1L | 8 | 0 | 0 |
+| RICE-SM-5KG | 8 | 0 | 0 |
+| SUGAR-1KG | 8 | 1 | 12.5 |
+| Fri | 44 | 3 | 6.8 |
+| Tue | 44 | 0 | 0 |
+
 
 ## Forecast
 
@@ -2662,7 +2811,7 @@ set by the question: times
 - **Caveat:** Rule 4: a forecast predicts demand, but demand is not recorded (forecast_vs_demand). Scored against recorded sales, it punishes forecasts for empty shelves.
 
 ```sql
-select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku
+select round(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1) from forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku where {product:f.sku} and {window:f.date}
 ```
 
 **June value:**
@@ -3192,6 +3341,107 @@ from shipments s join pick_confirmations p on p.shipment_id=s.shipment_id where 
 | SHP-260627 | 2026-06-27T06:05 | 2026-06-27T06:00 | 2026-06-27T06:30 | 1 | 3 | 0 |
 | SHP-260628 | 2026-06-28T06:07 | 2026-06-28T06:00 | 2026-06-28T06:30 | 1 | 2 | 0 |
 
+### Pallet notice weight against the weight of its cases
+
+- **Definition:** Each pallet: cases on the pallet, the weight on its shipping notice, the weight of the cases on its notice lines (cases times case_kg), the difference (implied tare) and that difference as a share of the cases' weight, largest share first.
+- **Formula:** `(notice_kg - sum(cases * case_kg)) / sum(cases * case_kg)`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** pallets, shipping_notice_lines, products  
+- **Unit:** %
+- **Caveat:** A pallet's own weight (tare) is not recorded, so a positive difference is expected; the notice weight is the supplier's, and no pallet was weighed on arrival (weight_check says 'not weighed'). The check can only compare the notice with itself.
+
+```sql
+select p.sscc, p.cases, p.notice_kg, round(sum(n.cases * pr.case_kg), 1) cases_kg, round(p.notice_kg - sum(n.cases * pr.case_kg), 1) implied_tare_kg,
+round(100.0 * (p.notice_kg - sum(n.cases * pr.case_kg)) / sum(n.cases * pr.case_kg), 1) diff_pct, p.weight_check
+from pallets p join shipping_notice_lines n on n.sscc = p.sscc join products pr on pr.sku = n.sku group by p.sscc, p.cases, p.notice_kg, p.weight_check order by diff_pct desc, p.sscc
+```
+
+**June value:**
+
+| sscc | cases | notice_kg | cases_kg | implied_tare_kg | diff_pct | weight_check |
+|---|---|---|---|---|---|---|
+| 029000010000010573 | 4 | 63.2 | 41.2 | 22 | 53.4 | not weighed |
+| 029000010000010337 | 5 | 73.5 | 51.5 | 22 | 42.7 | not weighed |
+| 029000010000010559 | 5 | 73.5 | 51.5 | 22 | 42.7 | not weighed |
+| 029000010000010535 | 7 | 88.5 | 66.5 | 22 | 33.1 | not weighed |
+| 029000010000010368 | 7 | 94.1 | 72.1 | 22 | 30.5 | not weighed |
+| 029000010000010429 | 7 | 94.1 | 72.1 | 22 | 30.5 | not weighed |
+| 029000010000010399 | 15 | 169.3 | 147.3 | 22 | 14.9 | not weighed |
+| 029000010000010597 | 18 | 201.8 | 179.8 | 22 | 12.2 | not weighed |
+| 029000010000010504 | 11 | 245.3 | 223.3 | 22 | 9.9 | not weighed |
+| 029000010000010474 | 13 | 285.9 | 263.9 | 22 | 8.3 | not weighed |
+| 029000010000010320 | 18 | 337.4 | 315.4 | 22 | 7 | not weighed |
+| 029000010000010375 | 25 | 399.5 | 377.5 | 22 | 5.8 | not weighed |
+| 029000010000010405 | 23 | 408.9 | 386.9 | 22 | 5.7 | not weighed |
+| 029000010000010511 | 25 | 409.5 | 387.5 | 22 | 5.7 | not weighed |
+| 029000010000010566 | 27 | 423.7 | 401.7 | 22 | 5.5 | not weighed |
+| 029000010000010344 | 24 | 429.2 | 407.2 | 22 | 5.4 | not weighed |
+| 029000010000010436 | 26 | 429.8 | 407.8 | 22 | 5.4 | not weighed |
+| 029000010000010481 | 26 | 439.8 | 417.8 | 22 | 5.3 | not weighed |
+| 029000010000010467 | 30 | 464.6 | 442.6 | 22 | 5 | not weighed |
+| 029000010000010498 | 30 | 474.6 | 452.6 | 22 | 4.9 | not weighed |
+| 029000010000010610 | 26 | 549.8 | 527.8 | 22 | 4.2 | not weighed |
+| 029000010000010443 | 38 | 567 | 545 | 22 | 4 | not weighed |
+| 029000010000010580 | 29 | 610.7 | 588.7 | 22 | 3.7 | not weighed |
+| 029000010000010528 | 36 | 692.8 | 670.8 | 22 | 3.3 | not weighed |
+| 029000010000010412 | 38 | 717.8 | 695.8 | 22 | 3.2 | not weighed |
+| 029000010000010450 | 39 | 713.7 | 691.7 | 22 | 3.2 | not weighed |
+| 029000010000010351 | 39 | 738.1 | 716.1 | 22 | 3.1 | not weighed |
+| 029000010000010382 | 35 | 732.5 | 710.5 | 22 | 3.1 | not weighed |
+| 029000010000010542 | 39 | 723.7 | 701.7 | 22 | 3.1 | not weighed |
+| 029000010000010603 | 39 | 773.7 | 751.7 | 22 | 2.9 | not weighed |
+
+### Store orders by reason
+
+- **Definition:** Orders raised by the store, split by the reason written on the order: how many orders, order lines, units and cases for each reason.
+- **Formula:** `count(distinct order_id), count(*), sum(units), sum(cases) by reason`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** store_orders  
+- **Unit:** orders
+- **Caveat:** The order carries a reason code only. Nobody who raised or approved an order is recorded, and the reason code is not an explanation.
+
+```sql
+select reason, count(distinct order_id) orders, count(*) order_lines, sum(units) units, sum(cases) cases from store_orders group by reason order by orders desc, reason
+```
+
+**June value:**
+
+| reason | orders | order_lines | units | cases |
+|---|---|---|---|---|
+| auto | 24 | 68 | 3,940 | 689 |
+
+### Cases ordered against cases received, by item, matched on the order and the item
+
+- **Definition:** For the store orders that have at least one receipt: cases ordered, cases received on those same orders (matched on order id and item), and the gap (ordered minus received, largest first). Receipts for an order that is not in the store orders (a May order received on 1 June) are shown apart, not as a surplus.
+- **Formula:** `sum(cases ordered) - sum(cases received), matched on order_id and sku`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** store_orders, goods_receipts, shipping_notice_lines, products  
+- **Unit:** cases
+- **Caveat:** An order placed in June but not yet received is left out. Cases received are the units booked at the back door divided by the units in a case.
+
+```sql
+with rec as (select n.order_id, g.sku_booked sku, sum(g.units_booked * 1.0 / pr.case_units) cases_received from goods_receipts g join shipping_notice_lines n on n.sscc = g.sscc and n.line = g.line join products pr on pr.sku = g.sku_booked group by 1, 2),
+ord as (select order_id, sku, sum(cases) cases_ordered from store_orders where order_id in (select order_id from rec) group by 1, 2)
+select o.sku, sum(o.cases_ordered) cases_ordered, round(coalesce(sum(r.cases_received), 0), 1) cases_received, round(sum(o.cases_ordered) - coalesce(sum(r.cases_received), 0), 1) gap_cases,
+coalesce((select round(sum(x.cases_received), 1) from rec x where x.sku = o.sku and not exists (select 1 from store_orders y where y.order_id = x.order_id and y.sku = x.sku)), 0) received_on_orders_not_in_the_store_orders
+from ord o left join rec r on r.order_id = o.order_id and r.sku = o.sku group by o.sku order by gap_cases desc, o.sku
+```
+
+**June value:**
+
+| sku | cases_ordered | cases_received | gap_cases | received_on_orders_not_in_the_store_orders |
+|---|---|---|---|---|
+| SUGAR-1KG | 51 | 49 | 2 | 0 |
+| DAL-TOOR-1KG | 50 | 49 | 1 | 5 |
+| ATTA-WW-10KG | 143 | 143 | 0 | 0 |
+| ATTA-WW-1KG | 75 | 75 | 0 | 0 |
+| ATTA-WW-5KG | 152 | 152 | 0 | 13 |
+| OIL-SUN-1L | 69 | 69 | 0 | 0 |
+| RICE-SM-5KG | 149 | 149 | 0 | 0 |
+
 
 ## Payments
 
@@ -3299,10 +3549,10 @@ select sum(till_status='failed: no response') timeouts, round(100.0*avg(till_sta
 - **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
 - **Reads:** psp_upi_report  
 - **Unit:** %
-- **Caveat:** The provider's report is the final word on whether the customer was debited (rule 9).
+- **Caveat:** The provider's report is the final word on whether the customer was debited (rule 9). Dates, when given, are the days the payment was started; days can be left out.
 
 ```sql
-select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report),2) pct from psp_upi_report group by status order by n desc
+select status, count(*) n, round(100.0*count(*)/(select count(*) from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts}),2) pct from psp_upi_report where {window:initiated_ts} and {exclude:initiated_ts} group by status order by n desc
 ```
 
 **June value:**
@@ -3423,7 +3673,7 @@ select sum(rrn in (select rrn from upi_refunds)) refunded, count(*) extra_debits
 - **Caveat:** Say which clock. This is the customer's view.
 
 ```sql
-select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null
+select (julianday(r.completed_ts)-julianday(p.status_ts)) from upi_refunds r join psp_upi_report p on p.rrn=r.rrn where r.completed_ts is not null and {window:p.status_ts}
 ```
 
 **June value:**
@@ -4436,6 +4686,132 @@ and not exists (select 1 from upi_refunds r where r.rrn=s.rrn and r.completed_ts
 | not_refunded | rupees |
 |---|---|
 | 4 | 2,846.06 |
+
+### UPI failure rate by hour of the day
+
+- **Definition:** For each hour of the day: UPI attempts, technical failures (failed, or failed with no response), declines, and each as a share of the attempts. Highest technical failure rate first. The dates can be chosen.
+- **Formula:** `technical failures / UPI attempts, by hour of ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** pos_payments  
+- **Unit:** %
+- **Caveat:** Till status only: what the customer's bank did is not recorded. Technical failures are 'failed' and 'failed: no response'; a decline is the bank or customer saying no. Every attempt counts, so a bill with retries counts several times. An hour with few attempts can show an extreme rate.
+
+```sql
+select substr(ts, 12, 2) hour, count(*) upi_attempts, sum(till_status in ('failed', 'failed: no response')) tech_failures, sum(till_status = 'declined') declines,
+round(100.0 * sum(till_status in ('failed', 'failed: no response')) / count(*), 2) tech_fail_pct,
+round(100.0 * sum(till_status <> 'approved') / count(*), 2) not_approved_pct
+from pos_payments where tender = 'UPI' and {window:ts} group by 1 order by tech_fail_pct desc, hour
+```
+
+**June value:**
+
+| hour | upi_attempts | tech_failures | declines | tech_fail_pct | not_approved_pct |
+|---|---|---|---|---|---|
+| 19 | 1,779 | 33 | 44 | 1.85 | 4.33 |
+| 16 | 1,175 | 15 | 41 | 1.28 | 4.77 |
+| 18 | 1,773 | 22 | 57 | 1.24 | 4.46 |
+| 11 | 1,039 | 12 | 29 | 1.15 | 3.95 |
+| 21 | 1,092 | 12 | 35 | 1.1 | 4.3 |
+| 10 | 1,150 | 12 | 34 | 1.04 | 4 |
+| 08 | 1,579 | 16 | 43 | 1.01 | 3.74 |
+| 12 | 946 | 9 | 31 | 0.95 | 4.23 |
+| 07 | 1,522 | 12 | 52 | 0.79 | 4.2 |
+| 17 | 1,537 | 12 | 54 | 0.78 | 4.29 |
+| 15 | 1,035 | 8 | 34 | 0.77 | 4.06 |
+| 13 | 961 | 7 | 31 | 0.73 | 3.95 |
+| 14 | 861 | 6 | 23 | 0.7 | 3.37 |
+| 20 | 1,417 | 9 | 40 | 0.64 | 3.46 |
+| 09 | 1,300 | 8 | 41 | 0.62 | 3.77 |
+
+### UPI success rate by day
+
+- **Definition:** For each day: UPI attempts, how many the till approved, and the share approved, lowest share first. The dates can be chosen.
+- **Formula:** `approved UPI attempts / UPI attempts, by day of ts`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** pos_payments  
+- **Unit:** %
+- **Caveat:** Till success is the till's own status, not whether the bank moved the money (see the provider's report for that). Every attempt counts, so retries on one bill count several times.
+
+```sql
+select substr(ts, 1, 10) day, count(*) upi_attempts, sum(till_status = 'approved') approved, round(100.0 * sum(till_status = 'approved') / count(*), 2) till_success_pct
+from pos_payments where tender = 'UPI' and {window:ts} group by 1 order by till_success_pct asc, day
+```
+
+**June value:**
+
+| day | upi_attempts | approved | till_success_pct |
+|---|---|---|---|
+| 2026-06-20 | 653 | 597 | 91.42 |
+| 2026-06-08 | 514 | 483 | 93.97 |
+| 2026-06-10 | 755 | 711 | 94.17 |
+| 2026-06-28 | 824 | 780 | 94.66 |
+| 2026-06-07 | 606 | 574 | 94.72 |
+| 2026-06-13 | 618 | 587 | 94.98 |
+| 2026-06-19 | 867 | 824 | 95.04 |
+| 2026-06-21 | 697 | 663 | 95.12 |
+| 2026-06-24 | 643 | 612 | 95.18 |
+| 2026-06-09 | 496 | 474 | 95.56 |
+| 2026-06-16 | 666 | 637 | 95.65 |
+| 2026-06-11 | 616 | 590 | 95.78 |
+| 2026-06-23 | 655 | 630 | 96.18 |
+| 2026-06-06 | 875 | 842 | 96.23 |
+| 2026-06-15 | 585 | 564 | 96.41 |
+| 2026-06-18 | 791 | 763 | 96.46 |
+| 2026-06-02 | 711 | 686 | 96.48 |
+| 2026-06-05 | 631 | 609 | 96.51 |
+| 2026-06-12 | 546 | 527 | 96.52 |
+| 2026-06-04 | 625 | 605 | 96.8 |
+| 2026-06-27 | 629 | 609 | 96.82 |
+| 2026-06-22 | 758 | 734 | 96.83 |
+| 2026-06-14 | 933 | 905 | 97 |
+| 2026-06-17 | 551 | 535 | 97.1 |
+| 2026-06-01 | 812 | 789 | 97.17 |
+| 2026-06-25 | 603 | 586 | 97.18 |
+| 2026-06-26 | 868 | 844 | 97.24 |
+| 2026-06-03 | 638 | 624 | 97.81 |
+
+### Charged-twice complaints refunded within a number of days, on each clock
+
+- **Definition:** Of the complaints of the kind 'charged twice': how many had their refund completed within the chosen number of days, counted from the complaint and counted from the provider's debit, with the share of all such complaints for each clock.
+- **Formula:** `count(refund completed - clock start <= days) / count(charged-twice complaints), for each clock`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** customer_complaints, upi_refunds, psp_upi_report  
+- **Unit:** %
+- **Caveat:** Two clocks, because the customer waits from the debit but the store's clock starts at the complaint. A complaint without a completed refund is not counted as within the limit.
+
+```sql
+select clock, count(*) complaints, sum(waited <= :days) refunded_within_days, round(100.0 * sum(waited <= :days) / count(*), 1) pct from (
+select 'from the complaint' clock, julianday(r.completed_ts) - julianday(c.complaint_ts) waited from customer_complaints c join upi_refunds r on r.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null
+union all
+select 'from the provider debit', julianday(r.completed_ts) - julianday(s.status_ts) from customer_complaints c join upi_refunds r on r.rrn = c.rrn join psp_upi_report s on s.rrn = c.rrn where c.kind = 'charged twice' and r.completed_ts is not null) group by clock order by clock
+```
+
+**June value:**
+
+set by the question: days
+
+### Payments the provider marked returned
+
+- **Definition:** How many provider transactions have the final status 'returned', and their total in rupees: money the customer's bank sent back, as the provider records it.
+- **Formula:** `count and sum(amount_inr) where status = 'returned'`
+- **Layer:** Schema (data model)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** psp_upi_report  
+- **Unit:** payments
+- **Caveat:** The bank's own side of the payment is not recorded; this is only the provider's final status for it.
+
+```sql
+select count(*) returned_payments, round(sum(amount_inr), 2) rupees from psp_upi_report where status = 'returned'
+```
+
+**June value:**
+
+| returned_payments | rupees |
+|---|---|
+| 6 | 1,656.83 |
 
 
 ## Not recorded: stand-ins only (knowledge layer)

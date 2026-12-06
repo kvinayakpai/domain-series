@@ -393,7 +393,8 @@ def compile_plan(plan):
         tb = R.onto().tables[t]
         if not tb["start"]: continue
         lo, hi = tb["start"], tb["end"]; d = [x[:10] for x in lits]
-        out = ((op in ("=", "in") and any(x < lo or x > hi for x in d)) or (op == "between" and (d[0] > hi or d[1] < lo)) or
+        # a list of days ('in') may run past the end of the records, as a month-end list does (29 and 30 June when the records end on 28 June): it is refused only when every day is outside
+        out = ((op == "=" and any(x < lo or x > hi for x in d)) or (op == "in" and all(x < lo or x > hi for x in d)) or (op == "between" and (d[0] > hi or d[1] < lo)) or
                (op in (">", ">=") and d[0] > hi) or (op in ("<", "<=") and d[0] < lo))
         if out:
             raise PlanError(f"{', '.join(d)} is outside the records of '{t}' ({lo} to {hi})")
@@ -503,6 +504,8 @@ def question_dates(question):
     """Days, month-days and years named in the question; each must appear in the plan."""
     q = question.lower(); out = []
     for m in re.finditer(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(MONTHS) + r")\b(?:\s+(\d{4}))?", q):
+        if re.search(r"\b(?:before|after|prior to|excluding|except|other than)\s+(?:the\s+)?(?:day\s+)?(?:of\s+)?$", q[:m.start()]):
+            continue    # 'before 20 June' / 'after 20 June' name a day to measure from: the day itself need not be inside the dates the plan filters
         out.append(("day", int(m.group(1)), MONTHS[m.group(2)], m.group(3)))
     for y in re.findall(r"\b(20\d{2})\b", q): out.append(("year", y))
     return out
