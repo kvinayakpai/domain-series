@@ -1,0 +1,2 @@
+import {GraphSpec,GraphModel,Validations} from '@neo4j/ontology-graph-spec';import fs from 'fs';
+try{const m=GraphSpec.Json.decodeFromString(fs.readFileSync(process.argv[2],'utf8'));const i=GraphModel.validate(m,Validations.core).asJsReadonlyArrayView();console.log(i.length?'error':'accepted')}catch(e){console.log('error')}
