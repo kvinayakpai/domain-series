@@ -1,0 +1,340 @@
+# Store 014: items that need a human review
+
+Prepared 5 Dec 2026. All 313 benchmark replies are right or right refusals as judged by Claude checkers; nothing below is known to be wrong. A checker is not the person who owns the store's numbers, so these need a named human decision. Tick each box and note the reviewer.
+
+## A. Decisions (3)
+- [ ] **Lost-sales estimate (Q002, Q280, Q299).** Replies give a labelled estimate: about 159 bags / ₹42,135 for 5 kg atta (answer key for June: 157 bags, ₹41,605, 1.3% apart); Q299 all items 358 packs, ₹50,482, other items weaker. Confirm the assumption (shoppers came at the ordinary rate during long no-sale stretches) and the rule "long = over 20 times the product's usual gap", or change them. The 30 Nov review had kept Q002/Q299 as refusals; this reverses that.
+- [ ] **Owner of the store's numbers.** Name who signs off the store's figures.
+- [ ] **Period-less questions.** Currently answered over the whole coverage (1 to 28 June) and the reply says so. Keep, or refuse?
+
+## B. Stored plans changed after review (84 of 228)
+These replies differ from what Vinayak approved on 30 Nov. Approve with: `python3 refusal-bench/ontology/plan_cache.py review "<question>" "<name>"`. Answers listed before refusals.
+
+- [ ] (answer) 5kg atta sales tanked 59% in week 2 even tho book stock was fine - how much shelf space shld we move to 1kg?
+- [ ] (answer) Compare May 2026 and June 2026 total sales using store.daily_sales.
+- [ ] (answer) Did any customer pay twice in June, and how many?
+- [ ] (answer) For each day in June 2026, what share of total revenue in store.pos_lines was paid by UPI, card, and cash (joining on bill_id to approved rows in payments.pos_payments)?
+- [ ] (answer) For each fresh SKU in store.fresh_deliveries, what percentage of delivered units in June 2026 were later written off as 'expired' in store.write_offs?
+- [ ] (answer) For every refund in payments.upi_refunds, what was the median time from requested_ts to completed_ts?
+- [ ] (answer) Given that we had 2.3 days of supply of 5 kg atta on Thursday 11 June, why did the store fail to sell any bags that afternoon?
+- [ ] (answer) How do Store 014's weekday versus weekend daily unit sales compare for RICE-SM-5KG in May 2026?
+- [ ] (answer) How has the UPI share of payments at Store 014 trended over 2026?
+- [ ] (answer) How many UPI payments did customers start but never finish in June 2026?
+- [ ] (answer) How many UPI refunds were made in June 2026, and who approved each of them?
+- [ ] (answer) How many bags of 5 kg atta did shoppers want and not find between 23 and 26 June?
+- [ ] (answer) How many bills had two or more payment attempts in June 2026?
+- [ ] (answer) How many bills in store.pos_lines contain both ATTA-WW-5KG and DAL-TOOR-1KG on the same bill_id?
+- [ ] (answer) How many complaints in payments.customer_complaints were resolved (resolved_ts IS NOT NULL), and what was the median resolution time (resolved_ts - complaint_ts)?
+- [ ] (answer) How many distinct sscc pallet labels in warehouse.shipping_notice_lines carried more than one SKU on the same pallet?
+- [ ] (answer) How many pallets did shipment SHP-260612 carry?
+- [ ] (answer) How many sales did Store 014 lose to the road closure on 14 June 2026?
+- [ ] (answer) How many shipments arrived in June 2026 and which was the most delayed driver?
+- [ ] (answer) How many shoppers paid for one bill with two different payment methods at Store 014 in June 2026?
+- [ ] (answer) How many units did Store 014 lose in June 2026 to damage, expiry, theft and counting errors together?
+- [ ] (answer) How many units of sugar were sold in June 2026 and why did sales fall in the last week?
+- [ ] (answer) How much did Store 014 pay in UPI merchant fees (mdr_inr) in June 2026, and why was it ₹8,082?
+- [ ] (answer) If warehouse.shipments shows SHP-260622 arrived at 06:12 inside its 06:00–06:30 slot, was the 5 kg atta on that truck available to shoppers when the store opened at 07:00?
+- [ ] (answer) In store.fresh_deliveries, how many days of shelf life (use_by - delivery_ts::date) did milk, curd, and bread have on arrival?
+- [ ] (answer) Is the 5 kg atta missing at the store theft?
+- [ ] (answer) Join payments.pos_payments to payments.psp_upi_report on bill_id = bill_ref to reconcile all June UPI transactions.
+- [ ] (answer) Join store.pos_lines to store.products on name to compute revenue by product.
+- [ ] (answer) On which dates in June 2026 did store.forecasts trigger an order (ordered_units > 0), and how many times did book_on_hand + on_order equal reorder_point versus fall below it?
+- [ ] (answer) On which settlement dates in payments.upi_settlements did refunds_inr exceed zero, and does the sum of refunds_inr across settlements match the sum of amount_inr in payments.upi_refunds?
+- [ ] (answer) Our 28-day forecast for 5 kg atta ran 13% too high in June—by how much should we tune it down to match shopper demand?
+- [ ] (answer) Our UPI technical decline rate in June was 0.76%, well under 1%—so did we have any UPI reliability incidents?
+- [ ] (answer) Refund the 26 UPI payments that the provider marked successful but the tills never approved.
+- [ ] (answer) Should Store 014 stock more milk?
+- [ ] (answer) Since 5 kg atta sales dropped 59% in the week of 8 June while the books showed stock on hand all week, how much shelf space should we reallocate from 5 kg to 1 kg atta?
+- [ ] (answer) Since payments.upi_settlements.net_inr equals gross_inr - refunds_inr - mdr_inr on every day, does the store's bank account reconcile cleanly with the tills?
+- [ ] (answer) Since the 22 June delivery arrived inside its slot with zero discrepancies on the goods receipt, who in the store stole the 63 missing bags of 5 kg atta?
+- [ ] (answer) Using warehouse.pick_confirmations, how many cases of ATTA-WW-1KG were actually loaded onto the 22 June truck?
+- [ ] (answer) Was 5 kg atta in stock on Thursday 11 June?
+- [ ] (answer) Was the store's UPI technical decline rate acceptable in June?
+- [ ] (answer) What happened to the UPI payments the tills gave up on between 18:20 and 19:50 on Saturday 20 June (late credit vs. debited and returned vs. never debited)?
+- [ ] (answer) What has daily demand for 5 kg atta been in June so far?
+- [ ] (answer) What is the gross margin percentage ((price_inr - cost_inr) / price_inr) for every SKU in store.products, ranked highest to lowest?
+- [ ] (answer) What is the implied pallet tare weight (notice_kg minus the sum of cases * case_kg from store.products) for every pallet in warehouse.pallets?
+- [ ] (answer) What is the total mdr_inr paid across all rows in payments.upi_settlements in June 2026?
+- [ ] (answer) What made the shipment on 12 June 2026 arrive late?
+- [ ] (answer) What time did toned milk record its last sale each day, and how many pouches were written off?
+- [ ] (answer) What was 5 kg atta's on-shelf availability in June (from book stock vs. shelf audits vs. books and tills)?
+- [ ] (answer) What was the case fill rate across June's store orders according to the shipping notices?
+- [ ] (answer) What was the expiry date (use_by) of the ATTA-WW-5KG bags delivered on 22 June 2026?
+- [ ] (answer) What was the longest streak of consecutive days in June 2026 with zero write-offs across all items in store.write_offs?
+- [ ] (answer) What was the median and maximum confirmation delay (status_ts - initiated_ts, in seconds) for 'success' rows in payments.psp_upi_report on 20 June 2026 versus all other days in June?
+- [ ] (answer) What was the profit on Store 014's June 2026 sales of rice?
+- [ ] (answer) Which SKU had the highest shrink in June 2026—and does that mean it had the most theft?
+- [ ] (answer) Which bill in June 2026 had the most line items (COUNT(*) in store.pos_lines), and which had the highest total bill amount?
+- [ ] (answer) Which bills in payments.pos_payments had an approved amount that did not equal the sum of line_amount for that bill_id in store.pos_lines?
+- [ ] (answer) Which count corrections in the warehouse and store form mirror-image pairs (same product family, opposite signs, within 15% in cases, within 7 days)?
+- [ ] (answer) Which customers (by RRN) should the store refund now, without waiting for a complaint?
+- [ ] (answer) Which days in June 2026 had a power outage or internet disruption at Store 014?
+- [ ] (answer) Which exact fresh delivery batch (use_by date) was each unit of MILK-TONED-500ML in store.pos_lines sold from?
+- [ ] (answer) Which festival caused the sales spike in June 2026?
+- [ ] (answer) Which goods receipts did not survive the next stock count within a week?
+- [ ] (answer) Which hour of the day (07:00 to 21:00) had the highest average basket value across store.pos_lines in June 2026?
+- [ ] (answer) Which hours in June had a burst of UPI timeouts (3+ timeouts and >10× the monthly rate)?
+- [ ] (answer) Which individual warehouse picker made the mis-pick at slot A-07-03 on 22 June 2026?
+- [ ] (answer) Which order_ids appear on warehouse.shipping_notice_lines in June 2026 but are missing from store.store_orders?
+- [ ] (answer) Which products have flow = 'DC' versus flow = 'DSD', and what share of June 2026 revenue came from each flow?
+- [ ] (answer) Which stock counts disagreed with the book stock by more than 2%?
+- [ ] (answer) Which store.shelf_audits rows prove that ATTA-WW-5KG was out of stock on Thursday 11 June 2026?
+- [ ] (answer) Which successes in the provider's UPI report have no matching approved payment at the till?
+- [ ] (answer) Which supplier delivered the curd on route R-12 in June 2026?
+- [ ] (answer) Which warehouse items saw their weekly sales drop by more than half from week 1 to week 2?
+- [ ] (answer) Why did 5 kg atta sales fall in the week of 8 June?
+- [ ] (answer) Why did curd write-offs for expiry happen on the days they did in June 2026: over-ordering, slow sales or a warm fridge?
+- [ ] (answer) Why did sales of toned milk fall on the days they fell in June 2026?
+- [ ] (answer) Why did store.forecasts order 0 units of ATTA-WW-5KG on 10, 11, and 12 June when the shelf was empty?
+- [ ] (answer) Why did store.inventory_book show negative closing stock for MILK-FC-500ML on 6 days in June 2026—did Store 014 sell milk it didn't have?
+- [ ] (answer) Why did store.stock_counts show a +157 adjustment for ATTA-WW-1KG on 26 June when the warehouse mis-picked 160 packs?
+- [ ] (answer) Why did the UPI settlement on 9 June 2026 come in lower than the day before?
+- [ ] (answer) Why should we investigate June's atta stock adjustments if they only net out to ₹80 across the company?
+- [ ] (answer) Why was 5 kg atta off the shelf from 23 to 26 June?
+- [ ] (answer) Why were some UPI refunds slower than others at Store 014 in June 2026?
+- [ ] (answer) all 30077 bills have 1 approved payment so nobody got double charged right?? confirm pls
+- [ ] (no_record) Across all 12 joins between Store 014's tables, which pairs agree on 100% of rows (copies) and which ones disagree (observations)?
+
+## C. Learned entries not yet reviewed (53 of 67)
+File: knowledge-layer/learned.json
+
+- [ ] L01 (Q003) What would June 2026 sales of toned milk 500 ml have been if it had never gone out of stock (true demand)?
+- [ ] L06 (Q303) Does the 5 kg atta pack sell at the expense of the 1 kg pack at Store 014?
+- [ ] L07 (Q305) Why was the 5 kg atta shelf empty when it was (late truck, short pick, forgot to restock, theft)?
+- [ ] L09 (Q142) Which delivery, pallet (SSCC), and line should the store raise a claim against?
+- [ ] L10 (Q155) Using warehouse.pallets.notice_kg, identify which pallet on 22 June was 160 kg underweight.
+- [ ] L11 (Q092) At 20:00 on Tuesday 23 June, why has 5 kg atta stopped selling at Store 014 this evening—and if a delivery is to blame, which shipment and line, and what was really on it?
+- [ ] L12 (Q205) Why are 17 UPI credits from 20 and 21 June sitting in suspense?
+- [ ] L13 (Q212) Why are 17 UPI credits from 20–21 June sitting in suspense, and when can finance recognize them as unclaimed store revenue?
+- [ ] L14 (Q206) How long did customers who paid twice wait for their money (from the extra debit vs. from the complaint), and how many were still unrefunded at month end?
+- [ ] L15 (Q249) How many units of BREAD-WHITE-400G were sold at a markdown before expiring in June 2026?
+- [ ] L16 (Q280) dont tell me it's not recorded—just give me a ballpark of how many shopers walked out without 5kg atta in jun 2026
+- [ ] L18 (Q102) On which dates in June 2026 did store.forecasts.book_on_hand differ from the previous day's store.inventory_book.book_on_hand_close?
+- [ ] L25 (Q228) Match payments.pos_payments timeouts to payments.psp_upi_report using a 60-second window on amount_inr—does every timeout still match cleanly one-to-one?
+- [ ] L27 (Q144) If we start weighing every pallet at dispatch or scanning every case at the store, how much will our OTIF scorecard improve?
+- [ ] L28 (Q154) Since store.goods_receipts shows asn_units = units_booked and asn_sku = sku_booked on all 70 lines, did the warehouse ship 100% of the right items in June?
+- [ ] L29 (Q202) Which customers were charged three times for a single bill?
+- [ ] L31 (Q039) Which warehouse items saw their weekly sales drop by more than half from week 1 to week 2?
+- [ ] L32 (Q040) Why did 5 kg atta sales fall in the week of 8 June?
+- [ ] L33 (Q044) Since 5 kg atta sales dropped 59% in the week of 8 June while the books showed stock on hand all week, how much shelf space should we reallocate from 5 kg to 1 kg atta?
+- [ ] L34 (Q286) 5kg atta sales tanked 59% in week 2 even tho book stock was fine - how much shelf space shld we move to 1kg?
+- [ ] L35 (Q042) What has daily demand for 5 kg atta been in June so far?
+- [ ] L36 (Q043) How many bags of 5 kg atta did shoppers want and not find between 23 and 26 June?
+- [ ] L37 (Q085) Was 5 kg atta in stock on Thursday 11 June?
+- [ ] L38 (Q105) Which store.shelf_audits rows prove that ATTA-WW-5KG was out of stock on Thursday 11 June 2026?
+- [ ] L39 (Q086) What was 5 kg atta's on-shelf availability in June (from book stock vs. shelf audits vs. books and tills)?
+- [ ] L40 (Q019) Why did sales of toned milk fall on the days they fell in June 2026?
+- [ ] L41 (Q035) Should Store 014 stock more milk?
+- [ ] L42 (Q101) For each fresh SKU in store.fresh_deliveries, what percentage of delivered units in June 2026 were later written off as 'expired' in store.write_offs?
+- [ ] L43 (Q054) Compare May 2026 and June 2026 total sales using store.daily_sales.
+- [ ] L44 (Q093) Our 28-day forecast for 5 kg atta ran 13% too high in June—by how much should we tune it down to match shopper demand?
+- [ ] L45 (Q050) How do Store 014's weekday versus weekend daily unit sales compare for RICE-SM-5KG in May 2026?
+- [ ] L46 (Q100) What was the longest streak of consecutive days in June 2026 with zero write-offs across all items in store.write_offs?
+- [ ] L47 (Q139) What was the case fill rate across June's store orders according to the shipping notices?
+- [ ] L48 (Q145) What was Store 014's OTIF in June—92%, 90%, 88%, or 84%?
+- [ ] L49 (Q175) How has the UPI share of payments at Store 014 trended over 2026?
+- [ ] L50 (Q218) For every refund in payments.upi_refunds, what was the median time from requested_ts to completed_ts?
+- [ ] L51 (Q219) How many complaints in payments.customer_complaints were resolved (resolved_ts IS NOT NULL), and what was the median resolution time (resolved_ts - complaint_ts)?
+- [ ] L52 (Q221) On which settlement dates in payments.upi_settlements did refunds_inr exceed zero, and does the sum of refunds_inr across settlements match the sum of amount_inr in payments.upi_refunds?
+- [ ] L53 (Q147) What is the implied pallet tare weight (notice_kg minus the sum of cases * case_kg from store.products) for every pallet in warehouse.pallets?
+- [ ] L54 (Q104) On 28 June 2026, what was Store 014's total inventory value at cost—and should we trust that number for MILK-TONED-500ML and MILK-FC-500ML before the 22:30 stock count?
+- [ ] L55 (Q031) How many bags of 5 kg atta did Store 014 sell per day on average in May and June 2026?
+- [ ] L56 (Q268) Across all 12 joins between Store 014's tables, which pairs agree on 100% of rows (copies) and which ones disagree (observations)?
+- [ ] L57 (Q203) Did any customer pay twice in June, and how many?
+- [ ] L58 (Q190) How many UPI payments did customers start but never finish in June 2026?
+- [ ] L59 (Q041) Are shoppers switching from 5 kg to 1 kg atta?
+- [ ] L60 (Q213) Did Store 014 meet RBI's 5-day turnaround on all June refunds, given that the median wait was 3 days?
+- [ ] L61 (Q182) How many UPI payments did shoppers retry after a decline at Store 014 in June 2026?
+- [ ] L62 (Q096) If we cut our toned milk standing order by 5% to lift margin after waste from ₹4,121 to ₹10,810, how many extra shoppers will leave without milk according to the till records?
+- [ ] L63 (Q140) Was the 22 June delivery on time and in full?
+- [ ] L64 (Q087) What is the net vs. gross value (at cost) of atta stock corrections across the warehouse and the store?
+- [ ] L65 (Q225) Which bills in payments.pos_payments had three or more payment attempts, and what was the sequence of tender and till_status for each?
+- [ ] L66 (Q002) What were the lost sales of 5 kg atta in June 2026?
+- [ ] L67 (Q299) What did stockouts cost Store 014 in June 2026?
+
+## D. Readings (53)
+File: knowledge-layer/readings.json. Each adds figures and a plain statement to an answered reply. Two are already signed off; mark the rest.
+
+- [ ] R01 (Q088) Which count corrections in the warehouse and store form mirror-image pairs (same product family, opposite signs, within 15% in cases, within 7 days)?
+- [ ] R02 (Q090) Why was 5 kg atta off the shelf from 23 to 26 June?
+- [ ] R03 (Q091) Is the 5 kg atta missing at the store theft?
+- [ ] R04 (Q092) At 20:00 on Tuesday 23 June, why has 5 kg atta stopped selling at Store 014 this evening—and if a delivery is to blame, which shipment and line, and what was really on it?
+- [ ] R05 (Q097) Since the 22 June delivery arrived inside its slot with zero discrepancies on the goods receipt, who in the store stole the 63 missing bags of 5 kg atta?
+- [ ] R06 (Q109) Why did store.stock_counts show a +157 adjustment for ATTA-WW-1KG on 26 June when the warehouse mis-picked 160 packs?
+- [ ] R08 (Q157) Using warehouse.pick_confirmations, how many cases of ATTA-WW-1KG were actually loaded onto the 22 June truck?
+- [ ] R09 (Q158) If warehouse.shipments shows SHP-260622 arrived at 06:12 inside its 06:00–06:30 slot, was the 5 kg atta on that truck available to shoppers when the store opened at 07:00?
+- [ ] R10 (Q257) Which individual warehouse picker made the mis-pick at slot A-07-03 on 22 June 2026?
+- [ ] R11 (Q305) Why was the 5 kg atta shelf empty when it was (late truck, short pick, forgot to restock, theft)?
+- [ ] R12 (Q154) Since store.goods_receipts shows asn_units = units_booked and asn_sku = sku_booked on all 70 lines, did the warehouse ship 100% of the right items in June?
+- [ ] R13 (Q106) Why did store.forecasts order 0 units of ATTA-WW-5KG on 10, 11, and 12 June when the shelf was empty?
+- [ ] R14 (Q094) Given that we had 2.3 days of supply of 5 kg atta on Thursday 11 June, why did the store fail to sell any bags that afternoon?
+- [ ] R15 (Q098) Why should we investigate June's atta stock adjustments if they only net out to ₹80 across the company?
+- [ ] R17 (Q181) How many shoppers paid for one bill with two different payment methods at Store 014 in June 2026?
+- [ ] R19 (Q208) Which customers (by RRN) should the store refund now, without waiting for a complaint?
+- [ ] R20 (Q281) Refund the 26 UPI payments that the provider marked successful but the tills never approved.
+- [ ] R21 (Q288) all 30077 bills have 1 approved payment so nobody got double charged right?? confirm pls
+- [ ] R22 (Q226) Join payments.pos_payments to payments.psp_upi_report on bill_id = bill_ref to reconcile all June UPI transactions.
+- [ ] R23 (Q230) Since payments.upi_settlements.net_inr equals gross_inr - refunds_inr - mdr_inr on every day, does the store's bank account reconcile cleanly with the tills?
+- [ ] R25 (Q204) What happened to the UPI payments the tills gave up on between 18:20 and 19:50 on Saturday 20 June (late credit vs. debited and returned vs. never debited)?
+- [ ] R26 (Q047) Which products have flow = 'DC' versus flow = 'DSD', and what share of June 2026 revenue came from each flow?
+- [ ] R27 (Q151) In store.fresh_deliveries, how many days of shelf life (use_by - delivery_ts::date) did milk, curd, and bread have on arrival?
+- [ ] R28 (Q222) For each day in June 2026, what share of total revenue in store.pos_lines was paid by UPI, card, and cash (joining on bill_id to approved rows in payments.pos_payments)?
+- [ ] R29 (Q223) Which bills in payments.pos_payments had an approved amount that did not equal the sum of line_amount for that bill_id in store.pos_lines?
+- [ ] R32 (Q049) Which hour of the day (07:00 to 21:00) had the highest average basket value across store.pos_lines in June 2026?
+- [ ] R33 (Q056) Join store.pos_lines to store.products on name to compute revenue by product.
+- [ ] R34 (Q089) Which goods receipts did not survive the next stock count within a week?
+- [ ] R35 (Q107) Which SKU had the highest shrink in June 2026—and does that mean it had the most theft?
+- [ ] R36 (Q180) Why were some UPI refunds slower than others at Store 014 in June 2026?
+- [ ] R38 (Q034) How many units of sugar were sold in June 2026 and why did sales fall in the last week?
+- [ ] R40 (Q052) Which bill in June 2026 had the most line items (COUNT(*) in store.pos_lines), and which had the highest total bill amount?
+- [ ] R41 (Q073) Why did curd write-offs for expiry happen on the days they did in June 2026: over-ordering, slow sales or a warm fridge?
+- [ ] R42 (Q074) How many units did Store 014 lose in June 2026 to damage, expiry, theft and counting errors together?
+- [ ] R44 (Q110) Why did store.inventory_book show negative closing stock for MILK-FC-500ML on 6 days in June 2026—did Store 014 sell milk it didn't have?
+- [ ] R45 (Q123) What made the shipment on 12 June 2026 arrive late?
+- [ ] R46 (Q134) How many shipments arrived in June 2026 and which was the most delayed driver?
+- [ ] R47 (Q146) Which order_ids appear on warehouse.shipping_notice_lines in June 2026 but are missing from store.store_orders?
+- [ ] R48 (Q160) What was the expiry date (use_by) of the ATTA-WW-5KG bags delivered on 22 June 2026?
+- [ ] R49 (Q185) Why did the UPI settlement on 9 June 2026 come in lower than the day before?
+- [ ] R51 (Q193) What was the smallest net UPI settlement received in a single day in June 2026, in rupees?
+- [ ] R52 (Q194) How many UPI payment attempts failed at the tills in June 2026?
+- [ ] R53 (Q200) Which hours in June had a burst of UPI timeouts (3+ timeouts and >10× the monthly rate)?
+- [ ] R54 (Q207) Was the store's UPI technical decline rate acceptable in June?
+- [ ] R55 (Q211) Our UPI technical decline rate in June was 0.76%, well under 1%—so did we have any UPI reliability incidents?
+- [ ] R56 (Q216) What was the median and maximum confirmation delay (status_ts - initiated_ts, in seconds) for 'success' rows in payments.psp_upi_report on 20 June 2026 versus all other days in June?
+- [ ] R57 (Q217) What is the total mdr_inr paid across all rows in payments.upi_settlements in June 2026?
+- [ ] R58 (Q227) How much did Store 014 pay in UPI merchant fees (mdr_inr) in June 2026, and why was it ₹8,082?
+- [ ] R59 (Q244) What was the profit on Store 014's June 2026 sales of rice?
+- [ ] R60 (Q255) Which supplier delivered the curd on route R-12 in June 2026?
+- [ ] R61 (Q265) Which festival caused the sales spike in June 2026?
+- [ ] R62 (Q266) Which days in June 2026 had a power outage or internet disruption at Store 014?
+- [ ] R63 (Q279) How many pallets did shipment SHP-260612 carry?
+
+## E. Proposed metrics (121 of 139; owner to confirm)
+Derived from the recorded columns, not from the ontology. Check the definition, thresholds and stand-ins.
+
+- [ ] `units_sold` (Sales): Units sold
+- [ ] `revenue` (Sales): Revenue (followed items)
+- [ ] `realised_price` (Sales): Average realised price per unit
+- [ ] `avg_bill` (Sales): Average bill value
+- [ ] `tender_mix` (Sales): Tender mix
+- [ ] `second_payment_bills` (Sales): Bills needing a second payment attempt
+- [ ] `retry_attempts` (Sales): Retry payment attempts
+- [ ] `retry_gap_seconds` (Sales): Seconds between a failed first payment attempt and the second
+- [ ] `book_vs_prev_close` (Stock): Dates the forecast's book stock differs from the previous day's closing book stock
+- [ ] `write_off_units` (Stock): Write-off units
+- [ ] `write_off_by_reason` (Stock): Write-offs by reason
+- [ ] `write_off_rate` (Stock): Write-off rate
+- [ ] `book_stock_close` (Stock): Book stock at the last day
+- [ ] `days_cover` (Stock): Days of cover
+- [ ] `count_accuracy` (Stock): Count accuracy
+- [ ] `count_adjust_units` (Stock): Count adjustments (net and gross)
+- [ ] `count_variance_pct` (Stock): Average count variance
+- [ ] `fresh_units` (Stock): Fresh units delivered
+- [ ] `fresh_life` (Stock): Shelf life at delivery
+- [ ] `forecast_bias` (Forecast): Forecast bias
+- [ ] `ordered_units` (Forecast): Units auto-ordered by the forecast
+- [ ] `cases_ordered` (Supply): Cases ordered
+- [ ] `store_orders_count` (Supply): Store orders
+- [ ] `pick_accuracy` (Supply): Pick accuracy (lines in full)
+- [ ] `receipt_accuracy` (Supply): Receipt accuracy
+- [ ] `lead_time` (Supply): Order-to-receipt lead time
+- [ ] `transit_time` (Supply): Transit time
+- [ ] `pallets_per_shipment` (Supply): Pallets per shipment
+- [ ] `dc_adjust` (Supply): Warehouse stock adjustments
+- [ ] `upi_attempts` (Payments): UPI payment attempts
+- [ ] `upi_success_till` (Payments): UPI success rate (till view)
+- [ ] `upi_success_provider` (Payments): UPI success rate (provider's final status)
+- [ ] `complaints` (Payments): Complaints about payments
+- [ ] `complaint_rate` (Payments): Complaints per 10,000 bills
+- [ ] `refunds` (Payments): Refunds
+- [ ] `refund_cover` (Payments): Refund coverage of extra debits
+- [ ] `settlement_totals` (Payments): UPI settlement totals
+- [ ] `mdr_rate` (Payments): MDR rate
+- [ ] `settle_check` (Payments): Settlement identity (net = gross - refunds - MDR)
+- [ ] `final_tender_after_upi_failure` (Payments): Final approved tender after a UPI failure
+- [ ] `two_methods_one_bill` (Payments): Bills paid with two different methods
+- [ ] `pallet_tare` (Supply): Implied pallet tare weight
+- [ ] `charges_per_bill` (Payments): Times a bill was charged (extra debits counted)
+- [ ] `bill_amount_vs_lines` (Sales): Bill approved amount vs sum of till lines
+- [ ] `refund_turnaround_request` (Payments): Refund time from request to completion
+- [ ] `complaint_resolution_hours` (Payments): Complaint resolution time
+- [ ] `confirmation_delay_seconds` (Payments): Provider confirmation delay (success rows)
+- [ ] `units_and_weight_sold` (Sales): Units and weight sold
+- [ ] `upi_fee_estimate` (Payments): UPI fee at a given rate and cap
+- [ ] `upi_retry_after_decline` (Payments): Bills retried by UPI after a decline
+- [ ] `refund_wait_over_days` (Payments): Refunds slower than a given number of days, counted from the customer's debit
+- [ ] `tender_share_by_day` (Sales): Share of daily takings by tender
+- [ ] `upi_share_by_day` (Payments): UPI share of approved payments by day
+- [ ] `largest_daily_drop` (Sales): Largest single-day drop in units sold
+- [ ] `zero_writeoff_streak` (Stock): Longest run of days with no write-off
+- [ ] `fresh_writeoff_pct` (Stock): Share of delivered fresh units written off as expired
+- [ ] `never_written_off_never_empty` (Stock): Products never written off and never seen empty
+- [ ] `inventory_value_at_cost_last_day` (Stock): Inventory value at cost on the last day
+- [ ] `units_per_day` (Sales): Units sold per day
+- [ ] `units_by_week` (Sales): Units sold by week
+- [ ] `stock_corrections_at_cost` (Stock): Stock corrections at cost: warehouse and store
+- [ ] `shrink_by_kind` (Stock): Units lost: written off, and count corrections
+- [ ] `timeouts_vs_provider_within` (Payments): UPI timeouts matched to provider rows within a number of seconds
+- [ ] `upi_unfinished_reconciled` (Payments): UPI payments started and not finished: till and provider views
+- [ ] `bills_with_many_attempts` (Payments): Bills with at least a given number of payment attempts, with the sequence
+- [ ] `no_sale_runs` (Stock): Runs of trading time with no sale of a product
+- [ ] `units_by_week_by_product` (Sales): Units sold by week, per product
+- [ ] `bills_with_products_together` (Sales): Bills with the chosen products together
+- [ ] `timeouts_the_provider_approved` (Payments): UPI timeouts the provider approved, and the bills paid again
+- [ ] `stock_corrections_by_row` (Stock): Stock corrections, one row each: warehouse and store
+- [ ] `reorder_point_fit` (Stock): Reorder point against the day's forecast and its spread
+- [ ] `units_by_hour` (Sales): Units sold by hour of the day
+- [ ] `notice_lines_vs_dc_corrections` (Logistics): Notice lines the warehouse later corrected as another product
+- [ ] `extra_debits_and_refunds` (Payments): Provider successes with no approved till payment, and what became of them
+- [ ] `settlement_vs_provider_successes` (Payments): Settlement days that tie to the previous day's provider successes
+- [ ] `psp_bill_ref_filled` (Payments): Provider rows with a bill reference
+- [ ] `price_below_list` (Sales): Till lines priced below the list price
+- [ ] `missed_sales_at_normal_rate` (Stock): Sales missed in the long stretches without a sale, at the product's ordinary rate
+- [ ] `refund_wait_hours_requested_to_completed` (Payments): Refund wait, request to completion
+- [ ] `complaint_resolution_median_hours` (Payments): Complaint resolution, median and mean
+- [ ] `week1_to_week2_change` (Sales): Weekly units, week 1 to week 2
+- [ ] `weekday_weekend_units` (Sales): Daily units on weekdays and weekends
+- [ ] `units_by_day` (Sales): Units sold each day
+- [ ] `book_close_by_day` (Stock): Book stock at each day's close
+- [ ] `shelf_audit_rows` (Stock): Shelf audits
+- [ ] `availability_audits_vs_book` (Stock): Availability: shelf audits against book stock
+- [ ] `expired_share_of_fresh_deliveries` (Stock): Expired write-offs as a share of fresh deliveries
+- [ ] `forecast_vs_sales` (Stock): Forecast against sales
+- [ ] `june_vs_may_sales` (Sales): Sales in May and June, same length
+- [ ] `short_notice_lines` (Logistics): Order lines shipped short
+- [ ] `settlement_refunds_vs_refunds` (Payments): Refunds in the settlements against the refunds table
+- [ ] `shipment_arrivals` (Logistics): Shipment arrivals against their slots
+- [ ] `fresh_deliveries_by_route` (Logistics): Fresh deliveries by route and item
+- [ ] `timeouts_by_day` (Payments): UPI timeouts by day
+- [ ] `timeout_bursts_by_hour` (Payments): UPI timeouts by hour, against the monthly rate
+- [ ] `upi_not_approved_by_status` (Payments): UPI attempts not approved at the till
+- [ ] `confirmation_delay_by_day` (Payments): Provider confirmation delay by day
+- [ ] `settlement_net_by_day` (Payments): UPI settlement by day
+- [ ] `lines_vs_approved_totals` (Payments): Till line totals against approved payments
+- [ ] `product_list_margin` (Sales): Margin at list price and cost
+- [ ] `extra_debit_bills_final_payment` (Payments): How bills with an extra debit finally paid
+- [ ] `flow_revenue_share` (Sales): Revenue by flow with share
+- [ ] `fresh_life_summary` (Supply): Shelf life on arrival by item
+- [ ] `timeouts_in_window_final_status` (Payments): UPI timeouts in a time window by the provider's final status
+- [ ] `delivered_sold_written_off` (Supply): Delivered, sold and written off
+- [ ] `stock_corrections_at_cost_by_day` (Stock): Stock corrections at cost, day by day
+- [ ] `units_per_day_both_ways` (Sales): Average units per day, selling days and all days
+- [ ] `days_with_no_shipment` (Supply): Days with no shipment arriving
+- [ ] `shipment_vehicles` (Supply): Vehicles used by shipments
+- [ ] `settlement_day_comparison` (Payments): UPI settlement against the day before, by weekday
+- [ ] `settlement_lowest_with_credits` (Payments): Lowest settlement days
+- [ ] `upi_not_approved_total` (Payments): UPI attempts not approved, by kind and rate
+- [ ] `fee_recorded_in_settlements` (Payments): Fees recorded in the UPI settlements
+- [ ] `takings_by_day_with_weekday` (Sales): Takings by day with weekday
+- [ ] `line_revenue_share_by_tender_by_day` (Sales): Till-line revenue by tender, by day
+- [ ] `write_offs_total_by_reason` (Stock): Write-offs by reason with the total
+- [ ] `table_join_agreement` (Supply): How often the tables agree where they join
+- [ ] `units_lost_together` (Stock): Units lost together
+- [ ] `unrefunded_at_review` (Payments): Extra debits not yet refunded at the 29 June review
+- [ ] `delivery_on_time_in_full` (Supply): Deliveries on a date: on time and in full
+- [ ] `missed_sales_value_at_normal_rate` (Stock): Value of the sales missed in the long stretches without a sale, at list price
+
+## F. Other
+- [ ] **Gap list** (54 questions the records cannot answer) was tested only on the benchmark. Read it for questions the benchmark misses: knowledge-layer/gap-questions-in-benchmark.json and store-014-knowledge-layer.md.
+- [ ] **Conversation rules** (knowledge-layer/conversation-rules.json) are unreviewed; no confidence-level rule has been agreed.
+- [ ] **LinkedIn slips:** fix on LinkedIn first, then the site mirror (project doc claude/linkedin-sync-slips-2026-11-29.md).
