@@ -75,4 +75,18 @@ p4 = V.turn(V.new_state(), "can u show the 22 June pallet weight vs what the not
 check("pallet weight against the notice goes to the notice lines against the corrections (723.7 kg and 563.7 kg)", "723.7" in p4 and "563.7" in p4 and "not weighed" in p4)
 o = V.turn(V.new_state(), "OTIF and on-time together", planner({"step": "metrics", "metrics": [{"metric": "otif_delivery"}, {"metric": "otif_line"}, {"metric": "on_time"}]}))["reply"]
 check("OTIF per delivery, per line and on-time side by side carry the entry that says why they differ", "What the records show: OTIF depends on what is counted" in o)
+# C08: accuracy asked in turn 1; the week follow-up proposes forecast_vs_sales only
+w = V.new_state()
+V.turn(w, "whats the forecast accuracy for atta 5kg in june", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape", "settings": {}}, {"metric": "forecast_vs_sales", "settings": {"product": ["ATTA-WW-5KG"], "window": ["2026-06-01", "2026-06-30"]}}]}))
+wk = V.turn(w, "what about only the week of 15 june", planner({"step": "metrics", "metrics": [{"metric": "forecast_vs_sales", "settings": {"product": ["ATTA-WW-5KG"], "window": ["2026-06-15", "2026-06-21"]}}]}))["reply"]
+check("C08-2: the accuracy follow-up also carries forecast_wmape for the week and the product (31.2)", "value = 31.2" in wk and "forecast_units = 160.83" in wk)
+check("C08-2: the net bias figure is labelled as bias, not accuracy, and as a stand-in", "net forecast bias against recorded sales (not accuracy) is a stand-in for forecast accuracy against demand" in wk)
+check("C08-2: the wmape stand-in label is kept", "forecast error against recorded sales is a stand-in for forecast error against demand" in wk)
+nb = V.turn(V.new_state(), "forecast against sales for atta 5kg", planner({"step": "metrics", "metrics": [{"metric": "forecast_vs_sales", "settings": {"product": ["ATTA-WW-5KG"]}}]}))["reply"]
+check("forecast_vs_sales alone is labelled net bias and is not given a wmape", "net forecast bias against recorded sales (not accuracy)" in nb and "value =" not in nb)
+c = V.new_state()
+V.turn(c, "forecast error for atta 5kg", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape", "settings": {"product": ["ATTA-WW-5KG"]}}]}))
+cc = V.turn(c, "and the week of 15 june", planner({"step": "metrics", "metrics": [{"metric": "forecast_wmape", "settings": {"product": ["ATTA-WW-5KG"], "window": ["2026-06-15", "2026-06-21"]}}]}))["reply"]
+check("a follow-up that reruns a metric with new dates keeps its stand-in label", "Stand-in: forecast error against recorded sales" in cc)
+
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)
