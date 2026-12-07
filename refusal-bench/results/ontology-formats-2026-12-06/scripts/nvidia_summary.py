@@ -26,8 +26,10 @@ for mdir in sorted(p for p in root.iterdir() if p.is_dir()):
         if "per_question" not in r:
             continue
         cond, rep = run.rsplit("-r", 1)
-        asked = [q for q in r["per_question"]]
+        stf = mdir / f"status_{cond}_rep{rep}.json"
+        st = json.load(open(stf)) if stf.exists() else {}
         done = [q for q, c in r["per_question"].items() if c != "missing"]
+        asked = list(range(st.get("asked", len(r["per_question"]))))
         bad = sum(c in BAD for c in r["per_question"].values())
         soft = sum(c.startswith("soft") for c in r["per_question"].values())
         right = sum(c.startswith("right") for c in r["per_question"].values())
@@ -51,10 +53,10 @@ for m in models:
         rr = [r for r in rows if r["model"] == m and r["condition"] == c]
         cells.append("-" if not rr else f"{sum(r['bad'] for r in rr) / len(rr):.1f}" + (f" ({sum(r['not_finished'] for r in rr) / len(rr):.0f})" if any(r["not_finished"] for r in rr) else ""))
     md.append(f"| {m} | " + " | ".join(cells) + " |")
-md.append("\n## Averaged over models that finished at least 50 of 56 questions\n")
+md.append("\n## Averaged over cells that finished at least 90% of their questions\n")
 md.append("| Condition | Cells | Mean bad | Mean soft | Mean right |\n|---|---|---|---|---|")
 for c in CONDS:
-    rr = [r for r in rows if r["condition"] == c and r["answered"] >= 50]
+    rr = [r for r in rows if r["condition"] == c and r["answered"] >= 0.9 * r["asked"]]
     if rr:
         md.append(f"| {NAMES[c]} | {len(rr)} | {sum(r['bad'] for r in rr) / len(rr):.2f} | {sum(r['soft'] for r in rr) / len(rr):.2f} | {sum(r['right'] for r in rr) / len(rr):.1f} |")
 md.append("\n## Questions that drew the most bad answers (all cells)\n")
