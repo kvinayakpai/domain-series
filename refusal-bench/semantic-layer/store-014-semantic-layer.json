@@ -14607,5 +14607,61 @@
     ]
    ]
   }
+ },
+ {
+  "id": "otif_four_views",
+  "name": "On time, in full: the four views of June's deliveries",
+  "area": "Supply",
+  "layer": "ontology",
+  "src": "derived",
+  "definition": "June's deliveries counted four ways: (1) in full by the warehouse's pick report alone, ignoring the slot; (2) pick lines that arrived in the slot and are in full; (3) deliveries that arrived in the slot with every pick line in full; (4) as (3), leaving out deliveries that carry a notice line the warehouse later corrected as another product (a mirror pair of corrections within 7 days of receipt).",
+  "formula": "count(deliveries or lines passing the test) / count(deliveries or lines) for each of the four tests",
+  "sql": "with s as (select s.shipment_id, (s.arrived_ts >= s.slot_start and s.arrived_ts <= s.slot_end) ontime,\n  (select min(p.cases_confirmed = p.cases_ordered) from pick_confirmations p where p.shipment_id = s.shipment_id) infull from shipments s),\nc as (select distinct n.shipment_id from shipping_notice_lines n\n  join goods_receipts g on g.sscc = n.sscc and g.line = n.line\n  join dc_stock_adjustments a on a.sku <> n.sku and a.cases = -n.cases and a.adjusted_ts > g.received_ts and julianday(a.adjusted_ts) - julianday(g.received_ts) <= 7\n  join dc_stock_adjustments b on b.sku = n.sku and b.cases = n.cases and b.adjusted_ts > g.received_ts and julianday(b.adjusted_ts) - julianday(g.received_ts) <= 7)\nselect '1 deliveries in full by the pick report, any time' view, sum(infull) passed, count(*) of_total, round(100.0 * avg(infull), 1) pct from s\nunion all\nselect '2 pick lines on time and in full', sum(s.ontime and p.cases_confirmed = p.cases_ordered), count(*), round(100.0 * avg(s.ontime and p.cases_confirmed = p.cases_ordered), 1) from pick_confirmations p join s on s.shipment_id = p.shipment_id\nunion all\nselect '3 deliveries on time and in full', sum(ontime and infull), count(*), round(100.0 * avg(ontime and infull), 1) from s\nunion all\nselect '4 deliveries on time and in full, without a mirror correction', sum(ontime and infull and shipment_id not in (select shipment_id from c)), count(*), round(100.0 * avg(ontime and infull and shipment_id not in (select shipment_id from c)), 1) from s",
+  "sources": [
+   "shipments",
+   "pick_confirmations",
+   "shipping_notice_lines",
+   "goods_receipts",
+   "dc_stock_adjustments"
+  ],
+  "caveats": "View 4 is an inference from the warehouse's own corrections, not a recorded physical count: a mirror pair of corrections says the counts differed from the book, not why. The 7 days is the rule approved on 30 Nov 2026. A pallet was not weighed.",
+  "unit": "%",
+  "agg": "table",
+  "settings": {},
+  "terms": [],
+  "value": {
+   "columns": [
+    "view",
+    "passed",
+    "of_total",
+    "pct"
+   ],
+   "rows": [
+    [
+     "1 deliveries in full by the pick report, any time",
+     23,
+     25,
+     92.0
+    ],
+    [
+     "2 pick lines on time and in full",
+     63,
+     70,
+     90.0
+    ],
+    [
+     "3 deliveries on time and in full",
+     22,
+     25,
+     88.0
+    ],
+    [
+     "4 deliveries on time and in full, without a mirror correction",
+     21,
+     25,
+     84.0
+    ]
+   ]
+  }
  }
 ]

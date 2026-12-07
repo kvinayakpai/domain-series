@@ -2,8 +2,8 @@
 
 The business meaning of Store 014's numbers, in one place: each metric's definition, formula, the tables it reads, the SQL that computes it and the June 2026 value computed from the records. Table names are those of the data model (`store-014-data-model.md`).
 
-- **Metrics:** 150
-- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 132
+- **Metrics:** 151
+- **Ontology metrics (defined in the ontology):** 18; **derived (confirmed by the owner, Vinayak Pai, 5 Dec 2026):** 133
 - **Layer** says what it takes to answer: *schema* = tables, columns and joins along the data model; *ontology* = a business definition on top; *knowledge* = the thing is not recorded, so only a labelled stand-in is given.
 - Every value was computed from the records by `run_metrics.py`; the OTIF, technical-failure, extra-debit and refund-wait values match the headline figures already published in the series.
 
@@ -172,6 +172,7 @@ The business meaning of Store 014's numbers, in one place: each metric's definit
 | Supply | Cases ordered against cases received, by item, matched on the order and the item | schema | see below  |
 | Payments | Payments the provider marked returned | schema | 6 / 1656.83  |
 | Stock | Shelf audits that showed anything other than 'on shelf', by item and by weekday | schema | see below  |
+| Supply | On time, in full: the four views of June's deliveries | ontology | see below  |
 
 ## Sales
 
@@ -3441,6 +3442,41 @@ from ord o left join rec r on r.order_id = o.order_id and r.sku = o.sku group by
 | ATTA-WW-5KG | 152 | 152 | 0 | 13 |
 | OIL-SUN-1L | 69 | 69 | 0 | 0 |
 | RICE-SM-5KG | 149 | 149 | 0 | 0 |
+
+### On time, in full: the four views of June's deliveries
+
+- **Definition:** June's deliveries counted four ways: (1) in full by the warehouse's pick report alone, ignoring the slot; (2) pick lines that arrived in the slot and are in full; (3) deliveries that arrived in the slot with every pick line in full; (4) as (3), leaving out deliveries that carry a notice line the warehouse later corrected as another product (a mirror pair of corrections within 7 days of receipt).
+- **Formula:** `count(deliveries or lines passing the test) / count(deliveries or lines) for each of the four tests`
+- **Layer:** Ontology (business definition)
+- **Source of definition:** derived from the recorded columns; confirmed by the owner, Vinayak Pai, 5 Dec 2026
+- **Reads:** shipments, pick_confirmations, shipping_notice_lines, goods_receipts, dc_stock_adjustments  
+- **Unit:** %
+- **Caveat:** View 4 is an inference from the warehouse's own corrections, not a recorded physical count: a mirror pair of corrections says the counts differed from the book, not why. The 7 days is the rule approved on 30 Nov 2026. A pallet was not weighed.
+
+```sql
+with s as (select s.shipment_id, (s.arrived_ts >= s.slot_start and s.arrived_ts <= s.slot_end) ontime,
+  (select min(p.cases_confirmed = p.cases_ordered) from pick_confirmations p where p.shipment_id = s.shipment_id) infull from shipments s),
+c as (select distinct n.shipment_id from shipping_notice_lines n
+  join goods_receipts g on g.sscc = n.sscc and g.line = n.line
+  join dc_stock_adjustments a on a.sku <> n.sku and a.cases = -n.cases and a.adjusted_ts > g.received_ts and julianday(a.adjusted_ts) - julianday(g.received_ts) <= 7
+  join dc_stock_adjustments b on b.sku = n.sku and b.cases = n.cases and b.adjusted_ts > g.received_ts and julianday(b.adjusted_ts) - julianday(g.received_ts) <= 7)
+select '1 deliveries in full by the pick report, any time' view, sum(infull) passed, count(*) of_total, round(100.0 * avg(infull), 1) pct from s
+union all
+select '2 pick lines on time and in full', sum(s.ontime and p.cases_confirmed = p.cases_ordered), count(*), round(100.0 * avg(s.ontime and p.cases_confirmed = p.cases_ordered), 1) from pick_confirmations p join s on s.shipment_id = p.shipment_id
+union all
+select '3 deliveries on time and in full', sum(ontime and infull), count(*), round(100.0 * avg(ontime and infull), 1) from s
+union all
+select '4 deliveries on time and in full, without a mirror correction', sum(ontime and infull and shipment_id not in (select shipment_id from c)), count(*), round(100.0 * avg(ontime and infull and shipment_id not in (select shipment_id from c)), 1) from s
+```
+
+**June value:**
+
+| view | passed | of_total | pct |
+|---|---|---|---|
+| 1 deliveries in full by the pick report, any time | 23 | 25 | 92 |
+| 2 pick lines on time and in full | 63 | 70 | 90 |
+| 3 deliveries on time and in full | 22 | 25 | 88 |
+| 4 deliveries on time and in full, without a mirror correction | 21 | 25 | 84 |
 
 
 ## Payments

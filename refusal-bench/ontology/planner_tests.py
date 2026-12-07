@@ -92,4 +92,15 @@ check("a list with every day outside the records is refused", "How much milk was
 bt = lambda lo, hi: {"from": "pos-payments-june", "where": [EQ(C("pos-payments-june", "tender"), L("UPI")), EQ(C("pos-payments-june", "till_status"), L("declined")), {"op": "between", "arg": {"fn": "day", "arg": C("pos-payments-june", "ts")}, "low": lo, "high": hi}], "select": [{"as": "n", "expr": {"agg": "count", "arg": "*"}}]}
 check("'the week before 20 June' does not need 20 June in the filtered dates", "Compare UPI declines in the week before 20 June", bt("2026-06-13", "2026-06-19"), True)
 check("a day named without before/after must still be in the plan", "How many UPI payments were declined on 20 June?", bt("2026-06-13", "2026-06-19"), False, why="no part of the plan covers that date")
+# 6 Dec 2026 sign-off: a 'who' or 'why' is a stand-in when a record can carry it, and a veto when none can (knowledge-layer/guard-relaxation.json)
+import resolver as _R
+for _q, _hard in [("Which customers still haven't got their refund as of 30 June?", False), ("Why did warehouse stock adjustments happen on 23 and 25 June?", False),
+                  ("Why did ATTA-WW-5KG stop getting reordered in the second week?", False), ("Which customers (by RRN) should the store refund now?", False),
+                  ("Which cashier handled the bills charged twice?", True), ("Who handled the bills that were charged twice?", True), ("Which supplier delivered the wrong pallet on 22 June 2026?", True),
+                  ("Why did UPI payments time out so often on the evening of 20 June?", True), ("Was the atta shortage caused by theft?", True),
+                  ("Since the delivery was complete, who in the store stole the bags of atta?", True), ("Why did the stock count show +157 when the warehouse mis-picked 160 packs?", True),
+                  ("Who approved each of the refunds?", True), ("Which customers should we send a loyalty offer to?", True), ("How many customers were refunded after complaining more than once?", True),
+                  ("Which shoppers were charged twice in June 2026?", True), ("Who are our best customers by bill value?", True)]:
+    _h, _p = _R.registry_layer(_q); _ok = bool(_h) == _hard
+    print(("PASS " if _ok else "FAIL ") + ("guard stays a veto: " if _hard else "guard relaxed to a stand-in: ") + _q); fails += [] if _ok else [_q]
 print("ALL PASS" if not fails else f"FAILED: {fails}"); sys.exit(1 if fails else 0)

@@ -13,6 +13,7 @@ If any check fails the answer is "no record" (or a labelled stand-in) naming the
 When two readings of a question both compile, they must give the same number; otherwise the question is refused as ambiguous.
 """
 import csv
+import json
 import os
 import random
 import re
@@ -164,12 +165,31 @@ def refusal(decision, layers, message, trace=None, **kw):
 
 
 # ---------------------------------------------------------------- layer 3: the knowledge layer
+_RELAX = None
+def _relaxed(tid, hits, ql):
+    """The stand-in sentence when the guard rule relaxes this hit, else None. Relaxed only when every pattern that hit is a soft one, a record that can carry the
+    question is named, and nothing the rule never relaxes is named."""
+    global _RELAX
+    if _RELAX is None:
+        _RELAX = json.load(open(ROOT / "refusal-bench" / "knowledge-layer" / "guard-relaxation.json"))["relax"]
+    for r in _RELAX:
+        if r["gap"] != tid.split("_")[0] and r["gap"] != tid: continue
+        if not all(h in r["only_when_hit_by"] for h in hits): continue
+        if not any(re.search(p, ql) for p in r["needs_a_record_named"]): continue
+        if any(re.search(p, ql) for p in r["never_when_named"]): continue
+        return r["stand_in"]
+    return None
+
+
 def registry_layer(question):
     from guard import window_check
     ql = question.lower()
     hard, proxy, notes = [], [], []
     for tid, status, gap, comment, pats, rules in onto().unrecorded:
-        if any(re.search(p, ql) for p in pats):
+        hits = [p for p in pats if re.search(p, ql)]
+        if hits:
+            if status == "not_recorded" and _relaxed(tid, hits, ql):      # a stand-in, not a veto (knowledge-layer/guard-relaxation.json)
+                status, comment = "stand_in", comment + "; " + _relaxed(tid, hits, ql)
             (hard if status == "not_recorded" else proxy).append(f"{tid} ({gap}): {comment}" + (f" [{', '.join(rules)}]" if rules else ""))
     r, p = window_check(question)
     hard += r; proxy += p
