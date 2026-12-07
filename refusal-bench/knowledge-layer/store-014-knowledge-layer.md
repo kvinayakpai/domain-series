@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 54 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 102 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 109 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -996,10 +996,10 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 
 - **Question:** What was Store 014's OTIF in June—92%, 90%, 88%, or 84%?
 - **Was:** partly: Gives only the line counts 63 and 70 and never states the percentage or picks an option. Per pick line the OTIF is 63/70 = 90.0%. Per delivery it is 22/25 = 88%: late on 11 and 15 June, short on 11 June (dal 3 of 4 cases) and 13 June (sugar 4 of 6 cases). Both views should be given with why they differ.
-- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records by the checker; every number in the reading is printed in the reply (test)
+- **Found by:** blind check of all 313 replies, round 4 (results/knowledge-fix-13/check-313): partly; figures recomputed from the records (23, 25, 63, 70, 22, 21); every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 29 Nov 2026: keep iterating until every reply is accurate
-- **What changed:** The question now goes to metrics that compute what was asked, with a reading of the figures.
-- **What the records show:** `otif_line`; `otif_delivery`
+- **What changed:** The question now goes to one metric that computes all four views of OTIF named in the question, with a reading of the figures (6 Dec 2026 sign-off, decision 2 of the pending questions).
+- **What the records show:** `otif_four_views`
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** yes
 
@@ -1221,7 +1221,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
-- **What the records show:** `extra_debits`; `charges_per_bill`; `extra_debits_and_refunds`
+- **What the records show:** `extra_debits`; `extra_debits_and_refunds`; `extra_debit_bills_final_payment`; `charges_per_bill`
 - **What they do not hold:** No table names or identifies a customer. Payments, complaints and refunds carry a bill id and the provider's reference (rrn), not a person.
 - **Reply reviewed by a person:** yes
 
@@ -1261,12 +1261,12 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 ### L72: P12
 
 - **Question:** how much money was debited-but-till-failed and returned by customer's bank vs refunded by us
-- **Was:** wrongly refused or partly right: The store's refunds and the complaints are recorded; the customer's bank side is not.
+- **Was:** wrongly refused or partly right: The store's refunds, the complaints and the provider's returned payments are recorded; the customer's bank side is not.
 - **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
-- **What the records show:** `complaints`; `refunds`; `settlement_refunds_vs_refunds`
-- **What they do not hold:** What the customer's bank returned is not in the records, except as the words on a complaint's resolution.
+- **What the records show:** `complaints`; `refunds`; `psp_returned_payments`
+- **What they do not hold:** What the customer's bank returned is not in the records, except as the words on a complaint's resolution and the provider's final status.
 - **Reply reviewed by a person:** yes
 
 ### L73: M15
@@ -1393,11 +1393,11 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 ### L84: M10
 
 - **Question:** how many UPI payments failed on 20 June, and from what time to what time
-- **Was:** wrongly refused or partly right: The failed UPI payments and their hours on the records.
+- **Was:** wrongly refused or partly right: The failed UPI payments of 20 June by hour, and the hours of the timeout burst.
 - **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
-- **What the records show:** `timeout_bursts_by_hour` with {"min_timeouts": 3}; `upi_not_approved_by_status`
+- **What the records show:** `timeout_bursts_by_hour` with {"min_timeouts": 3}; `upi_failure_rate_by_hour` with {"window": ["2026-06-20", "2026-06-20"]}
 - **What they do not hold:** The cause of the 20 June failures is not recorded.
 - **Reply reviewed by a person:** yes
 
@@ -1474,7 +1474,7 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
-- **What the records show:** `extra_debits_and_refunds`
+- **What the records show:** `refunds`; `extra_debits_and_refunds`
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** yes
 
@@ -1547,11 +1547,11 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 ### L98: W42
 
 - **Question:** what percent of the shelf audits showed anything other than 'on shelf', by SKU and by weekday?
-- **Was:** wrongly refused or partly right: The shelf audits by item, with the audit dates.
+- **Was:** wrongly refused or partly right: The share of shelf audits that did not show the item on the shelf, by item and by weekday.
 - **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
-- **What the records show:** `osa_by_sku`; `shelf_audit_rows`
+- **What the records show:** `shelf_audits_not_on_shelf`
 - **What they do not hold:** nothing the question needs
 - **Reply reviewed by a person:** yes
 
@@ -1597,4 +1597,81 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
 - **What the records show:** `cases_ordered_vs_received_by_sku`
 - **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** yes
+
+### L103: M08
+
+- **Question:** Which items did we write off the most in June, and what was the value at cost?
+- **Was:** wrongly refused or partly right: Write-offs by item with the value at the product's single recorded cost.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `write_offs_at_cost`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** yes
+
+### L104: M23
+
+- **Question:** Which day of the week sells the most milk?
+- **Was:** wrongly refused or partly right: Milk (toned and full cream together) by day of the week, average first.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `units_by_weekday` with {"product": ["MILK-TONED-500ML", "MILK-FC-500ML"], "window": ["2026-06-01", "2026-06-30"]}
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** yes
+
+### L105: P10
+
+- **Question:** UPI success rate by day, worst 3 days
+- **Was:** wrongly refused or partly right: UPI success at the till by day, lowest first.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `upi_success_by_day`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** yes
+
+### L106: P35
+
+- **Question:** hours of the day with highest UPI failure rate across the month, top 5
+- **Was:** wrongly refused or partly right: The technical failure rate of UPI attempts by hour of the day, highest first; the top five are the first five rows.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `upi_failure_rate_by_hour`
+- **What they do not hold:** nothing the question needs
+- **Reply reviewed by a person:** yes
+
+### L107: W45
+
+- **Question:** Show weight per case for each SKU vs notice_kg/cases per pallet and flag pallets where implied weight is off by more than 2%.
+- **Was:** wrongly refused or partly right: Each pallet's notice weight against the weight of its cases, with the share by which it is over.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `pallet_weight_check`
+- **What they do not hold:** The pallet's own weight (tare) is not recorded and no pallet was weighed, so the check cannot tell a weight error from the tare.
+- **Reply reviewed by a person:** yes
+
+### L108: C02-3
+
+- **Question:** which ones were still not refunded when June ended?
+- **Was:** wrongly refused or partly right: Extra debits still not refunded over the whole of June.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-01", "2026-06-28"]}
+- **What they do not hold:** No table names or identifies a customer. Payments, complaints and refunds carry a bill id and the provider's reference (rrn), not a person.
+- **Reply reviewed by a person:** yes
+
+### L109: C10-3
+
+- **Question:** which customers had no refund yet by 28 june
+- **Was:** wrongly refused or partly right: Extra debits not refunded by the end of 28 June.
+- **Found by:** blind check of the 135 fresh questions and the 40 conversation turns of 6 Dec 2026 (results/fresh-questions-2026-12-06): wrongly refused or partly right; the figures are the semantic layer's metrics run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
+- **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
+- **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-01", "2026-06-28"]}; `unrefunded_at_review`
+- **What they do not hold:** No table names or identifies a customer. Payments, complaints and refunds carry a bill id and the provider's reference (rrn), not a person.
 - **Reply reviewed by a person:** yes

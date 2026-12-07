@@ -57,7 +57,7 @@ def logic_fingerprint():
         h.update(json.dumps([{k: v for k, v in m.items() if k != "value"} for m in json.load(open(SEMANTIC))], sort_keys=True).encode())
         h.update(json.dumps(json.load(open(KNOWLEDGE))["unanswerable"], sort_keys=True).encode())
         h.update((KNOWLEDGE.parent / "gap-questions-in-benchmark.json").read_bytes())
-        h.update((KNOWLEDGE.parent / "learned.json").read_bytes()); h.update((KNOWLEDGE.parent / "readings.json").read_bytes())
+        h.update((KNOWLEDGE.parent / "learned.json").read_bytes()); h.update((KNOWLEDGE.parent / "readings.json").read_bytes()); h.update((KNOWLEDGE.parent / "guard-relaxation.json").read_bytes())
         for f in ONTOLOGY:
             h.update("\n".join(l for l in f.read_text().splitlines() if "coverageStart" not in l and "coverageEnd" not in l).encode())
         h.update((ROOT / "refusal-bench" / "guards" / "registry.json").read_bytes())

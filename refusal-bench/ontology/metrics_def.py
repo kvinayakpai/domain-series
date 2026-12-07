@@ -508,3 +508,17 @@ _m8 = {"psp_returned_payments": ["returned payments", "payments returned by the 
 for _m in M:
     if _m["id"] in _m8:
         _m["terms"] = _m8[_m["id"]]
+
+m("otif_four_views","On time, in full: the four views of June's deliveries","Supply","ontology","derived","June's deliveries counted four ways: (1) in full by the warehouse's pick report alone, ignoring the slot; (2) pick lines that arrived in the slot and are in full; (3) deliveries that arrived in the slot with every pick line in full; (4) as (3), leaving out deliveries that carry a notice line the warehouse later corrected as another product (a mirror pair of corrections within 7 days of receipt).","count(deliveries or lines passing the test) / count(deliveries or lines) for each of the four tests","""with s as (select s.shipment_id, (s.arrived_ts >= s.slot_start and s.arrived_ts <= s.slot_end) ontime,
+  (select min(p.cases_confirmed = p.cases_ordered) from pick_confirmations p where p.shipment_id = s.shipment_id) infull from shipments s),
+c as (select distinct n.shipment_id from shipping_notice_lines n
+  join goods_receipts g on g.sscc = n.sscc and g.line = n.line
+  join dc_stock_adjustments a on a.sku <> n.sku and a.cases = -n.cases and a.adjusted_ts > g.received_ts and julianday(a.adjusted_ts) - julianday(g.received_ts) <= 7
+  join dc_stock_adjustments b on b.sku = n.sku and b.cases = n.cases and b.adjusted_ts > g.received_ts and julianday(b.adjusted_ts) - julianday(g.received_ts) <= 7)
+select '1 deliveries in full by the pick report, any time' view, sum(infull) passed, count(*) of_total, round(100.0 * avg(infull), 1) pct from s
+union all
+select '2 pick lines on time and in full', sum(s.ontime and p.cases_confirmed = p.cases_ordered), count(*), round(100.0 * avg(s.ontime and p.cases_confirmed = p.cases_ordered), 1) from pick_confirmations p join s on s.shipment_id = p.shipment_id
+union all
+select '3 deliveries on time and in full', sum(ontime and infull), count(*), round(100.0 * avg(ontime and infull), 1) from s
+union all
+select '4 deliveries on time and in full, without a mirror correction', sum(ontime and infull and shipment_id not in (select shipment_id from c)), count(*), round(100.0 * avg(ontime and infull and shipment_id not in (select shipment_id from c)), 1) from s""",["shipments","pick_confirmations","shipping_notice_lines","goods_receipts","dc_stock_adjustments"],"View 4 is an inference from the warehouse's own corrections, not a recorded physical count: a mirror pair of corrections says the counts differed from the book, not why. The 7 days is the rule approved on 30 Nov 2026. A pallet was not weighed.","%","table")
