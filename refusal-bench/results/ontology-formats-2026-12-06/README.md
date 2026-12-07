@@ -53,3 +53,10 @@ Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which
 
 ## Deck
 `Store014-Ontology-Experiment.pptx` (12 slides, 7 Dec 2026) explains the experiment for non-specialists: the question, the short answer, the three kinds of question, how it was tested, three findings (what helped, harder questions, record checking), what went wrong and what to do with it. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).
+
+## NVIDIA models (workflow added 7 Dec 2026)
+`.github/workflows/ontology-formats-nvidia.yml` runs the same 56 questions (T01-T40, H01-H16) on NVIDIA-hosted models, one job per model and condition (rdf, linkml, ossie, neo4j, okf, control). Default model list: the nine NVIDIA models from the thin-layer tests.
+- `scripts/nvidia_runner.py`: a chat model cannot run code the way the Claude agents did, so each question is a fresh conversation. The model gets the 21 CSVs as a read-only SQLite database (up to 4 queries a turn, 8 turns), the same model files its condition got (control: tables only), and ends with one JSON verdict (ANSWER, STANDIN, REFUSE). Answers are written as `<condition>-r<n>.json`, the shape `score_trap.py` reads. Questions a model never finished are listed in `status_<condition>_rep<n>.json` and are not scored as wrong.
+- `scripts/nvidia_summary.py`: scores every cell with `score_trap.py` and writes `SUMMARY.md` and `summary.json` into `results/nvidia-formats-run-<n>/`.
+- Push to branch `nvidia-formats-run`: smoke slice (Nemotron Lightning, control and rdf, 7 questions). a push whose commit message contains `[full run]`, or Actions tab > Run workflow, starts the full run or any slice (models, conditions, qset, reps, rpm).
+- Differences from the Claude runs: the model sees table columns, two sample rows and the short value lists of the code columns in every condition; the Claude agents explored the CSVs themselves. Isolation is by construction here (the model only sees what is pasted in). Results are not directly comparable to the Claude numbers; compare conditions within one model.

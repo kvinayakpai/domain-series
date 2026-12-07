@@ -1,0 +1,152 @@
+name: Ontology formats on NVIDIA models (T01-T40 and H01-H16)
+
+# Runs the 56 trap questions on NVIDIA-hosted models, one job per model and condition
+# (five ontology formats plus the no-model control), and scores them with score_trap.py.
+# Runner: refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_runner.py
+#
+# Push to the branch below: a small smoke slice (one model, two conditions, seven questions) to prove the wiring.
+# A push whose commit message contains "[full run]" starts the full run (all models, all conditions, all 56 questions).
+# Manual start (Actions tab > Run workflow): the full run, or any slice, with the inputs below.
+# The full run is 9 models x 6 conditions x 56 questions. NVIDIA's free tier is rate limited, so it takes several hours.
+on:
+  push:
+    branches: [nvidia-formats-run]
+    paths:
+      - ".github/workflows/ontology-formats-nvidia.yml"
+      - "refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_runner.py"
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Model ids, comma separated, or 'all' (the nine NVIDIA models used in the thin-layer tests)"
+        default: "all"
+      conditions:
+        description: "rdf, linkml, ossie, neo4j, okf, control (comma separated) or 'all'"
+        default: "all"
+      qset:
+        description: "all, trap (T01-T40), hard (H01-H16) or a comma list of ids"
+        default: "all"
+      reps:
+        description: "Repeats of each cell"
+        default: "1"
+      rpm:
+        description: "Requests per minute for each job (12 jobs run at once, so the key sees about 12 times this)"
+        default: "3"
+
+permissions:
+  contents: write
+
+env:
+  RESULTS: refusal-bench/results/nvidia-formats-run-${{ github.run_number }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      qset: ${{ steps.m.outputs.qset }}
+      reps: ${{ steps.m.outputs.reps }}
+      rpm: ${{ steps.m.outputs.rpm }}
+    steps:
+      - id: m
+        env:
+          EVENT: ${{ github.event_name }}
+          MODELS: ${{ inputs.models }}
+          CONDITIONS: ${{ inputs.conditions }}
+          QSET: ${{ inputs.qset }}
+          REPS: ${{ inputs.reps }}
+          RPM: ${{ inputs.rpm }}
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          ALL_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b",
+                        "nvidia/nemotron-3.5-bolt-e4b", "moonshotai/kimi-k3.1-pro", "minimaxai/minimax-m3.1-flash",
+                        "poolside/laguna-xs-2.1", "stepfun-ai/step-5-preview", "mistralai/mistral-large-4-1t-a52b"]
+          ALL_CONDS = ["control", "rdf", "linkml", "ossie", "neo4j", "okf"]
+          qset, reps, rpm = os.environ["QSET"] or "all", os.environ["REPS"] or "1", os.environ["RPM"] or "3"
+          if os.environ["EVENT"] == "push" and "[full run]" in os.environ["HEAD_MSG"]:
+              models, conds = ALL_MODELS, ALL_CONDS
+          elif os.environ["EVENT"] == "push":
+              models, conds = ["nvidia/nemotron-3.5-lightning-30b-a3b"], ["control", "rdf"]
+              qset, reps, rpm = "T01,T02,T03,T04,T05,H01,H02", "1", "6"
+          else:
+              m, c = os.environ["MODELS"].strip(), os.environ["CONDITIONS"].strip()
+              models = ALL_MODELS if m in ("", "all") else [x.strip() for x in m.split(",") if x.strip()]
+              conds = ALL_CONDS if c in ("", "all") else [x.strip() for x in c.split(",") if x.strip()]
+          bad = [x for x in conds if x not in ALL_CONDS]
+          assert not bad, f"unknown condition {bad}"
+          matrix = {"include": [{"model": m, "condition": c} for m in models for c in conds]}
+          print(len(matrix["include"]), "jobs")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix=" + json.dumps(matrix) + "\n" + f"qset={qset}\nreps={reps}\nrpm={rpm}\n")
+          PY
+
+  run:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    env:
+      MODEL: ${{ matrix.model }}
+      CONDITION: ${{ matrix.condition }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      QSET: ${{ needs.setup.outputs.qset }}
+      REPS: ${{ needs.setup.outputs.reps }}
+      RPM: ${{ needs.setup.outputs.rpm }}
+      WORKERS: "2"
+      MAX_TURNS: "8"
+      DEADLINE_MIN: "320"
+      TIMEOUT: "240"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: pip install --quiet requests
+      - name: Run the questions
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then echo "::error::needs the NVIDIA_API_KEY secret"; exit 1; fi
+          python3 refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_runner.py
+        env:
+          OUT: out/${{ matrix.model }}
+      - name: Keep the answers
+        if: always()
+        run: |
+          name=$(echo "$MODEL" | tr '/.' '__')
+          mkdir -p "keep/$name"
+          cp -r "out/$MODEL/." "keep/$name/" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: res-${{ strategy.job-index }}
+          path: keep
+          retention-days: 14
+
+  summary:
+    needs: [setup, run]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: res-*
+          path: dl
+          merge-multiple: true
+      - name: Score and write the summary
+        run: |
+          mkdir -p "$RESULTS"
+          cp -r dl/. "$RESULTS/" 2>/dev/null || true
+          if ls "$RESULTS"/*/*-r*.json >/dev/null 2>&1; then
+            python3 refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_summary.py "$RESULTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No answers were produced." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Take the key out and commit the results
+        run: |
+          python3 auto-ontology-demo/scrub.py "$RESULTS"
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add "$RESULTS" || true
+          git commit -m "NVIDIA ontology-format run ${{ github.run_number }}: answers and summary" || true
+          for i in 1 2 3 4 5; do git pull --no-rebase -q && git push -q origin "HEAD:${{ github.ref_name }}" && break || sleep 5; done
