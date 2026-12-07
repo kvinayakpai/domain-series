@@ -44,13 +44,14 @@ const POSTS: [string, string][] = [
   ['start-a-domain-ontology', 'Ontology · Putting it together: 4 of 6'],
   ['the-auto-ontology-experiment-in-full', 'Ontology · Putting it together: 5 of 6'],
   ['ontology-tools-in-the-market', 'Ontology · Putting it together: 6 of 6'],
-  ['same-question-same-answer', 'Ontology · Making it say no record: 1 of 7'],
-  ['why-five-layers', 'Ontology · Making it say no record: 2 of 7'],
-  ['one-kpi-four-numbers', 'Ontology · Making it say no record: 3 of 7'],
-  ['what-the-records-cannot-tell-you', 'Ontology · Making it say no record: 4 of 7'],
-  ['which-ai-model-for-which-job', 'Ontology · Making it say no record: 5 of 7'],
-  ['same-question-same-answer-how-it-is-built', 'Ontology · Making it say no record: 6 of 7'],
-  ['same-question-same-answer-the-steps-in-detail', 'Ontology · Making it say no record: 7 of 7'],
+  ['same-question-same-answer', 'Ontology · Making it say no record: 1 of 8'],
+  ['why-five-layers', 'Ontology · Making it say no record: 2 of 8'],
+  ['one-kpi-four-numbers', 'Ontology · Making it say no record: 3 of 8'],
+  ['what-the-records-cannot-tell-you', 'Ontology · Making it say no record: 4 of 8'],
+  ['which-ai-model-for-which-job', 'Ontology · Making it say no record: 5 of 8'],
+  ['same-question-same-answer-how-it-is-built', 'Ontology · Making it say no record: 6 of 8'],
+  ['same-question-same-answer-the-steps-in-detail', 'Ontology · Making it say no record: 7 of 8'],
+  ['does-the-ontology-format-matter', 'Ontology · Making it say no record: 8 of 8'],
 ];
 // Posts 6 to 14 take Season 1's problems; post 15 says how to start.
 const PROBLEMS = ['demand-is-not-sales', 'a-correction-needs-a-reason', 'waste-and-the-empty-shelf', 'an-item-is-the-pack',
@@ -100,12 +101,12 @@ test('home points to Season 2 ahead of Season 3, and the season pages say which 
   await expect(page.locator('.season')).toHaveText(/season three/i);
 });
 
-test('the season page lists all twenty-seven posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
+test('the season page lists all twenty-eight posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
   await page.goto('ontology/');
   await expect(page.locator('.opener a[href$="/what-is-an-ontology/"]')).toHaveCount(1);
-  await expect(page.locator('.on-posts li')).toHaveCount(27);
+  await expect(page.locator('.on-posts li')).toHaveCount(28);
   await expect(page.locator('.on-posts li.is-out')).toHaveCount(POSTS.length);
-  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(27 - POSTS.length);
+  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(28 - POSTS.length);
   for (const [slug] of POSTS) await expect(page.locator(`.on-posts a[href$="/${slug}/"]`)).toHaveCount(1);
   await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together', 'Making it say no record']);
   // Every one of Season 1's eighteen KPIs is solved by some post of the plan.
@@ -256,16 +257,16 @@ test('previous and next stay within Season 2', async ({ page }) => {
   await expect(page.locator('.pager a')).toHaveCount(2);
   await expect(page.locator('.pager a[href$="/ontology-tools-in-the-market/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/why-five-layers/"]')).toHaveCount(1);
-  const honest = ['same-question-same-answer', 'why-five-layers', 'one-kpi-four-numbers', 'what-the-records-cannot-tell-you', 'which-ai-model-for-which-job', 'same-question-same-answer-how-it-is-built', 'same-question-same-answer-the-steps-in-detail'];
+  const honest = ['same-question-same-answer', 'why-five-layers', 'one-kpi-four-numbers', 'what-the-records-cannot-tell-you', 'which-ai-model-for-which-job', 'same-question-same-answer-how-it-is-built', 'same-question-same-answer-the-steps-in-detail', 'does-the-ontology-format-matter'];
   for (let i = 1; i < honest.length - 1; i++) {
     await page.goto(`${honest[i]}/`);
     await expect(page.locator('.pager a')).toHaveCount(2);
     await expect(page.locator(`.pager a[href$="/${honest[i - 1]}/"]`)).toHaveCount(1);
     await expect(page.locator(`.pager a[href$="/${honest[i + 1]}/"]`)).toHaveCount(1);
   }
-  await page.goto('same-question-same-answer-the-steps-in-detail/');
+  await page.goto('does-the-ontology-format-matter/');
   await expect(page.locator('.pager a')).toHaveCount(1);
-  await expect(page.locator('.pager a[href$="/same-question-same-answer-how-it-is-built/"]')).toHaveCount(1);
+  await expect(page.locator('.pager a[href$="/same-question-same-answer-the-steps-in-detail/"]')).toHaveCount(1);
   await page.goto('does-written-down-knowledge-help/');
   await expect(page.locator('.pager a[href$="/what-would-a-machine-draft/"]')).toHaveCount(1);
   await expect(page.locator('.pager a[href$="/start-a-domain-ontology/"]')).toHaveCount(1);
@@ -397,6 +398,7 @@ const DRAWS_ON: Record<string, string[]> = {
   'which-ai-model-for-which-job': ['store-014-ontology'],
   'same-question-same-answer-how-it-is-built': ['store-014-ontology'],
   'same-question-same-answer-the-steps-in-detail': ['same-question-same-answer-how-it-is-built', 'store-014-ontology'],
+  'does-the-ontology-format-matter': ['store-014-ontology'],
 };
 // Not data: rule numbers and pack sizes, the year, the store's name and the date under the title. Post 15
 // also gives the similarity range, issue and acceptance date of the study it cites.
@@ -406,6 +408,8 @@ const OUTSIDE: Record<string, string[]> = {
   'same-question-same-answer-how-it-is-built': [],
   'same-question-same-answer-the-steps-in-detail': [],
   'why-five-layers': [], 'one-kpi-four-numbers': [], 'what-the-records-cannot-tell-you': [], 'which-ai-model-for-which-job': [],
+  // Results of the format experiment (refusal-bench/results/ontology-formats-2026-12-06): runs, questions, planted errors, slips per run.
+  'does-the-ontology-format-matter': ['54', '56', '40', '16', '3.3', '0.4', '0.3', '2.5', '3', '6', '7', '11', '12', '5', '20', '567', '1', '2', '4', '8'],
 };
 
 test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {

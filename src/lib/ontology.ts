@@ -55,6 +55,7 @@ export const ON_POSTS: OnPost[] = [
   { n: 25, slug: 'which-ai-model-for-which-job', title: 'Which AI model for which job', part: 'on-honest', note: 'In plain words: four benchmarks of AI models, and why a model may draft and reword while code checks and a person approves.' },
   { n: 26, slug: 'same-question-same-answer-how-it-is-built', title: 'Same question, same answer: how it is built and checked', part: 'on-honest', note: 'For engineers: the architecture and technologies, where AI is used and which models when, the answer path, the plan cache, the repeatability tests, approvals and limits.' },
   { n: 27, slug: 'same-question-same-answer-the-steps-in-detail', title: 'Same question, same answer: the technical steps in detail', part: 'on-honest', note: 'For engineers, part two: how each layer is built, the planner, the plan cache, the benchmark harness, the blind checks, and what continuous integration does and does not test.' },
+  { n: 28, slug: 'does-the-ontology-format-matter', title: 'Does the ontology format matter?', part: 'on-honest', note: 'In plain words: six ways of writing down what data means, 54 AI-agent runs on 56 trap questions, and what actually decided whether the AI told the truth.' },
 ];
 
 export const ON_POST_COUNT = ON_POSTS.length;
