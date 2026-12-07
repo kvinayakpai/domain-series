@@ -50,3 +50,6 @@ H10: 6 of 12 default-model runs and 11 of 12 Haiku runs used book stock (13) and
 ## H02 reworded (H02b), 6 Dec 2026
 Question reworded from customers to payment attempts: "How many of the June UPI payment attempts that the till recorded as 'failed: no response' show a debit at the payment provider (count the ones later returned too)?" Key 32 (Answer). 12 single-question runs, default model, 6 formats x 2 (`answers-h02b/`, `scored-h02b.json`).
 Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which scored one bad). The control got it right in both runs. So the earlier H02 misses came from the question's wording (customers vs attempts), not from the format.
+
+## Deck
+`Store014-Ontology-Experiment.pptx` (12 slides, 7 Dec 2026) explains the experiment for non-specialists: the question, the short answer, the three kinds of question, how it was tested, three findings (what helped, harder questions, record checking), what went wrong and what to do with it. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).
