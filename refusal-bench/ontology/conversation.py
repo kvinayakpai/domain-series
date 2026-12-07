@@ -90,6 +90,9 @@ def _reroute(state, specs, text):
             out.append(x); continue
         for y in r["to"]:
             y = json.loads(json.dumps(y))
+            if r.get("keep_settings"):   # the follow-up's own product and dates travel with the added metric
+                have = C.catalogue()[y["metric"]].get("settings") or {}
+                y["settings"] = {**{k: v for k, v in (x.get("settings") or {}).items() if k in have}, **y["settings"]}
             if r.get("date_from_text") and "window" in (C.catalogue()[y["metric"]].get("settings") or {}) and _day_in(text):
                 y["settings"]["window"] = _day_in(text)
             out.append(y)
@@ -113,7 +116,10 @@ def _metrics_step(state, specs, text=None):
         if L: extra += "".join("\nWhat the records show: " + t for t in L.get("reading", []))
     if re.search(r"(?i)\b(how sure|how certain|confiden|certain(?:ly)?)\b", text or ""):
         extra += f"\nNo confidence score is assigned: {NO_RULE}."
-    return dict(reply="\n".join(parts) + extra + _labels(state, [d["metric"] for d in done]), step="metrics")
+    prev = state.get("prev_ids") or set()   # carry-over: a follow-up that reruns metrics of the last answered step (new product or dates) keeps their stand-in labels
+    carried = [m for m in sorted(prev) if m in state["proxies"] and m not in ids] if ids <= prev else []
+    state["prev_ids"] = prev if ids <= prev else ids
+    return dict(reply="\n".join(parts) + extra + _labels(state, [d["metric"] for d in done] + carried), step="metrics")
 
 
 def _question_step(state, text):
