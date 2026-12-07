@@ -52,4 +52,4 @@ Question reworded from customers to payment attempts: "How many of the June UPI 
 Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which scored one bad). The control got it right in both runs. So the earlier H02 misses came from the question's wording (customers vs attempts), not from the format.
 
 ## Deck
-`Store014-Ontology-Experiment.pptx` (11 slides, 7 Dec 2026) explains the experiment in plain words and pictures: the three verdicts, the four steps, the six open formats, the planted-error test, the agent test, the results on two models and what went wrong. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).
+`Store014-Ontology-Experiment.pptx` (12 slides, 7 Dec 2026) explains the experiment for non-specialists: the question, the short answer, the three kinds of question, how it was tested, three findings (what helped, harder questions, record checking), what went wrong and what to do with it. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).

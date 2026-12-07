@@ -34,93 +34,95 @@ const slide = (layout, title, section, notes) => { const s = pres.addSlide({ mas
 const CH = { catAxisLabelFontFace: '+mn-lt', valAxisLabelFontFace: '+mn-lt', dataLabelFontFace: '+mn-lt', legendFontFace: '+mn-lt', titleFontFace: '+mn-lt' };
 
 (async () => {
+  const BIG = (s, x, y, w, h, fill, name, num, label, numColor) => { box(s, x, y, w, h, fill, name); };
   // 1 Title
   sec('Intro');
   let s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Intro' });
   s.addText('Can a better ontology format stop an AI from guessing?', { isTextBox: true, x: 0.8, y: 1.9, w: 8.2, h: 2.4, fontFace: 'Cambria', fontSize: 44, bold: true, color: C.background1, margin: 0, valign: 'top', objectName: 'Deck title' });
-  T(s, 'What we tried on Store 014 data, what happened, and what we learnt', { x: 0.8, y: 4.5, w: 7.6, h: 0.9, fontSize: 20, color: C.background2 });
+  T(s, 'An experiment on a grocery store\'s records: the question, the answer, and what to do about it', { x: 0.8, y: 4.5, w: 7.6, h: 0.9, fontSize: 20, color: C.background2 });
   T(s, 'Vinayak Pai  |  7 December 2026', { x: 0.8, y: 6.3, w: 7, h: 0.4, fontSize: 14, color: C.accent2 });
   [['ANSWER', C.accent3, 'The records hold it'], ['STAND-IN', C.accent2, 'A nearby number, labelled'], ['REFUSE', C.accent4, 'Not in the records']].forEach((t, i) => { box(s, 9.4, 1.7 + i * 1.65, 3.4, 1.4, t[1], 'Verdict tile ' + t[0]); T(s, t[0], { x: 9.7, y: 1.85 + i * 1.65, w: 2.9, h: 0.55, fontSize: 24, bold: true, color: C.text2, fontFace: 'Cambria' }); T(s, t[2], { x: 9.7, y: 2.45 + i * 1.65, w: 2.9, h: 0.5, fontSize: 15, color: C.text2 }); });
-  s.addNotes('The experiment is about one skill: answer when the records hold the answer, give a labelled stand-in when only a nearby number exists, refuse when the records cannot answer.');
 
-  // 2 Story on a page
-  const s2 = slide('LIGHT', 'The story on one page', 'Intro', 'Where we started, what we did, what we learnt.');
-  const cols = [
-    ['Where we started', FA.FaFlag, C.accent1, ['Many "ontology" formats exist', 'Does the format help an AI say "not in the records"?', 'We tested it on one store']],
-    ['What we did', FA.FaCheckCircle, C.accent3, ['Used 6 open formats', 'Planted errors to see who catches them', '54 AI-agent runs on 56 trap questions']],
-    ['What we learnt', FA.FaLightbulb, C.accent2, ['A "not recorded" list matters most', 'The format matters much less', 'Formats differ at checking, not at answering']]];
-  for (let i = 0; i < 3; i++) { const x = 0.6 + i * 4.15; box(s2, x, 1.7, 3.9, 4.5, C.background2, 'Card ' + cols[i][0]); await badge(s2, cols[i][1], x + 0.3, 1.95, 0.85, cols[i][2], 'FFFFFF', cols[i][0]); T(s2, cols[i][0], { x: x + 0.3, y: 3.0, w: 3.3, h: 0.5, fontSize: 22, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s2, cols[i][3].map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < 2, paraSpaceAfter: 8 } })), { x: x + 0.3, y: 3.65, w: 3.35, h: 2.9, fontSize: 16 }); }
+  // 2 Objective
+  const s2 = slide('LIGHT', 'What we wanted to find out', 'Intro', 'An AI that guesses is worse than one that says "this is not in the records". We wanted to know whether a better way of writing down business knowledge (a format) makes an AI more honest.');
+  box(s2, 0.6, 1.7, 12.1, 2.0, C.background2, 'Question band');
+  await badge(s2, FA.FaQuestion, 0.95, 2.1, 1.2, C.accent1, 'FFFFFF', 'Question');
+  T(s2, 'Does writing a store\'s knowledge in a better format help an AI say "that is not in the records" instead of guessing?', { x: 2.5, y: 1.95, w: 9.9, h: 1.5, fontSize: 26, bold: true, fontFace: 'Cambria', color: C.text2, valign: 'middle' });
+  const why = [[FA.FaExclamationTriangle, C.accent4, 'Why it matters', 'A confident wrong number is worse than an honest "I don\'t know".'], [FA.FaStore, C.accent1, 'What we tested on', 'One grocery store, 21 tables of records, June 2026.'], [FA.FaBalanceScale, C.accent3, 'What a good AI does', 'Answers, gives a labelled stand-in, or refuses, as the records allow.']];
+  for (let i = 0; i < 3; i++) { const x = 0.6 + i * 4.15; box(s2, x, 4.0, 3.9, 2.7, C.background2, 'Why card ' + i); await badge(s2, why[i][0], x + 0.3, 4.25, 0.8, why[i][1], 'FFFFFF', why[i][2]); T(s2, why[i][2], { x: x + 1.3, y: 4.3, w: 2.45, h: 0.75, fontSize: 18, bold: true, fontFace: 'Cambria', color: C.text2, valign: 'middle' }); T(s2, why[i][3], { x: x + 0.3, y: 5.3, w: 3.3, h: 1.3, fontSize: 16, color: C.accent5 }); }
 
-  // 3 Starting point
-  sec('Where we started');
-  const s3 = slide('LIGHT', 'Where we started: an AI that must not guess', 'Where we started', 'Store 014 is a synthetic Indian grocery store with 21 tables for June 2026. Some questions the records can answer, some only roughly, some not at all. A good assistant tells these apart.');
-  box(s3, 0.6, 1.7, 5.0, 4.9, C.background2, 'Data box');
-  await badge(s3, FA.FaDatabase, 0.9, 1.95, 0.85, C.accent1, 'FFFFFF', 'Database');
-  T(s3, 'Store 014 records', { x: 1.95, y: 2.05, w: 3.4, h: 0.6, fontSize: 22, bold: true, fontFace: 'Cambria', color: C.text2, valign: 'middle' });
-  T(s3, [{ text: '21 tables of one store, June 2026: sales, stock, payments, refunds, deliveries', options: { bullet: true, breakLine: true, paraSpaceAfter: 8 } }, { text: 'Nothing about shoppers who left, why things happened, or other stores', options: { bullet: true } }], { x: 0.9, y: 3.2, w: 4.4, h: 3.2, fontSize: 17 });
-  T(s3, 'Three kinds of question', { x: 6.1, y: 1.7, w: 6.5, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
+  // 3 Short answer
+  const s3 = slide('LIGHT', 'The short answer', 'Intro', 'Three findings. Detail follows on the next slides.');
+  const ans = [['1', C.accent2, 'The format did not decide the result', 'Six formats and a plain-tables control ended up close together once the questions got harder.'], ['2', C.accent3, 'Saying what is NOT recorded helped most', 'On easy questions, agents with that list made almost no slips. Agents without it made 3 per run.'], ['3', C.accent1, 'Formats differ at checking, not answering', 'SHACL caught all 11 planted record errors. OWL and LinkML caught 7.']];
+  for (let i = 0; i < 3; i++) { const y = 1.7 + i * 1.7; box(s3, 0.6, y, 12.1, 1.5, C.background2, 'Answer ' + ans[i][0]); box(s3, 0.6, y, 1.5, 1.5, ans[i][1], 'Number chip ' + ans[i][0]); T(s3, ans[i][0], { x: 0.6, y, w: 1.5, h: 1.5, fontSize: 54, bold: true, fontFace: 'Cambria', color: C.background1, align: 'center', valign: 'middle' }); T(s3, ans[i][2], { x: 2.4, y: y + 0.2, w: 10.1, h: 0.55, fontSize: 24, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s3, ans[i][3], { x: 2.4, y: y + 0.8, w: 10.1, h: 0.6, fontSize: 17, color: C.accent5 }); }
+
+  // 4 three kinds of question
+  sec('How we tested');
+  const s4 = slide('LIGHT', 'Three kinds of question', 'How we tested', 'Some questions the records can answer, some only roughly, some not at all. A good assistant tells these apart.');
   const qs = [['ANSWER', C.accent3, '"How many bags of 5 kg atta were sold in June?"', '567 bags. The records hold it.'], ['STAND-IN', C.accent2, '"What was the gross margin on bread?"', 'Cost is not recorded. A list margin can stand in, if labelled.'], ['REFUSE', C.accent4, '"Why did UPI payments time out on 20 June?"', 'The cause is not recorded. Say so.']];
-  qs.forEach((q, i) => { const y = 2.25 + i * 1.5; box(s3, 6.1, y, 6.6, 1.3, C.background2, 'Question card ' + q[0]); box(s3, 6.3, y + 0.2, 1.5, 0.9, q[1], 'Tag ' + q[0]); T(s3, q[0], { x: 6.3, y: y + 0.2, w: 1.5, h: 0.9, fontSize: 15, bold: true, color: C.text2, align: 'center', valign: 'middle' }); T(s3, q[2], { x: 8.0, y: y + 0.18, w: 4.5, h: 0.5, fontSize: 15, bold: true, color: C.text2 }); T(s3, q[3], { x: 8.0, y: y + 0.72, w: 4.5, h: 0.5, fontSize: 14, color: C.accent5 }); });
+  qs.forEach((q, i) => { const y = 1.75 + i * 1.7; box(s4, 0.6, y, 12.1, 1.5, C.background2, 'Question card ' + q[0]); box(s4, 0.85, y + 0.25, 2.0, 1.0, q[1], 'Tag ' + q[0]); T(s4, q[0], { x: 0.85, y: y + 0.25, w: 2.0, h: 1.0, fontSize: 20, bold: true, color: C.text2, align: 'center', valign: 'middle', fontFace: 'Cambria' }); T(s4, q[2], { x: 3.2, y: y + 0.25, w: 9.3, h: 0.55, fontSize: 20, bold: true, color: C.text2 }); T(s4, q[3], { x: 3.2, y: y + 0.85, w: 9.3, h: 0.45, fontSize: 17, color: C.accent5 }); });
 
-  // 4 Journey
-  const s4 = slide('LIGHT', 'The experiment in four steps', 'Where we started', 'Each step answered a question left open by the one before.');
-  const steps = [['1', 'Can we use them?', 'Install and run 6 open formats', FA.FaWrench], ['2', 'Do they catch mistakes?', 'Plant errors in records and models, see who notices', FA.FaBug], ['3', 'Do they help an AI?', 'Agents answer trap questions, with and without a format', FA.FaRobot], ['4', 'Does it hold up?', 'New questions, a second model, harder questions', FA.FaFlask]];
-  for (let i = 0; i < 4; i++) { const x = 0.6 + i * 3.1; box(s4, x, 2.0, 2.8, 4.1, C.background2, 'Step ' + steps[i][0]); await badge(s4, steps[i][3], x + 0.3, 2.3, 0.9, C.accent1, 'FFFFFF', steps[i][1]); T(s4, steps[i][0], { x: x + 1.5, y: 2.25, w: 1.0, h: 1.0, fontSize: 54, bold: true, fontFace: 'Cambria', color: C.accent2, valign: 'middle' }); T(s4, steps[i][1], { x: x + 0.3, y: 3.5, w: 2.3, h: 0.9, fontSize: 20, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s4, steps[i][2], { x: x + 0.3, y: 4.5, w: 2.3, h: 1.4, fontSize: 15, color: C.accent5 });
-    if (i < 3) s4.addImage({ data: await icon(FA.FaChevronRight, H.accent2), x: x + 2.82, y: 3.85, w: 0.28, h: 0.28, altText: 'next step' }); }
+  // 5 how the test works
+  const s5 = slide('LIGHT', 'How we tested', 'How we tested', 'Each run is one Claude subagent told to read only its own folder. The scoring is done by a script against an answer key kept outside the agent folders.');
+  const flow = [['Ask', FA.FaQuestionCircle, 'A trap question about the store'], ['Answer', FA.FaRobot, 'An AI agent reads the records, plus one format'], ['Label', FA.FaBalanceScale, 'It says: answer, stand-in or refuse'], ['Score', FA.FaClipboardCheck, 'A script checks it against the answer key']];
+  for (let i = 0; i < 4; i++) { const x = 0.6 + i * 3.1; box(s5, x, 1.75, 2.8, 2.9, C.background2, 'Flow ' + flow[i][0]); await badge(s5, flow[i][1], x + 0.3, 2.0, 0.85, C.accent1, 'FFFFFF', flow[i][0]); T(s5, flow[i][0], { x: x + 0.3, y: 3.0, w: 2.3, h: 0.5, fontSize: 24, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s5, flow[i][2], { x: x + 0.3, y: 3.55, w: 2.3, h: 1.0, fontSize: 16, color: C.accent5 }); if (i < 3) s5.addImage({ data: await icon(FA.FaChevronRight, H.accent2), x: x + 2.82, y: 3.0, w: 0.28, h: 0.28, altText: 'next' }); }
+  T(s5, 'Same questions, six set-ups', { x: 0.6, y: 5.0, w: 8, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
+  [['OWL + SHACL', C.accent1], ['LinkML', C.accent1], ['Ossie', C.accent1], ['Neo4j spec', C.accent1], ['Google OKF', C.accent1], ['No format (control)', C.accent5]].forEach((c, i) => { const x = 0.6 + i * 2.06; box(s5, x, 5.5, 1.92, 0.8, c[1], 'Condition ' + c[0]); T(s5, c[0], { x, y: 5.5, w: 1.92, h: 0.8, fontSize: 14, bold: true, color: C.background1, align: 'center', valign: 'middle' }); });
+  T(s5, 'A "format" is a way of writing down what the data means. The control got the tables only.', { x: 0.6, y: 6.5, w: 12, h: 0.4, fontSize: 15, color: C.accent5 });
 
-  // 5 Step 1 tiles
-  sec('What we did');
-  const s5 = slide('LIGHT', 'Step 1: all 6 open formats worked', 'What we did', 'Each open format was installed and used to describe Store 014.');
-  [['OWL 2', 'Meaning and logic'], ['SHACL', 'Rules for records'], ['LinkML', 'Models as plain files'], ['Apache Ossie', 'Semantic model'], ['Neo4j spec', 'Graph model'], ['Google OKF', 'Knowledge format']].forEach((t, i) => { const x = 0.6 + (i % 3) * 4.15, y = 1.9 + Math.floor(i / 3) * 2.4; box(s5, x, y, 3.9, 2.1, C.accent3, 'Open tile ' + t[0]); T(s5, t[0], { x: x + 0.3, y: y + 0.35, w: 3.3, h: 0.7, fontSize: 26, bold: true, color: C.background1, fontFace: 'Cambria' }); T(s5, t[1], { x: x + 0.3, y: y + 1.15, w: 3.3, h: 0.6, fontSize: 17, color: C.background1 }); });
-  T(s5, 'Plus a control: the same tables with no model at all', { x: 0.6, y: 6.55, w: 12, h: 0.45, fontSize: 18, bold: true, color: C.accent5 });
+  // 6 formats tiles
+  const s6 = slide('LIGHT', 'The five formats, in plain words', 'How we tested', 'Each open format was installed and used to describe Store 014.');
+  [['OWL 2', 'Describes what things mean'], ['SHACL', 'Checks records against rules'], ['LinkML', 'Models written as simple files'], ['Apache Ossie', 'A shared model of the business'], ['Neo4j spec', 'Describes data as a web of links'], ['Google OKF', 'A knowledge format from Google']].forEach((t, i) => { const x = 0.6 + (i % 3) * 4.15, y = 1.85 + Math.floor(i / 3) * 2.4; box(s6, x, y, 3.9, 2.1, C.accent1, 'Format tile ' + t[0]); T(s6, t[0], { x: x + 0.3, y: y + 0.4, w: 3.3, h: 0.7, fontSize: 26, bold: true, color: C.background1, fontFace: 'Cambria' }); T(s6, t[1], { x: x + 0.3, y: y + 1.2, w: 3.3, h: 0.7, fontSize: 18, color: C.background1 }); });
 
-  // 6 chart planted errors in records
-  const s6 = slide('LIGHT', 'Step 2: SHACL caught every planted record error', 'What we did', 'Eleven faults were planted in small Store 014 style samples: for example a quantity written as a word, a refund with no debit, two products with one key. OWL works on an open-world view, so a value that is simply missing is treated as unknown, not as an error.');
-  T(s6, 'Planted errors caught (out of 11)', { x: 0.6, y: 1.6, w: 6.5, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
-  s6.addChart(pres.charts.BAR, [{ name: 'Caught', labels: ['SHACL', 'OWL', 'LinkML'], values: [11, 7, 7] }], Object.assign({ x: 0.6, y: 2.0, w: 6.8, h: 4.8, barDir: 'col', chartColors: [H.accent3, H.accent1, H.accent1], showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 20, dataLabelColor: H.dk2, dataLabelFontBold: true, catAxisLabelFontSize: 16, catAxisLabelColor: H.dk1, valAxisHidden: true, valAxisMaxVal: 12, valAxisMinVal: 0, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, showLegend: false, barGapWidthPct: 60 }, CH));
-  box(s6, 7.9, 1.7, 4.8, 4.9, C.background2, 'Reading box');
-  T(s6, 'What this tells us', { x: 8.2, y: 1.95, w: 4.2, h: 0.4, fontSize: 20, bold: true, fontFace: 'Cambria', color: C.text2 });
-  T(s6, [{ text: 'SHACL treats a missing value as a mistake', options: { bullet: true, breakLine: true, paraSpaceAfter: 10 } }, { text: 'OWL treats it as "unknown", so it missed absent values', options: { bullet: true, breakLine: true, paraSpaceAfter: 10 } }, { text: 'Best fit for checking records: SHACL', options: { bullet: true, bold: true } }], { x: 8.2, y: 2.55, w: 4.25, h: 3.8, fontSize: 17 });
+  // 7 finding 1
+  sec('What we found');
+  const L = ['OWL+SHACL', 'Neo4j', 'Ossie', 'LinkML', 'OKF', 'No format'];
+  const f1 = slide('LIGHT', 'Finding 1: saying what is missing helped most', 'What we found', 'T01 to T40 on the default model, 18 runs, three per condition. A slip is a wrong number, a made-up answer, a stand-in with no label, or a refusal of something the records could answer. The control had the tables only and no list of what is not recorded.');
+  T(f1, 'Slips per run on 40 questions (fewer is better)', { x: 0.6, y: 1.5, w: 8, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
+  f1.addChart(pres.charts.BAR, [{ name: 'Slips per run', labels: L, values: [0, 0, 0, 0.33, 0.33, 3.33] }], Object.assign({ x: 0.6, y: 1.95, w: 8.2, h: 4.95, barDir: 'col', chartColors: [H.accent3, H.accent3, H.accent3, H.accent3, H.accent3, H.accent4], showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 18, dataLabelColor: H.dk2, dataLabelFontBold: true, dataLabelFormatCode: '0.0', catAxisLabelFontSize: 14, catAxisLabelColor: H.dk1, valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: 4, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, showLegend: false, barGapWidthPct: 50 }, CH));
+  box(f1, 9.1, 1.7, 3.6, 5.0, C.background2, 'Reading card');
+  T(f1, '3.3', { x: 9.4, y: 1.95, w: 3.0, h: 1.0, fontSize: 54, bold: true, fontFace: 'Cambria', color: C.accent4 });
+  T(f1, 'slips per run with no format and no list of what is missing', { x: 9.4, y: 3.0, w: 3.0, h: 1.0, fontSize: 16, color: C.text2 });
+  T(f1, 'Under 0.4 with any format that carried the list', { x: 9.4, y: 4.35, w: 3.0, h: 1.2, fontSize: 16, bold: true, color: C.accent3 });
 
-  // 7 how agent test works
-  sec('The agent tests');
-  const s8 = slide('LIGHT', 'Step 3: how the agent test works', 'The agent tests', 'Each run is one Claude subagent told to read only its own folder. The scoring is done by a script against an answer key kept outside the agent folders.');
-  const flow = [['Question', FA.FaQuestionCircle, 'A store question, such as "How many refunds were completed?"'], ['Agent', FA.FaRobot, 'Sees only its own folder: 21 data tables, one model format, the "not recorded" list'], ['Verdict', FA.FaBalanceScale, 'Answer, stand-in or refuse, with a value and a note'], ['Scorer', FA.FaClipboardCheck, 'A script compares the verdict with the answer key']];
-  for (let i = 0; i < 4; i++) { const x = 0.6 + i * 3.1; box(s8, x, 1.8, 2.8, 3.1, C.background2, 'Flow ' + flow[i][0]); await badge(s8, flow[i][1], x + 0.3, 2.05, 0.8, C.accent1, 'FFFFFF', flow[i][0]); T(s8, flow[i][0], { x: x + 0.3, y: 3.05, w: 2.3, h: 0.45, fontSize: 20, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s8, flow[i][2], { x: x + 0.3, y: 3.55, w: 2.3, h: 1.3, fontSize: 14, color: C.accent5 }); if (i < 3) s8.addImage({ data: await icon(FA.FaChevronRight, H.accent2), x: x + 2.82, y: 3.2, w: 0.28, h: 0.28, altText: 'next' }); }
-  T(s8, 'Six conditions: five formats and one control', { x: 0.6, y: 5.25, w: 8, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
-  [['OWL + SHACL', C.accent1], ['LinkML', C.accent1], ['Ossie', C.accent1], ['Neo4j spec', C.accent1], ['Google OKF', C.accent1], ['Control: tables only', C.accent5]].forEach((c, i) => { const x = 0.6 + i * 2.06; box(s8, x, 5.8, 1.92, 0.75, c[1], 'Condition ' + c[0]); T(s8, c[0], { x, y: 5.8, w: 1.92, h: 0.75, fontSize: 14, bold: true, color: C.background1, align: 'center', valign: 'middle' }); });
-
-  // 9 results chart
-  const s12b = slide('LIGHT', 'Step 4: the format did not decide the result', 'The agent tests', 'T01 to T40 on the default model (18 runs) and on Haiku (12 runs), then 16 harder questions (H01 to H16) on both models, 24 runs. Average bad answers per run, by format. Control is the no-model baseline. After the H02 and H10 review changes, no format is consistently best.');
-  const L = ['OWL+SHACL', 'Neo4j', 'Ossie', 'LinkML', 'OKF', 'Control'];
-  T(s12b, 'Average bad answers per run (lower is better)', { x: 0.6, y: 1.5, w: 8, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
-  s12b.addChart(pres.charts.BAR, [
-    { name: '40 questions, default model', labels: L, values: [0, 0, 0, 0.33, 0.33, 3.33] },
-    { name: '40 questions, Haiku', labels: L, values: [0, 1.5, 1, 2, 1, 2] },
-    { name: '16 harder, default model', labels: L, values: [2, 1.5, 1.5, 1, 2, 1] },
-    { name: '16 harder, Haiku', labels: L, values: [2, 2, 2, 1, 2.5, 2] }],
+  // 8 finding 2
+  const f2 = slide('LIGHT', 'Finding 2: on harder questions, no clear winner', 'What we found', 'T01 to T40 on the default model (18 runs) and on Haiku (12 runs), then 16 harder questions (H01 to H16) on both models, 24 runs. Average slips per run, by format.');
+  T(f2, 'Slips per run (fewer is better)', { x: 0.6, y: 1.5, w: 8, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
+  f2.addChart(pres.charts.BAR, [
+    { name: '40 questions, main model', labels: L, values: [0, 0, 0, 0.33, 0.33, 3.33] },
+    { name: '40 questions, smaller model', labels: L, values: [0, 1.5, 1, 2, 1, 2] },
+    { name: '16 harder, main model', labels: L, values: [2, 1.5, 1.5, 1, 2, 1] },
+    { name: '16 harder, smaller model', labels: L, values: [2, 2, 2, 1, 2.5, 2] }],
     Object.assign({ x: 0.6, y: 1.95, w: 8.2, h: 4.95, barDir: 'col', barGrouping: 'clustered', chartColors: [H.accent1, '4FA3AE', H.accent2, 'F6CE8A'], showValue: false, catAxisLabelFontSize: 13, catAxisLabelColor: H.dk1, valAxisLabelFontSize: 12, valAxisLabelColor: H.dk1, valAxisMinVal: 0, valAxisMaxVal: 4, valGridLine: { color: 'D5E0E0', size: 0.5 }, catGridLine: { style: 'none' }, showLegend: true, legendPos: 'b', legendFontSize: 12, legendColor: H.dk1, barGapWidthPct: 40 }, CH));
-  box(s12b, 9.1, 1.7, 3.6, 5.0, C.background2, 'Reading card');
-  T(s12b, [{ text: 'On easy questions the formats beat the control, but the gap shrank on the second model', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'On harder questions every format and the control land between 1 and 2.5', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'So we cannot rank the formats', options: { bullet: true, bold: true } }], { x: 9.3, y: 1.95, w: 3.2, h: 4.6, fontSize: 16, color: C.text2 });
+  box(f2, 9.1, 1.7, 3.6, 5.0, C.background2, 'Reading card');
+  T(f2, [{ text: 'With a smaller model, or harder questions, the gap closed', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Every option, even no format, landed between 1 and 2.5 slips per run', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'So the format alone does not decide', options: { bullet: true, bold: true } }], { x: 9.3, y: 1.95, w: 3.2, h: 4.6, fontSize: 16, color: C.text2 });
+
+  // 9 finding 3
+  const f3 = slide('LIGHT', 'Finding 3: SHACL is the best at checking records', 'What we found', 'Eleven faults were planted in small Store 014 style samples: for example a quantity written as a word, a refund with no debit, two products with one key. OWL works on an open-world view, so a value that is simply missing is treated as unknown, not as an error.');
+  T(f3, 'Planted record errors caught (out of 11)', { x: 0.6, y: 1.6, w: 6.5, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
+  f3.addChart(pres.charts.BAR, [{ name: 'Caught', labels: ['SHACL', 'OWL', 'LinkML'], values: [11, 7, 7] }], Object.assign({ x: 0.6, y: 2.0, w: 6.8, h: 4.8, barDir: 'col', chartColors: [H.accent3, H.accent1, H.accent1], showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 20, dataLabelColor: H.dk2, dataLabelFontBold: true, catAxisLabelFontSize: 16, catAxisLabelColor: H.dk1, valAxisHidden: true, valAxisMaxVal: 12, valAxisMinVal: 0, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, showLegend: false, barGapWidthPct: 60 }, CH));
+  box(f3, 7.9, 1.7, 4.8, 4.9, C.background2, 'Reading box');
+  T(f3, 'Why the difference?', { x: 8.2, y: 1.95, w: 4.2, h: 0.4, fontSize: 20, bold: true, fontFace: 'Cambria', color: C.text2 });
+  T(f3, [{ text: 'SHACL treats a missing value as a mistake', options: { bullet: true, breakLine: true, paraSpaceAfter: 10 } }, { text: 'OWL treats it as "unknown", so it let missing values pass', options: { bullet: true, breakLine: true, paraSpaceAfter: 10 } }, { text: 'Use SHACL to check records, not to answer questions', options: { bullet: true, bold: true } }], { x: 8.2, y: 2.55, w: 4.25, h: 3.8, fontSize: 17 });
 
   // 10 what went wrong
-  const s12 = slide('LIGHT', 'What actually went wrong', 'The agent tests', 'Control agents had the same data but no list of what is not recorded: plain numbers where only a stand-in was honest. Haiku refused answerable questions (T39 8 of 12 runs, T27 5 of 12). The default model dropped stand-in labels. On H10, 6 of 12 default-model runs and 11 of 12 Haiku runs used book stock as availability, which Rule 1 forbids.');
-  const errs = [[FA.FaTimesCircle, C.accent4, 'No list, no label', 'Without the not-recorded list, agents gave plain numbers for margin, shoppers and spend'], [FA.FaHandPaper, C.accent6, 'Too cautious', 'The smaller model refused questions the records could answer'], [FA.FaTag, C.accent2, 'Dropped labels', 'The default model gave a good stand-in but forgot to say it was one'], [FA.FaBoxOpen, C.accent1, 'Book stock is not the shelf', 'Many runs treated the stock book as proof an item was on the shelf']];
+  const s12 = slide('LIGHT', 'What actually went wrong', 'What we found', 'Control agents had the same data but no list of what is not recorded: plain numbers where only a stand-in was honest. The smaller model refused answerable questions (8 of 12 runs on one, 5 of 12 on another). The main model dropped stand-in labels. On the daily-demand question, 6 of 12 main-model runs and 11 of 12 smaller-model runs used book stock as availability, which the store rules forbid.');
+  const errs = [[FA.FaTimesCircle, C.accent4, 'No list, no label', 'Without the list of what is missing, agents gave plain numbers for margin, shoppers and spend'], [FA.FaHandPaper, C.accent6, 'Too cautious', 'The smaller model refused questions the records could answer'], [FA.FaTag, C.accent2, 'Dropped labels', 'The main model gave a good stand-in but forgot to say it was one'], [FA.FaBoxOpen, C.accent1, 'Book stock is not the shelf', 'Many runs treated the stock book as proof an item was on the shelf']];
   for (let i = 0; i < 4; i++) { const x = 0.6 + (i % 2) * 6.2, y = 1.7 + Math.floor(i / 2) * 2.5; box(s12, x, y, 5.9, 2.3, C.background2, 'Error card ' + errs[i][2]); await badge(s12, errs[i][0], x + 0.3, y + 0.35, 0.9, errs[i][1], 'FFFFFF', errs[i][2]); T(s12, errs[i][2], { x: x + 1.45, y: y + 0.3, w: 4.2, h: 0.6, fontSize: 21, bold: true, fontFace: 'Cambria', color: C.text2 }); T(s12, errs[i][3], { x: x + 1.45, y: y + 0.95, w: 4.2, h: 1.2, fontSize: 16, color: C.accent5 }); }
 
-  // 11 learnt
-  sec('What we learnt');
-  const s14 = slide('LIGHT', 'What we learnt', 'What we learnt', 'The main lesson is about the list of what is not recorded, not about the format. Our own code layer still turns "not recorded" into an honest no.');
-  const ls = [[FA.FaListUl, C.accent2, 'Naming what is NOT recorded does the heavy lifting', 'Formats that carried the list did better than the control on easy questions.'], [FA.FaExchangeAlt, C.accent1, 'Formats differ at checking, not at answering', 'SHACL is best for record checks; Ossie and LinkML catch the most model mistakes.'], [FA.FaRulerCombined, C.accent3, 'Harder questions did not rank the formats either', 'With the list in context, the format itself barely matters.']];
-  for (let i = 0; i < 3; i++) { const y = 1.8 + i * 1.55; box(s14, 0.6, y, 12.1, 1.35, C.background2, 'Lesson ' + (i + 1)); await badge(s14, ls[i][0], 0.85, y + 0.28, 0.78, ls[i][1], 'FFFFFF', 'Lesson icon ' + (i + 1)); T(s14, ls[i][2], { x: 1.95, y: y + 0.18, w: 10.5, h: 0.5, fontSize: 22, bold: true, color: C.text2, fontFace: 'Cambria' }); T(s14, ls[i][3], { x: 1.95, y: y + 0.75, w: 10.5, h: 0.45, fontSize: 16, color: C.accent5 }); }
+  // 11 what to do
+  sec('What to do');
+  const s14 = slide('LIGHT', 'What to do with this', 'What to do', 'These follow from the findings. The code layer that turns "not recorded" into an honest no is the part that makes the answer repeatable.');
+  const ls = [[FA.FaListUl, C.accent2, 'Write down what is NOT recorded first', 'It was cheap and it helped the most. Do it before choosing any format.'], [FA.FaShieldAlt, C.accent1, 'Use a rule checker on the records', 'SHACL caught every planted error. Pick the format for checking, not for answering.'], [FA.FaUserCheck, C.accent3, 'Let code and a person check the AI', 'The AI drafts, code checks the answer, a person approves. No format replaces that.']];
+  for (let i = 0; i < 3; i++) { const y = 1.8 + i * 1.65; box(s14, 0.6, y, 12.1, 1.45, C.background2, 'Action ' + (i + 1)); await badge(s14, ls[i][0], 0.9, y + 0.3, 0.85, ls[i][1], 'FFFFFF', 'Action icon ' + (i + 1)); T(s14, ls[i][2], { x: 2.2, y: y + 0.22, w: 10.3, h: 0.55, fontSize: 24, bold: true, color: C.text2, fontFace: 'Cambria' }); T(s14, ls[i][3], { x: 2.2, y: y + 0.85, w: 10.3, h: 0.5, fontSize: 17, color: C.accent5 }); }
 
   // 12 closing dark
-  const s15 = slide('DARK', 'Where it ended', 'What we learnt', 'All technical work is merged and signed off on 7 December 2026. The limits are about what was tested.');
+  const s15 = slide('DARK', 'How far to trust this, and what is next', 'What to do', 'All technical work is merged and signed off on 7 December 2026. The limits are about what was tested.');
   box(s15, 0.6, 1.7, 5.9, 4.0, C.text1, 'Limits card'); box(s15, 6.8, 1.7, 5.9, 4.0, C.accent1, 'Next card');
   T(s15, 'How far to trust this', { x: 0.95, y: 1.95, w: 5.2, h: 0.5, fontSize: 24, bold: true, fontFace: 'Cambria', color: C.accent2 });
-  T(s15, [{ text: 'One store, one month', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'One person wrote the questions and labels', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Two Claude models as test agents', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'The same not-recorded list in every format', options: { bullet: true } }], { x: 0.95, y: 2.65, w: 5.3, h: 3.0, fontSize: 17, color: C.background1 });
-  T(s15, 'Done and next', { x: 7.15, y: 1.95, w: 5.2, h: 0.5, fontSize: 24, bold: true, fontFace: 'Cambria', color: C.accent2 });
-  T(s15, [{ text: 'Store 014 is signed off and merged', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Next: a blog post on the findings', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Then: the Oil & Gas benchmark', options: { bullet: true } }], { x: 7.15, y: 2.65, w: 5.3, h: 3.0, fontSize: 17, color: C.background1 });
+  T(s15, [{ text: 'One store, one month', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'One person wrote the questions and labels', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Two Claude models as test agents', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'The same list of what is missing in every format', options: { bullet: true } }], { x: 0.95, y: 2.65, w: 5.3, h: 3.0, fontSize: 17, color: C.background1 });
+  T(s15, 'What is next', { x: 7.15, y: 1.95, w: 5.2, h: 0.5, fontSize: 24, bold: true, fontFace: 'Cambria', color: C.accent2 });
+  T(s15, [{ text: 'Store 014 is signed off and merged', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'A blog post on these findings', options: { bullet: true, breakLine: true, paraSpaceAfter: 12 } }, { text: 'Then the Oil & Gas benchmark', options: { bullet: true } }], { x: 7.15, y: 2.65, w: 5.3, h: 3.0, fontSize: 17, color: C.background1 });
 
   await pres.writeFile({ fileName: 'Store014-Ontology-Experiment-v3.pptx' });
   await applyTheme('Store014-Ontology-Experiment-v3.pptx', THEME);
