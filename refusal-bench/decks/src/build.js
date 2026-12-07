@@ -48,7 +48,7 @@ async function mid() {
   title(p, 'How we got to zero wrong answers, and what is left', 'Process, results, review backlog and the decisions in front of us', 'MID-LEVEL MANAGEMENT');
   let s = slide(p, 'What was built', 'A no-model answer path for questions about Store 014 (one store, June 2026, 21 record files).');
   card(s, M, 1.7, 3.9, 2.4, 'Semantic layer', '151 measures, one fixed formula each: 18 from the ontology, 133 derived (121 confirmed by the owner on 5 Dec, 12 added with the 6 and 7 Dec review and sign-off).');
-  card(s, M + 4.1, 1.7, 3.9, 2.4, 'Knowledge layer', '109 learned entries and 53 readings (67 and 53 approved on 5 Dec, 42 entries added with the 6 Dec review): what a run found goes here, not into code.');
+  card(s, M + 4.1, 1.7, 3.9, 2.4, 'Knowledge layer', '110 learned entries and 53 readings (67 and 53 approved on 5 Dec, 42 entries added with the 6 Dec review, 1 with the 7 Dec sign-off): what a run found goes here, not into code.');
   card(s, M + 8.2, 1.7, 3.9, 2.4, 'Refuses honestly', 'A gap list of questions the records cannot answer, with what is missing.');
   card(s, M, 4.3, 3.9, 2.3, 'Stored plans', '256 stored plans give the same steps every time; all reviewed by the owner (227 on 5 Dec, 29 more with the 6 Dec review).');
   card(s, M + 4.1, 4.3, 3.9, 2.3, 'Replies are repeatable', 'Three runs, different seeds, shuffled rows: identical output on all 837 replies.');
@@ -96,14 +96,14 @@ async function arch() {
   s = slide(p, 'Why it is repeatable, and how we test it', 'Determinism comes from the design; the test makes sure nothing slipped in.');
   card(s, M, 1.7, 3.9, 3.0, 'By design', 'No model in the path. Fixed SQL. Ordered checks. Stored plans stamped with a logic fingerprint (includes learned.json and readings.json).');
   card(s, M + 4.1, 1.7, 3.9, 3.0, 'By test', 'Three processes with PYTHONHASHSEED 1, 2, 3 and STORE_SHUFFLE_SEED=7 run all 837 replies. Output hashes must match.');
-  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: f1d1a6c2e255e0a8 on 837 rows, after the 6 Dec changes.');
+  card(s, M + 8.2, 1.7, 3.9, 3.0, 'Latest result', 'All three hashes: 017574250daa8bf8 on 837 rows, after the 6 Dec changes.');
   T(s, 'After editing learned.json or readings.json, run plan_cache.py refresh: the fingerprint changes, and a stale one makes readings_check report false failures.', { x: M, y: 5.0, w: 12.1, h: 1.2, fontSize: 15, color: '5B6B64' });
   s = slide(p, 'Evaluation: blind checkers and a repair loop', 'Accuracy is measured against the raw CSVs, not against the system.');
   flow(s, [['Blind recompute', 'Checkers read only the CSVs, never the code'], ['Verdict', 'correct, correct-refusal, partly, wrong, wrongly-refused'], ['Fix in a layer', 'Metric, learned entry or reading'], ['Recheck', 'Until each reply\'s current wording is verified'], ['Hash check', 'Same output on all 837']], 1.8, 2.3);
   table(s, [['Run', 'Right', 'Right refusal', 'Partly', 'Wrongly refused', 'Wrong'], ['Round 4 start (313)', '138', '85', '86', '4', '0'], ['Round 4 end (313)', '213', '98', '0', '2', '0'], ['After approvals review (27 changed)', '18', '7', '2', '0', '0'], ['Lost sales (2 replies)', '2', '0', '0', '0', '0']], M, 4.4, 12.1, [4.2, 1.4, 1.9, 1.4, 1.9, 1.3], 14);
   s = slide(p, 'Review state of the stored knowledge', 'Review status is tracked per artefact; changes after a review move an item back to unreviewed.');
   bar(s, ['Plans reviewed', 'Plans unreviewed', 'Entries reviewed', 'Entries unreviewed', 'Readings reviewed', 'Readings unreviewed'], [144, 84, 14, 53, 2, 51], M, 1.6, 8.2, 5.0, ['1F6F54', 'F2A541', '1F6F54', 'F2A541', '1F6F54', 'F2A541'], 'Count');
-  T(s, 'A plan is approved with plan_cache.py review "<question>" "<name>" and survives plan_cache.py clear. 256 plans, 109 learned entries and 53 readings.', { x: 9.1, y: 1.8, w: 3.6, h: 3.5, fontSize: 15 });
+  T(s, 'A plan is approved with plan_cache.py review "<question>" "<name>" and survives plan_cache.py clear. 256 plans, 110 learned entries and 53 readings.', { x: 9.1, y: 1.8, w: 3.6, h: 3.5, fontSize: 15 });
   s = slide(p, 'Known limits and failure modes');
   card(s, M, 1.6, 3.9, 4.9, 'Coverage', 'Meaning is read only for questions naming one metric or record kind. Other wordings fall to refusal. No test yet on questions outside the 837.', 1);
   card(s, M + 4.1, 1.6, 3.9, 4.9, 'Evidence', 'Same hash on three Python versions, checked in CI. Checkers can disagree. Lost sales is an estimate (159 bags for 5 kg atta; the key says 157), not a record.', 2);

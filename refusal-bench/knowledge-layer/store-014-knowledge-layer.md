@@ -5,7 +5,7 @@ What the first three layers do not hold. The data model says what is recorded, t
 - **KPI blind spots:** 18, from the Season 1 series (`src/lib/kpis.ts`), each tied to semantic-layer metrics, ontology concepts and outside sources
 - **Records: what each sees:** 14 records, and 12 joins between them with how often they agree
 - **Questions the 21 tables cannot answer:** 62 (57 with no answer at all, 5 with only a rough proxy), in 8 groups; 54 benchmark questions (version 2, Q001 to Q313) are refused at the gap step
-- **Learned from checks:** 109 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
+- **Learned from checks:** 110 questions once listed as unanswerable that the records answer in full or in part, each with who decided (Part 6)
 - **Not-recorded registry:** 11 terms with their stand-ins
 
 ## How an agent uses this layer
@@ -1673,5 +1673,16 @@ What checks of the replies taught the knowledge layer, and who decided. Each ent
 - **Decided by:** Vinayak, 6 Dec 2026: human review of the fresh-question run, route to the existing metrics with honest caveats
 - **What changed:** The question now goes to the metrics that compute what the records hold, with what they do not hold said in the reply.
 - **What the records show:** `extra_debits_and_refunds` with {"window": ["2026-06-01", "2026-06-28"]}; `unrefunded_at_review`
+- **What they do not hold:** No table names or identifies a customer. Payments, complaints and refunds carry a bill id and the provider's reference (rrn), not a person.
+- **Reply reviewed by a person:** yes
+
+### L110: Q208
+
+- **Question:** Which customers (by RRN) should the store refund now, without waiting for a complaint?
+- **Was:** partly right: Listed all 26 extra debits by RRN, including the 23 already refunded.
+- **Found by:** review of the stored plan after the who/why guard relaxation (PENDING-DECISIONS-2026-12-07): the plan listed all 26 extra debits without separating the 23 already refunded; the figures are the semantic layer's metric run on the records; every number in the reading is printed in the reply (test)
+- **Decided by:** Vinayak, 7 Dec 2026: approve the reply only if it separates the unrefunded debits from the refunded ones, otherwise fix
+- **What changed:** The question now goes to the metric that shows each extra debit and what became of it, so the debits with no completed refund are separated from the refunded ones, with what the records do not hold said in the reply.
+- **What the records show:** `extra_debits_and_refunds`
 - **What they do not hold:** No table names or identifies a customer. Payments, complaints and refunds carry a bill id and the provider's reference (rrn), not a person.
 - **Reply reviewed by a person:** yes
