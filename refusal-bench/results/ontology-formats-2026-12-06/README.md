@@ -52,7 +52,7 @@ Question reworded from customers to payment attempts: "How many of the June UPI 
 Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which scored one bad). The control got it right in both runs. So the earlier H02 misses came from the question's wording (customers vs attempts), not from the format.
 
 ## Deck
-`Store014-Ontology-Experiment.pptx` (12 slides, 7 Dec 2026) explains the experiment for non-specialists: the question, the short answer, the three kinds of question, how it was tested, three findings (what helped, harder questions, record checking), what went wrong and what to do with it. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).
+`Store014-Ontology-Experiment.pptx` (13 slides, 8 Dec 2026; adds the nine-open-models finding) explains the experiment for non-specialists: the question, the short answer, the three kinds of question, how it was tested, four findings (what helped, harder questions, nine open models, record checking), what went wrong and what to do with it. The generator is `scripts/build_experiment_deck.js` (pptxgenjs).
 
 ## NVIDIA models (workflow added 7 Dec 2026)
 `.github/workflows/ontology-formats-nvidia.yml` runs the same 56 questions (T01-T40, H01-H16) on NVIDIA-hosted models, one job per model and condition (rdf, linkml, ossie, neo4j, okf, control). Default model list: the nine NVIDIA models from the thin-layer tests.
@@ -74,7 +74,7 @@ Matched comparison, the five models that finished at least 90% of questions in a
 | OKF | 11.4 | 4.0 | 40.0 |
 | Ossie | 12.2 | 4.2 | 39.0 |
 
-- With weaker models than the Claude ones, having a model file helps clearly: control 18 bad against 10 to 12 for any format. In 4 of the 5 models every format beat the control; the exception was Laguna (control 24, formats 18 to 26).
+- With weaker models than the Claude ones, having a model file helps clearly: control 18 bad against 10 to 12 for any format. Every format beat the control for 3 of the 5 models (Ultra, Super VL, Step 5); for Bolt and Laguna four of the five formats did (Bolt: OWL/SHACL tied the control at 23; Laguna: Ossie 26 was worse than the control's 24).
 - The five formats still do not separate: 9.8 to 12.2 on average, and the order changes between models (Step 5: OWL/SHACL 0, Ossie 0, Neo4j 3; Bolt: Neo4j 13, OWL/SHACL 23).
 - Models differ far more than formats do: Step 5 0 to 3 bad with a format, Bolt 13 to 23, Lightning 26 to 31.
 - Questions with the most bad answers across all cells: H02 (37), T40 (35), T19 (31), H10 (31), T28 (30).

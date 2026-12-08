@@ -409,7 +409,7 @@ const OUTSIDE: Record<string, string[]> = {
   'same-question-same-answer-the-steps-in-detail': [],
   'why-five-layers': [], 'one-kpi-four-numbers': [], 'what-the-records-cannot-tell-you': [], 'which-ai-model-for-which-job': [],
   // Results of the format experiment (refusal-bench/results/ontology-formats-2026-12-06): runs, questions, planted errors, slips per run.
-  'does-the-ontology-format-matter': ['54', '56', '40', '16', '3.3', '0.4', '0.3', '2.5', '3', '6', '7', '11', '12', '5', '20', '567', '1', '2', '4', '8'],
+  'does-the-ontology-format-matter': ['54', '56', '40', '16', '3.3', '0.4', '0.3', '2.5', '3', '6', '7', '11', '12', '5', '20', '567', '1', '2', '4', '8', '9', '10', '9.8', '12.2', '18', '13', '23', '0'],
 };
 
 test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {
