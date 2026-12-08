@@ -6,7 +6,7 @@ Bad = wrong value, refused answerable, answered a refuse question, unlabelled nu
 
 | Model | Control (no model) | OWL / SHACL | LinkML | Ossie | Neo4j spec | OKF |
 |---|---|---|---|---|---|---|
-| gemini-3_8-flash | 0.0 (56) | - | - | - | - | - |
+| gemini-3_8-flash | 0.0 (55) | - | - | - | - | - |
 
 ## Averaged over cells that finished at least 90% of their questions
 
@@ -22,4 +22,4 @@ Bad = wrong value, refused answerable, answered a refuse question, unlabelled nu
 
 | Model | Condition | Answered of asked |
 |---|---|---|
-| gemini-3_8-flash | control | 0 of 56 |
+| gemini-3_8-flash | control | 1 of 56 |
