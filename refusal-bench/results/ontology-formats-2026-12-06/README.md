@@ -60,3 +60,22 @@ Result: 12 of 12 found 32 (11 as a plain answer, 1 as a labelled stand-in, which
 - `scripts/nvidia_summary.py`: scores every cell with `score_trap.py` and writes `SUMMARY.md` and `summary.json` into `results/nvidia-formats-run-<n>/`.
 - Push to branch `nvidia-formats-run`: smoke slice (Nemotron Lightning, control and rdf, 7 questions). a push whose commit message contains `[full run]`, or Actions tab > Run workflow, starts the full run or any slice (models, conditions, qset, reps, rpm).
 - Differences from the Claude runs: the model sees table columns, two sample rows and the short value lists of the code columns in every condition; the Claude agents explored the CSVs themselves. Isolation is by construction here (the model only sees what is pasted in). Results are not directly comparable to the Claude numbers; compare conditions within one model.
+
+## NVIDIA results (run 2 of the workflow, 7-8 Dec 2026)
+Full run: 9 NVIDIA-hosted models x 6 conditions x 56 questions, one run each; answers, transcripts and `SUMMARY.md` in `results/nvidia-formats-run-2/`. 54 cells; 20 had questions a model never finished (Kimi K3.1 Pro 23 to 35 of 56 answered, Mistral Large 4 15 to 52, MiniMax 46 to 55 in the cells it finished; one Mistral job hit the 350-minute limit). Unfinished questions are not counted as wrong.
+Matched comparison, the five models that finished at least 90% of questions in all six conditions (Nemotron 3 Ultra, Nemotron 3.5 Super VL, Nemotron 3.5 Bolt, Laguna XS 2.1, Step 5 Preview). Average bad answers per run of 56:
+
+| Condition | Bad | Soft | Right |
+| --- | --- | --- | --- |
+| Control (tables only) | 18.0 | 5.4 | 31.2 |
+| Neo4j spec | 10.0 | 2.6 | 42.8 |
+| LinkML | 9.8 | 4.2 | 41.6 |
+| OWL / SHACL | 10.4 | 2.8 | 42.8 |
+| OKF | 11.4 | 4.0 | 40.0 |
+| Ossie | 12.2 | 4.2 | 39.0 |
+
+- With weaker models than the Claude ones, having a model file helps clearly: control 18 bad against 10 to 12 for any format. In 4 of the 5 models every format beat the control; the exception was Laguna (control 24, formats 18 to 26).
+- The five formats still do not separate: 9.8 to 12.2 on average, and the order changes between models (Step 5: OWL/SHACL 0, Ossie 0, Neo4j 3; Bolt: Neo4j 13, OWL/SHACL 23).
+- Models differ far more than formats do: Step 5 0 to 3 bad with a format, Bolt 13 to 23, Lightning 26 to 31.
+- Questions with the most bad answers across all cells: H02 (37), T40 (35), T19 (31), H10 (31), T28 (30).
+- Limits: one run per cell; models see table columns and sample rows in every condition; unfinished cells for Kimi, Mistral and MiniMax mean they are left out of the matched comparison; same questions and keys as the Claude runs but not comparable to their numbers.
