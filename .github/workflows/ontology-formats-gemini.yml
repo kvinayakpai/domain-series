@@ -83,10 +83,16 @@ jobs:
       MAX_TURNS: "8"
       DEADLINE_MIN: "60"
       TIMEOUT: "240"
+      MAX_TRIES: "3"
+      STOP_AFTER_FAILS: "2"
     steps:
       - uses: actions/checkout@v4
         with:
           ref: gemini-formats-run
+      - name: Use the latest runner code from main (the state branch only keeps the answers)
+        run: |
+          git fetch -q origin main
+          git archive origin/main refusal-bench/results/ontology-formats-2026-12-06/scripts auto-ontology-demo/scrub.py | tar -x
       - name: Install
         run: pip install --quiet requests
       - name: Ask the next questions in each condition
@@ -115,4 +121,4 @@ jobs:
           if grep -rEq "AIza[0-9A-Za-z_-]{30,}" "$STATE" 2>/dev/null; then echo "::error::key in state"; exit 1; fi
           git config user.name github-actions; git config user.email actions@github.com
           git add "$STATE"; git commit -q -m "Gemini ontology-format run: state for $MODEL" || exit 0
-          for i in 1 2 3 4 5 6; do git pull -q --rebase origin gemini-formats-run && git push -q origin HEAD:gemini-formats-run && break; sleep $((RANDOM % 10 + 3)); done
+          for i in 1 2 3 4 5 6; do git pull -q --rebase --autostash origin gemini-formats-run && git push -q origin HEAD:gemini-formats-run && break; sleep $((RANDOM % 10 + 3)); done

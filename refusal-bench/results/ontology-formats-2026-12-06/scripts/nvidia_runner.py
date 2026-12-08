@@ -19,6 +19,7 @@ Environment:
   BASE_URL     OpenAI-compatible endpoint (default NVIDIA)  TIMEOUT  seconds per request (default 240)
   KEY_ENV      name of the variable holding the key (default NVIDIA_API_KEY)
   MAX_NEW      most new questions to ask in this call (default: all that are left)
+  MAX_TRIES    attempts per request on 5xx/429 (default 5)   STOP_AFTER_FAILS  stop the run after this many questions in a row get no reply (default 8)
 Resumable: questions already in the answers file are skipped.
 A request refused for a per-day quota (Gemini's free tier) stops the run cleanly: the state is saved and the process
 exits with code 3, so a scheduled workflow can pick up where it stopped.
@@ -188,7 +189,7 @@ def chat(messages, limiter):
     import requests
     base = env("BASE_URL", "https://integrate.api.nvidia.com/v1")
     think_off = "nvidia" in base
-    for attempt in range(5):
+    for attempt in range(int(env("MAX_TRIES", "5"))):
         limiter.wait()
         try:
             body = {"model": env("MODEL", required=True), "messages": messages, "temperature": 0, "max_tokens": 8000}
@@ -299,6 +300,7 @@ def main():
         ans_f, stat_f, log_f = out / f"{name}.json", out / f"status_{cond}_rep{rep}.json", out / f"transcripts_{cond}_rep{rep}.jsonl"
         answers = {a["id"]: a for a in json.load(open(ans_f))} if ans_f.exists() else {}
         failed = {}
+        streak = [0]
         lock = threading.Lock()
         todo = [q for q in qs if q[0] not in answers]
         if env("MAX_NEW"):
@@ -312,9 +314,9 @@ def main():
                 return  # not an answer and not a failure of the question: leave it for the next run
             with lock:
                 if a:
-                    answers[q[0]] = a; failed.pop(q[0], None)
+                    answers[q[0]] = a; failed.pop(q[0], None); streak[0] = 0
                 else:
-                    failed[q[0]] = why
+                    failed[q[0]] = why; streak[0] += 1
                 with open(log_f, "a") as f:
                     f.write(json.dumps({"id": q[0], "answer": a, "why_not": why, "turns": log}, ensure_ascii=False) + "\n")
                 json.dump([answers[k] for k, _ in qs if k in answers], open(ans_f, "w"), indent=1, ensure_ascii=False)
@@ -322,14 +324,17 @@ def main():
                            "not_finished": failed, "stopped_at_deadline": time.time() > deadline}, open(stat_f, "w"), indent=1)
                 print(f"{q[0]} {a['verdict'] if a else 'NONE: ' + why}", flush=True)
                 # a model that never replies: stop after 8 straight failures with nothing answered
-                if not answers and len(failed) >= 8 and all(w.startswith("no reply") for w in failed.values()):
-                    print("STOP: the model returned nothing for 8 questions", LAST_ERROR, flush=True); os._exit(0)
+                if streak[0] >= int(env("STOP_AFTER_FAILS", "8")) and why.startswith("no reply"):
+                    if env("KEY_ENV"):  # a scheduled run: end cleanly so the next run tries again, without spending more of the quota
+                        print("model not answering, stopping this run:", LAST_ERROR, flush=True); QUOTA_STOP.set()
+                    else:
+                        print("STOP: the model returned nothing for", streak[0], "questions in a row", LAST_ERROR, flush=True); os._exit(0)
 
         with ThreadPoolExecutor(workers) as ex:
             list(ex.map(one, todo))
         if not todo:
             json.dump({"model": env("MODEL"), "condition": cond, "asked": len(qs), "answered": len(answers), "not_finished": {}}, open(stat_f, "w"), indent=1)
-    print("quota used up, stopping" if QUOTA_STOP.is_set() else "done", flush=True)
+    print("stopping early (daily quota used up or model not answering)" if QUOTA_STOP.is_set() else "done", flush=True)
     sys.exit(3 if QUOTA_STOP.is_set() else 0)
 
 
