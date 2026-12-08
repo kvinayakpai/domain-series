@@ -17,7 +17,11 @@ Environment:
   WORKERS      questions in flight at once (default 2)      RPM  requests per minute for this process (default 3)
   MAX_TURNS    model turns per question (default 8)         DEADLINE_MIN  stop starting new questions after this (default 320)
   BASE_URL     OpenAI-compatible endpoint (default NVIDIA)  TIMEOUT  seconds per request (default 240)
+  KEY_ENV      name of the variable holding the key (default NVIDIA_API_KEY)
+  MAX_NEW      most new questions to ask in this call (default: all that are left)
 Resumable: questions already in the answers file are skipped.
+A request refused for a per-day quota (Gemini's free tier) stops the run cleanly: the state is saved and the process
+exits with code 3, so a scheduled workflow can pick up where it stopped.
 """
 import csv, json, os, re, sqlite3, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -42,6 +46,11 @@ TABLES = {
 FORMAT_NAMES = {"rdf": "OWL / SHACL (Turtle)", "linkml": "LinkML (YAML)", "ossie": "Ossie (YAML)",
                 "neo4j": "Neo4j specification (JSON)", "okf": "Google OKF (Markdown files)"}
 LAST_ERROR = ""
+QUOTA_STOP = threading.Event()
+
+
+class QuotaOut(Exception):
+    pass
 
 
 def env(name, default=None, required=False):
@@ -186,15 +195,19 @@ def chat(messages, limiter):
             if think_off:
                 body["chat_template_kwargs"] = {"enable_thinking": False}
             r = requests.post(f"{base}/chat/completions", timeout=int(env("TIMEOUT", "240")),
-                              headers={"Authorization": "Bearer " + os.environ.get("NVIDIA_API_KEY", "none")}, json=body)
+                              headers={"Authorization": "Bearer " + os.environ.get(env("KEY_ENV", "NVIDIA_API_KEY"), "none")}, json=body)
             if r.status_code in (400, 422) and think_off:
                 think_off = False; continue
+            if r.status_code == 429 and re.search(r"PerDay|per day|daily", r.text, re.I):
+                LAST_ERROR = "HTTP 429: daily quota used up"; QUOTA_STOP.set(); raise QuotaOut()
             if r.status_code in (429, 500, 502, 503, 504, 529):
-                LAST_ERROR = f"HTTP {r.status_code}"; time.sleep(min(120, 15 * (attempt + 1))); continue
+                LAST_ERROR = f"HTTP {r.status_code}"; time.sleep(min(120, 15 * (attempt + 1)) if r.status_code != 429 else 62); continue
             if r.status_code >= 400:
                 LAST_ERROR = f"HTTP {r.status_code}: {r.text[:160]}"; return None
             txt = r.json()["choices"][0]["message"].get("content") or ""
             return re.sub(r"(?s)<think>.*?</think>", "", txt).strip()
+        except QuotaOut:
+            raise
         except Exception as e:  # noqa: BLE001
             LAST_ERROR = f"{type(e).__name__}: {str(e)[:120]}"; time.sleep(5)
     return None
@@ -223,7 +236,12 @@ def ask(qid, qtext, intro, dbpath, limiter, max_turns):
     msgs = [{"role": "user", "content": intro + f"\nQUESTION {qid}: {qtext}\n"}]
     log = []
     for turn in range(max_turns):
-        reply = chat(msgs, limiter)
+        if QUOTA_STOP.is_set():
+            return None, log, "stopped: daily quota used up"
+        try:
+            reply = chat(msgs, limiter)
+        except QuotaOut:
+            return None, log, "stopped: daily quota used up"
         if reply is None:
             return None, log, f"no reply ({LAST_ERROR})"
         log.append({"turn": turn, "reply": reply[:4000]})
@@ -283,11 +301,15 @@ def main():
         failed = {}
         lock = threading.Lock()
         todo = [q for q in qs if q[0] not in answers]
+        if env("MAX_NEW"):
+            todo = todo[:int(env("MAX_NEW"))]
 
         def one(q):
             if time.time() > deadline:
                 return
             a, log, why = ask(q[0], q[1], intro, dbpath, limiter, max_turns)
+            if not a and QUOTA_STOP.is_set():
+                return  # not an answer and not a failure of the question: leave it for the next run
             with lock:
                 if a:
                     answers[q[0]] = a; failed.pop(q[0], None)
@@ -307,7 +329,8 @@ def main():
             list(ex.map(one, todo))
         if not todo:
             json.dump({"model": env("MODEL"), "condition": cond, "asked": len(qs), "answered": len(answers), "not_finished": {}}, open(stat_f, "w"), indent=1)
-    print("done", flush=True)
+    print("quota used up, stopping" if QUOTA_STOP.is_set() else "done", flush=True)
+    sys.exit(3 if QUOTA_STOP.is_set() else 0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,118 @@
+name: Ontology formats on Gemini models, resumed every 3 hours
+
+# The same 56 questions x 6 conditions as ontology-formats-nvidia.yml, on Gemini models.
+# Gemini's free tier allows only a few requests a day per model, so a run asks a few new questions in each condition and
+# stops cleanly when the daily quota is used up. The state (answers and transcripts) lives on the branch gemini-formats-run
+# and the schedule below picks up where the last run stopped, until every question in every condition has an answer.
+# Scheduled workflows only run from the default branch, so this file lives on main.
+# Start now: push to gemini-formats-run, or Actions > Run workflow. Models: gemini-3.8-flash, plus any model in Google's
+# catalogue whose id contains "neon" (the catalogue is printed in the setup log).
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Model ids, comma separated, or 'auto' (gemini-3.8-flash plus any catalogue id containing 'neon')"
+        default: "auto"
+      max_new:
+        description: "New questions per condition in one run"
+        default: "4"
+  push:
+    branches: [gemini-formats-run]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gemini-formats
+  cancel-in-progress: false
+
+env:
+  STATE: refusal-bench/results/gemini-formats-state
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_API_KEY_DOMAIN_SERIES }}
+          MODELS: ${{ inputs.models }}
+        run: |
+          [ -n "$GEMINI_KEY" ] || { echo "::error::needs the GEMINI_API_KEY_DOMAIN_SERIES secret"; exit 1; }
+          curl -s -H "Authorization: Bearer $GEMINI_KEY" "https://generativelanguage.googleapis.com/v1beta/openai/models" > /tmp/catalogue.json || true
+          python3 - <<'PY'
+          import json, os
+          ids = []
+          try:
+              ids = sorted(m["id"].replace("models/", "") for m in json.load(open("/tmp/catalogue.json"))["data"])
+          except Exception as e:
+              print("could not read the catalogue:", e)
+          print("CATALOGUE", " ".join(ids))
+          want = os.environ.get("MODELS", "").strip()
+          if want and want != "auto":
+              models = [x.strip() for x in want.split(",") if x.strip()]
+          else:
+              models = ["gemini-3.8-flash"] + [i for i in ids if "neon" in i.lower()]
+              if len(models) == 1:
+                  print("::warning::no model with 'neon' in its id in Google's catalogue; running gemini-3.8-flash only")
+          print("MODELS", models)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix=" + json.dumps({"model": models}) + "\n")
+          PY
+
+  run:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    env:
+      MODEL: ${{ matrix.model }}
+      GEMINI_KEY: ${{ secrets.GEMINI_API_KEY_DOMAIN_SERIES }}
+      KEY_ENV: GEMINI_KEY
+      BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
+      MAX_NEW: ${{ inputs.max_new || '4' }}
+      RPM: "4"
+      WORKERS: "1"
+      MAX_TURNS: "8"
+      DEADLINE_MIN: "60"
+      TIMEOUT: "240"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gemini-formats-run
+      - name: Install
+        run: pip install --quiet requests
+      - name: Ask the next questions in each condition
+        run: |
+          set +e
+          [ -n "$GEMINI_KEY" ] || { echo "::error::needs the GEMINI_API_KEY_DOMAIN_SERIES secret"; exit 1; }
+          name=$(echo "$MODEL" | tr '/.' '__')
+          export OUT="$STATE/$name"
+          for c in control rdf linkml ossie neo4j okf; do
+            CONDITION=$c python3 refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_runner.py
+            rc=$?
+            if [ "$rc" = 3 ]; then echo "Daily quota used up; the next scheduled run continues from here."; break; fi
+            if [ "$rc" != 0 ]; then echo "::warning::runner exited with $rc on $c"; fi
+          done
+          exit 0
+      - name: Score what there is so far
+        if: always()
+        run: |
+          if ls "$STATE"/*/*-r*.json >/dev/null 2>&1; then
+            python3 refusal-bench/results/ontology-formats-2026-12-06/scripts/nvidia_summary.py "$STATE" | tee -a "$GITHUB_STEP_SUMMARY" | head -30
+          fi
+      - name: Take the key out and save the state
+        if: always()
+        run: |
+          python3 auto-ontology-demo/scrub.py "$STATE" || true
+          if grep -rEq "AIza[0-9A-Za-z_-]{30,}" "$STATE" 2>/dev/null; then echo "::error::key in state"; exit 1; fi
+          git config user.name github-actions; git config user.email actions@github.com
+          git add "$STATE"; git commit -q -m "Gemini ontology-format run: state for $MODEL" || exit 0
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin gemini-formats-run && git push -q origin HEAD:gemini-formats-run && break; sleep $((RANDOM % 10 + 3)); done
