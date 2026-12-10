@@ -1,0 +1,82 @@
+---
+// The map of the whole series at the foot of every post, so a reader landing on any post sees that it
+// is one post in a series: every season, every part and every post, with this post marked. This
+// post's season and part are open; the rest are folded and open with a click. KPI posts are listed
+// by the KPI's name.
+import { getCollection } from 'astro:content';
+import { DOMAINS } from '../lib/kpis';
+import { OG_KPIS } from '../lib/oil-gas';
+import { PARTS, SEASONS, partOf, seasonOf } from '../lib/series';
+
+interface Props { slug: string; part?: string }
+const { slug, part } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const here = partOf(part);
+const hereSeason = seasonOf(part);
+const kpiName = (id?: string) => [...DOMAINS.flatMap((d) => d.kpis), ...OG_KPIS].find((k) => k.id === id)?.name;
+const posts = (await getCollection('posts', (x) => !x.data.draft)).sort((a, b) => a.data.order - b.data.order);
+const total = posts.length;
+
+const seasons = SEASONS.map((s) => {
+  const parts = PARTS.filter((p) => p.season === s.id)
+    .map((p) => ({ ...p, posts: posts.filter((x) => x.data.part === p.id) }))
+    .filter((p) => p.posts.length > 0);
+  return { ...s, parts, count: parts.reduce((n, p) => n + p.posts.length, 0) };
+}).filter((s) => s.count > 0);
+
+const season = seasons.find((s) => s.id === hereSeason);
+const inPart = season?.parts.find((p) => p.id === part)?.posts ?? [];
+const place = inPart.findIndex((x) => x.data.slug === slug) + 1;
+---
+<nav class="series-map" aria-labelledby="series-map-title">
+  <h2 id="series-map-title">Where this post sits in the series</h2>
+  <p class="lead">
+    This post is one of {total} posts in {seasons.length} seasons.
+    {season && <>You are in Season {season.number}, {season.name}</>}{here && <>, part “{here.name}”{inPart.length > 1 && place > 0 && <>, post {place} of {inPart.length}</>}</>}.
+    Open any season or part below to see its posts.
+  </p>
+  <ol class="seasons">
+    {seasons.map((s) => (
+      <li>
+        <details open={s.id === hereSeason}>
+          <summary><strong>Season {s.number}: {s.name}</strong> <span class="count">{s.count} posts</span></summary>
+          <p class="home"><a href={`${base}${s.home}`}>Season {s.number} home page</a></p>
+          <ol class="parts">
+            {s.parts.map((p) => (
+              <li>
+                <details open={p.id === part}>
+                  <summary>{p.name} <span class="count">{p.posts.length === 1 ? '1 post' : `${p.posts.length} posts`}</span>{p.id === part && <span class="here">this part</span>}</summary>
+                  <ol class="posts">
+                    {p.posts.map((x) => {
+                      const label = kpiName(x.data.kpi) ?? x.data.title;
+                      return x.data.slug === slug
+                        ? <li aria-current="page"><strong>{label}</strong> <span class="here">you are here</span></li>
+                        : <li><a href={`${base}${x.data.slug}/`}>{label}</a></li>;
+                    })}
+                  </ol>
+                </details>
+              </li>
+            ))}
+          </ol>
+        </details>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .series-map { margin: 2.6rem 0 0; padding: 1rem 1.1rem 0.6rem; background: var(--panel); font-family: var(--font-sign); }
+  .series-map h2 { font-size: 1.15rem; margin: 0 0 0.4rem; }
+  .series-map .lead { margin: 0 0 0.7rem; }
+  .series-map ol { margin: 0; padding-left: 1.2rem; }
+  .series-map ol.seasons { padding-left: 0; list-style: none; }
+  .series-map ol.seasons > li { padding: 0.15rem 0; }
+  .series-map ol.parts { list-style: none; padding-left: 0.9rem; margin-bottom: 0.4rem; }
+  .series-map ol.posts { padding-left: 2.2rem; margin: 0.15rem 0 0.35rem; }
+  .series-map li { padding: 0.1rem 0; }
+  .series-map summary { cursor: pointer; padding: 0.15rem 0; }
+  .series-map .home { margin: 0.1rem 0 0.2rem 1.1rem; }
+  .series-map .count { color: var(--muted); margin-left: 0.35rem; }
+  .series-map .here { color: var(--muted); margin-left: 0.4rem; font-style: italic; }
+  .series-map li[aria-current] strong { font-weight: 650; }
+</style>
