@@ -26,6 +26,8 @@ At run time the records are loaded into an in-memory SQLite database, one table 
 
 ## How does the semantic layer bind a question to a metric?
 
+<Picture src="images/same-question-same-answer-the-steps-in-detail/semantic_layer.png" width={2952} height={1600} zoom alt="Flow of one real question through the semantic layer: forecast error for atta from 20 June to 5 July picks a fixed metric, code fills the product and window places, cuts the dates to 20 to 28 June with a note, and runs bound SQL. Two refusals branch off: a setting the metric does not declare, and dates the records do not cover." />
+
 A metric is one fixed piece of SQL with marked places for what a question may set. There are three kinds of place.
 
 - `{product:<column>}` becomes `<column> in (...)` with one bound value per product, or `1=1` when no product is named.
@@ -37,6 +39,8 @@ Code writes these pieces and binds the values. Nothing from a question is ever p
 Dates get two further checks. The window is cut to the dates the metric's source tables cover, and the reply says so in a note. If nothing of the window is covered, the metric is refused with the dates the records do hold. The window's table is the source whose date column the metric filters. Where a metric filters a different time column of a dated source, such as arrival rather than dispatch, the layer falls back to that source. That fallback came from the on-time-in-full fix.
 
 ## How is the ontology built and checked?
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/ontology_graph.png" width={3119} height={2334} zoom alt="Graph of all 33 classes of the Store 014 ontology in six groups: core, the truck, the shelf, the money, code lists, and rules and records, with every link between classes drawn as a labelled arrow." />
 
 <Picture src="images/same-question-same-answer-the-steps-in-detail/ont_rules.png" width={1257} height={1211} narrow zoom alt="Diagram of the Store 014 ontology rules and the classes they act on." />
 
@@ -51,7 +55,11 @@ The ontology is hand-written in Turtle: 33 classes and 12 rules, with SHACL shap
 3. The data itself: every column and code value in the bindings exists in the CSV files, and every code value in the files is bound.
 4. Planted faults, to prove the checks can fail. A column in no table, a flag on a missing table and a bill that is also a table must each be caught.
 
+<Picture src="images/same-question-same-answer-the-steps-in-detail/ontology_checks.png" width={1868} height={1266} zoom alt="How the ontology is checked: the Turtle file, SHACL shapes and binding layer feed check.py, which runs five tools and writes a JSON file the site tests read, and check_bindings.py, which runs four checks including planted faults." />
+
 ## How does the conversation layer work?
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/conversation_layer.png" width={2655} height={1371} zoom alt="Conversation layer: the model proposes one next step, which must be one of five kinds or is refused; code checks and runs it, keeps the state, applies conversation-rules.json and a publishing word check before the reply." />
 
 Code keeps the state of a conversation, and a model may only propose the next step. A step is one of five kinds: a new question, a set of metrics to run, "show the working", a shortcut the knowledge layer says does not hold, or a sentence to check before it is published. Anything else is refused.
 
@@ -60,6 +68,8 @@ The state holds what was calculated, the labels and limits (which only accumulat
 The publishing check is a word check, not a reading of the sentence. It looks at numbers, the stated basis and confidence words. No confidence level is accepted, because no rule for one has been agreed. The unit tests use hand-written steps. On 6 December a Claude agent also proposed one step for each of 40 turns in 10 new conversations, and code checked and ran each step with no model call. Checkers judged 19 right, 7 right refusals, 6 partly right, 5 wrongly refused and 3 wrong. The three wrong ones show where the checks end: a valid metric that did not fit the conversation, a metric that cannot be set by product and so ran for every product without saying so beside an atta question, and a publishing check that accepted the number 5 in "all refunds within 5 days" and asked only for a wording fix, though the sentence is false. Code checks the form and the numbers, not whether a sentence is true.
 
 ## How does the offline planner work?
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/planner.png" width={2469} height={1672} zoom alt="Offline planner: a model drafts a JSON plan; code checks the registry, the ontology and the dates, refusing at each failed check, then compiles and runs the SQL; a second planner must agree or the system refuses." />
 
 A model drafts a plan in a small fixed JSON form: a table, joins, conditions, groups, selected expressions, an order and a limit of at most 200 rows, plus the layer it believes answers the question. It never writes SQL and never writes the answer.
 
@@ -74,6 +84,8 @@ Code then does five things.
 Two independent planners must produce agreeing results, or the system refuses. In the later panel round, Opus, Sonnet and Haiku voted on which layer should answer each of the 291 questions, and the 269 not refused outright were planned at the layer they were given. The known limit is unchanged: code checks the form of a plan, not its meaning, so a valid plan can answer a different question. The agreement rule and the plan in words are the guard against that.
 
 ## How does the plan cache stay honest?
+
+<Picture src="images/same-question-same-answer-the-steps-in-detail/plan_cache.png" width={1973} height={1555} zoom alt="Plan cache decision flow: if the logic changed the plan waits; if only the records changed the accepted steps run on new records; if the reply differs from the accepted one the plan is blocked. The four commands are listed below." />
 
 A stored plan carries three fingerprints: of the records, of the logic, and of the reply it gave when it was accepted.
 

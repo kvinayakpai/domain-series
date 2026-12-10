@@ -1,0 +1,28 @@
+digraph G{
+bgcolor="white";pad=0.4;fontname="Helvetica";node[shape=box,style="rounded,filled",fontname="Helvetica",fontsize=20,penwidth=2,margin="0.22,0.12"];edge[fontname="Helvetica",fontsize=16,color="#5B6B64",fontcolor="#5B6B64",penwidth=1.8,arrowsize=0.9];
+rankdir=TB;nodesep=0.4;ranksep=0.55;compound=true;
+labelloc=t;labeljust=l;fontsize=28;fontcolor="#12372A";label=<<b>Semantic layer: a question binds to a fixed metric</b><br/><font point-size="18" color="#5B6B64">A real run through semantic.py. Nothing from the question is pasted into the SQL.</font>>;
+"q"[label="Question: forecast error for atta, 20 June to 5 July",color="#B27A12",fillcolor="#FBF0D9",fontcolor="#B27A12"];
+"pick"[label="Metric: Forecast error (WMAPE vs recorded sales)\nsettings it declares: product → f.sku,  window → f.date",color="#2F5D8A",fillcolor="#E6EEF8",fontcolor="#2F5D8A"];
+"tpl"[label="Fixed SQL with marked places\n\nselect\nround(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1)\nfrom forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku\nwhere {product:f.sku} and {window:f.date}",color="#2F5D8A",fillcolor="#E6EEF8",fontcolor="#2F5D8A",fontname="Courier",fontsize=16];
+subgraph cluster_places{label="Code fills the three kinds of place";labeljust=l;fontsize=20;style="rounded,dashed";color="#2F5D8A";fontcolor="#2F5D8A";
+"p1"[label="{product:<column>}\n→ <column> in (:p0, :p1, …)\nor 1=1 when no product is named",color="#2F5D8A",fillcolor="#E6EEF8",fontcolor="#2F5D8A",fontname="Courier",fontsize=16];
+"p2"[label="{window:<column>}\n→ substr(<column>,1,10)\nbetween :w_from and :w_to",color="#2F5D8A",fillcolor="#E6EEF8",fontcolor="#2F5D8A",fontname="Courier",fontsize=16];
+"p3"[label=":<name>\n→ a value the question must give\n(threshold, rate). No default.",color="#2F5D8A",fillcolor="#E6EEF8",fontcolor="#2F5D8A",fontname="Courier",fontsize=16];
+}
+"clip"[label="Window cut to the dates the source covers\nnote: the forecast row records cover 2026-06-01 to 2026-06-28,\nso the dates used are 2026-06-20 to 2026-06-28",color="#1F6F54",fillcolor="#E3F1EA",fontcolor="#1F6F54"];
+"sql"[label="Bound SQL\n\nselect\nround(100.0*sum(abs(f.forecast_units_per_day-s.units_sold))/sum(s.units_sold),1)\nfrom forecasts f join daily_sales s on s.date=f.date and s.sku=f.sku\nwhere f.sku in (:p0, :p1, :p2) and substr(f.date,1,10) between :w_from\nand :w_to\n\nvalues: p0 = ATTA-WW-10KG, p1 = ATTA-WW-1KG, p2 = ATTA-WW-5KG, w_from =\n2026-06-20, w_to = 2026-06-28",color="#1F6F54",fillcolor="#E3F1EA",fontcolor="#1F6F54",fontname="Courier",fontsize=16];
+"ans"[label="Answer: 44.8% (forecast error against recorded sales)\nplus the date note",color="#1F6F54",fillcolor="#E3F1EA",fontcolor="#1F6F54"];
+"r1"[label="Refused: a setting the metric does not declare\n“the metric 'otif_delivery' cannot be set by product”",color="#A5472E",fillcolor="#F6E4DE",fontcolor="#A5472E"];
+"r2"[label="Refused: no asked date is covered\n“the forecast row records cover 2026-06-01 to\n2026-06-28, not 2026-07-01 to 2026-07-05”",color="#A5472E",fillcolor="#F6E4DE",fontcolor="#A5472E"];
+q->pick;
+pick->tpl;
+tpl->p2[lhead=cluster_places];
+p1->clip[style=invis];
+p2->clip;
+clip->sql;
+sql->ans;
+pick->r1[label=" e.g. OTIF for atta",style=dashed,color="#A5472E",fontcolor="#A5472E"];
+clip->r2[label=" e.g. 1–5 July",style=dashed,color="#A5472E",fontcolor="#A5472E"];
+{rank=same;clip;r2}
+}
