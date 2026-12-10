@@ -1,10 +1,10 @@
-// Season 2, "Ontology is all about domain knowledge": twenty-two short posts. Three start the season
+// Season 2, "Ontology is all about domain knowledge": twenty-eight short posts. Three start the season
 // (what an ontology is, why it matters for AI now, and the full Store 014 ontology on one page), one
 // takes a technical detour through the same ontology in open standards, ten take Season 1's problems
 // in retail, logistics and payments and show the part of the ontology that solves each, and six put it
 // together: an opening note, what a machine can learn from the records (domain knowledge and KPIs), what a knowledge layer is
 // and how an AI uses each part, the whole experiment for practitioners, how to choose the model and the tool,
-// and the last step, writing down how the business works. The plan lists every post in reading order, so the season
+// and the last step, writing down how the business works. Eight more, "Making it say no record", show how Store 014's answers are made repeatable and honest. The plan lists every post in reading order, so the season
 // page can show the posts still to come and a post's header can say "Retail: 1 of 4" before the rest
 // are out. A post joins the plan by its slug; its front matter names its part (src/lib/series.ts).
 // The ontology itself, its things, links, rules and what each record sees, is src/data/ontology.json.
