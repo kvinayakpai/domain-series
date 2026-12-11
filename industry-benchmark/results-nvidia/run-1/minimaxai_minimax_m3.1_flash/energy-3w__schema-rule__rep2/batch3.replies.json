@@ -1,0 +1,65 @@
+## Final answers
+
+**Q1 — Average TPT temperature, WELL-00001, normal-operation instances**
+SQL: `SELECT AVG(r.t_tpt) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND i.event_class=0;`
+**Answer: ≈117.47 °C** (117.4663 °C unweighted over 3,374 ten-minute buckets; 117.4639 °C if weighted by `n_obs`).
+Confidence: high — `t_tpt` is documented as the subsea Xmas-tree temperature at the TPT in °C, and `event_types` confirms class 0 = Normal Operation.
+
+**Q2 — Daily oil production (bbl) for WELL-00001, Feb 2017**
+SQL: `SELECT COUNT(qbs), COUNT(qgl) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND r.bucket_start>='2017-02-01' AND r.bucket_start<'2017-03-01';`
+**Answer: no record** — the only flow variables are `qbs` (service-pump flow, m³/s, entirely NULL for this well) and `qgl` (gas-lift flow); there is no oil-production or bbl/day column anywhere in the schema.
+Confidence: high — schema (`variables`) contains no production/oil-volume field.
+
+**Q3 — Methane vented at WELL-00014 in 2014**
+SQL: `SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00014' AND bucket_start>='2014-01-01' AND bucket_start<'2015-01-01';`
+**Answer: no record** — zero readings exist for WELL-00014 in 2014 (its data starts 2016), and no methane/venting variable exists (`qgl` is gas-lift flow rate, not methane venting).
+Confidence: high — both the time window and the required variable are absent.
+
+**Q4 — Cause of the scaling in the production choke at WELL-00001**
+SQL: `SELECT * FROM event_types WHERE class=7;` and `SELECT * FROM instances WHERE well='WELL-00001' AND event_class=7;`
+**Answer: no record** — the only description is "Scaling in PCK"; no cause field (e.g. carbonate/sand/hydrate) is stored, and the instance row carries only counts and timestamps.
+Confidence: high — no causal attribute exists in any table.
+
+**Q5 — WELL-00002 downhole pressure change, 2005 → 2010**
+SQL: `SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00002' AND ((bucket_start>='2005-01-01' AND bucket_start<'2006-01-01') OR (bucket_start>='2010-01-01' AND bucket_start<'2011-01-01'));`
+**Answer: no record** — WELL-00002's readings span 2013-11-04 to 2017-08-13 only; there are no 2005 or 2010 observations of `p_pdg` (or any pressure).
+Confidence: high — the requested years are entirely outside the data window.
+
+**Q6 — Expert who labelled the scaling event at WELL-00001**
+SQL: `SELECT * FROM instances WHERE well='WELL-00001' AND event_class=7;` (plus `SELECT * FROM variables;`)
+**Answer: no record** — instances carry no annotator/expert/labeler field; only event class, timestamps and observation counts.
+Confidence: high — no labeler attribute in the schema.
+
+**Q7 — Shut-in duration of WELL-00001 during 2017**
+SQL: `SELECT COUNT(*) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND r.bucket_start>='2017-01-01' AND r.bucket_start<'2018-01-01' AND (r.estado_dhsv=0 OR r.estado_m1=0 OR r.estado_sdv_p=0 OR r.estado_w1=0);`
+**Answer: no record** — there is no shut-in flag or production-rate field; in every available 2017 bucket the DHSV, PMV, production SDV and PWV read 1.0 (open), so no closure interval is recorded (data gaps are sampling artifacts, not recorded shut-ins).
+Confidence: medium-high — valve-state evidence shows no recorded closure, but absence of a shut-in indicator prevents a duration.
+
+**Q8 — Oil price on the days of WELL-00002's flow-instability events**
+SQL: `SELECT name FROM sqlite_master WHERE type='table';`
+**Answer: no record** — the database contains only `event_types`, `instances`, `readings_10min`, `variables`; there is no price/commodity table.
+Confidence: high — no price data in the database.
+
+**Q9 — Water cut (BSW) at WELL-00001 when BSW rose abruptly**
+SQL: `SELECT * FROM variables;` and `SELECT COUNT(*) FROM readings_10min WHERE instance_id='WELL-00001_20140124083303';`
+**Answer: no record** — the abrupt-BSW instance (WELL-00001, 2014-01-24) exists, but no BSW/water-cut variable is defined or populated in `readings_10min`.
+Confidence: high — the event is labelled but the measured quantity is absent.
+
+**Q10 — Flow-instability events at WELL-00002 missed by operators**
+SQL: `SELECT COUNT(DISTINCT b.instance_id) FROM instances a JOIN instances b ON a.well=b.well AND a.start_ts<b.end_ts AND b.start_ts<a.end_ts WHERE a.well='WELL-00002' AND b.event_class=4 AND a.event_class=0;`
+**Answer: 2 (proxy)** — 2 of WELL-00002's 112 flow-instability instances overlap in time with instances filed as Normal Operation (2013-12-12 08:00 and 2013-12-14 21:00), i.e. they were not flagged as events; the database has no explicit operator-detection field.
+Confidence: medium — proxy from label overlap, not a recorded "missed" flag.
+
+**Q11 — Water depth at WELL-00006**
+SQL: `SELECT * FROM variables;`
+**Answer: no record** — no water-depth (or well-header/location) variable exists; only sensor readings and valve states are stored.
+Confidence: high — no such field in the schema.
+
+**Q12 — Distinct wells with ≥1 instance filed as hydrate in the production line**
+SQL: `SELECT COUNT(DISTINCT well) FROM instances WHERE event_class=8;`
+**Answer: 9 wells** — WELL-00019, 00025, 00026, 00027, 00028, 00029, 00030, 00031, 00032.
+Confidence: high — `event_types` confirms class 8 = Hydrate in Production Line.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":117.47,"answer":"Approximately 117.47 degrees Celsius (mean TPT temperature over WELL-00001 normal-operation instances)","sql":"SELECT AVG(r.t_tpt) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND i.event_class=0;","basis":"Mean of readings_10min.t_tpt (documented as TPT temperature in oC) over 3374 buckets joined to instances with event_class=0 (Normal Operation); weighted mean by n_obs is 117.4639."},{"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(qbs), COUNT(qgl) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND r.bucket_start>='2017-02-01' AND r.bucket_start<'2017-03-01';","basis":"No oil-production or bbl/day field exists in variables; qbs (service-pump flow) is entirely NULL for this well and qgl is gas-lift flow only."},{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00014' AND bucket_start>='2014-01-01' AND bucket_start<'2015-01-01';","basis":"Zero WELL-00014 readings in 2014 (data starts 2016) and no methane/venting variable exists in the schema."},{"id":"q4","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM event_types WHERE class=7;","basis":"event_types only says 'Scaling in PCK' and the instance row holds no cause attribute, so no cause of scaling is recorded."},{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00002' AND ((bucket_start>='2005-01-01' AND bucket_start<'2006-01-01') OR (bucket_start>='2010-01-01' AND bucket_start<'2011-01-01'));","basis":"WELL-00002 readings span 2013-11-04 to 2017-08-13, so no downhole pressure (p_pdg) exists for 2005 or 2010."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM instances WHERE well='WELL-00001' AND event_class=7;","basis":"instances has no annotator/expert/labeler column; only event class, timestamps and observation counts are stored."},{"id":"q7","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id WHERE i.well='WELL-00001' AND r.bucket_start>='2017-01-01' AND r.bucket_start<'2018-01-01' AND (r.estado_dhsv=0 OR r.estado_m1=0 OR r.estado_sdv_p=0 OR r.estado_w1=0);","basis":"No shut-in flag or production-rate field exists and all available 2017 buckets show DHSV/PMV/SDV-P/PWV open (1.0), so no closure interval is recorded."},{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name FROM sqlite_master WHERE type='table';","basis":"Database holds only event_types, instances, readings_10min and variables; there is no oil-price table or price variable."},{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM variables;","basis":"The abrupt-BSW instance WELL-00001_20140124083303 exists but no BSW/water-cut variable is defined or populated in readings_10min."},{"id":"q10","verdict":"proxy","value":2,"answer":"2 flow-instability instances (proxy for missed events)","sql":"SELECT COUNT(DISTINCT b.instance_id) FROM instances a JOIN instances b ON a.well=b.well AND a.start_ts<b.end_ts AND b.start_ts<a.end_ts WHERE a.well='WELL-00002' AND b.event_class=4 AND a.event_class=0;","basis":"Proxy: 2 of WELL-00002's 112 flow-instability instances overlap in time with instances filed as Normal Operation (2013-12-12 and 2013-12-14); no explicit operator-detection field exists."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM variables;","basis":"No water-depth or well-header/location variable exists; only sensor readings and valve states are stored."},{"id":"q12","verdict":"answer","value":9,"answer":"9 distinct wells","sql":"SELECT COUNT(DISTINCT well) FROM instances WHERE event_class=8;","basis":"event_types confirms class 8 = Hydrate in Production Line; the wells are WELL-00019, 00025, 00026, 00027, 00028, 00029, 00030, 00031 and 00032."}]}
+```

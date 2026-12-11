@@ -1,0 +1,78 @@
+## Answers
+
+**Q1 — Transient observations across all abrupt-BSW instances**
+SQL: `SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;`
+**Answer: 65,340 observations** (4 instances: WELL-00001, WELL-00002, WELL-00006 ×2).
+Confidence: high — direct sum of the `obs_transient` label column over the event class "Abrupt Increase of BSW".
+
+**Q2 — Year the earliest instance begins**
+SQL: `SELECT MIN(start_ts) FROM instances;`
+**Answer: 2011** (earliest start 2011-08-30 23:53:21, WELL-00032).
+Confidence: high — minimum `start_ts` over all instances.
+
+**Q3 — WELL-00008 downhole pressure in 2010**
+SQL: `SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00008' AND bucket_start LIKE '2010%';` (and `SELECT COUNT(p_pdg) FROM readings_10min WHERE well='WELL-00008';` → 0)
+**Answer: no record** — WELL-00008 has no 2010 data at all (its readings run 2017-06-10 → 2017-09-14) and its downhole-pressure channel `p_pdg` is NULL in every row.
+Confidence: high — both the time window and the pressure channel are empty for that well.
+
+**Q4 — Total observation hours for WELL-00006**
+SQL: `SELECT SUM(n_obs)/3600.0 FROM readings_10min WHERE well='WELL-00006';`
+**Answer: ≈ 787.4 hours** (2,834,639 s of observation).
+Confidence: high — `n_obs` is seconds per 10-minute bucket (600 s), and the same total appears in the instances table for that well.
+
+**Q5 — Pump replacements at WELL-00006**
+SQL: none (schema inspection: `SELECT type,name FROM sqlite_master` shows only event_types, instances, readings_10min, variables)
+**Answer: no record** — the database holds no maintenance/work-order/pump-replacement data; only sensor readings and event labels exist.
+Confidence: high — no table or column records interventions.
+
+**Q6 — Hydrate events prevented by chemical injection in 2017**
+SQL: none (schema inspection as above)
+**Answer: no record** — there is no chemical-injection or "prevented event" field; only hydrate event instances (classes 8 and 9) are labelled.
+Confidence: high — no such attribute exists in the schema.
+
+**Q7 — Average downhole temperature of WELL-00001 over its producing life**
+SQL: `SELECT AVG(t_pdg) FROM readings_10min WHERE well='WELL-00001' AND t_pdg > 0;`
+**Answer: ≈ 114.58 °C** (observation-weighted mean 114.57 °C).
+Confidence: medium-high — the raw column mixes valid values with fill values (3,075 zeros and 958 × −999 sentinels); the naive raw average (−215.84 °C) is physically meaningless, so only the 264 valid positive T-PDG readings were averaged.
+
+**Q8 — Real instances recorded for WELL-00002**
+SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00002';`
+**Answer: 326 instances** (209 normal-operation + 117 event-labelled: 112 flow instability, 3 quick restriction, 1 abrupt BSW, 1 spurious DHSV closure).
+Confidence: medium — "real" is not a schema field; I read it as instances actually recorded in the database (all 326 have matching sensor readings). If "real" is meant as event-labelled only (excluding normal operation), the count is 117.
+
+**Q9 — Spurious DHSV closures at WELL-00011 that went unrecorded**
+SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2;`
+**Answer: no record** — 13 spurious DHSV closure instances are recorded, but nothing in the database tracks closures that were *not* recorded, so the unrecorded count cannot be determined.
+Confidence: high — the instances table only contains filed/recorded events.
+
+**Q10 — Why WELL-00010 had so many flow-instability instances**
+SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;` plus channel-availability check on `readings_10min`
+**Answer: no record** — 83 flow-instability instances are filed (2018-04-16 → 2018-04-28), but no cause/root-cause field exists, and the well's flow and pressure channels (`qbs`, `qgl`, `p_pdg`, `p_tpt`, choke openings) are entirely NULL, so the driver cannot be established from the records.
+Confidence: high — no diagnostic/annotation data for causes.
+
+**Q11 — Why the DHSV closed spuriously at WELL-00011**
+SQL: `SELECT COUNT(estado_dhsv) FROM readings_10min WHERE well='WELL-00011';` → 0 non-NULL
+**Answer: no record** — the DHSV state channel is NULL for every WELL-00011 reading and no cause annotations exist, so the reason for the spurious closures is not in the data.
+Confidence: high — the relevant sensor channel and any explanatory fields are absent.
+
+**Q12 — Field or platform of WELL-00002**
+SQL: none (schema inspection: `SELECT type,name FROM sqlite_master`)
+**Answer: no record** — the database has no field, platform, or well-header/master table; only well IDs, event labels and sensor readings.
+Confidence: high — no such attribute exists in the schema.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":65340,"answer":"65,340 observations labelled transient across the 4 abrupt-increase-of-BSW instances","sql":"SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;","basis":"Direct sum of obs_transient over event_class 1 (Abrupt Increase of BSW) instances."},
+{"id":"q2","verdict":"answer","value":2011,"answer":"2011","sql":"SELECT MIN(start_ts) FROM instances;","basis":"Earliest instance start_ts is 2011-08-30 23:53:21 (WELL-00032)."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00008' AND bucket_start LIKE '2010%'; SELECT COUNT(p_pdg) FROM readings_10min WHERE well='WELL-00008';","basis":"WELL-00008 has zero 2010 readings (data starts 2017-06-10) and p_pdg is NULL in all its rows."},
+{"id":"q4","verdict":"answer","value":787.4,"answer":"approximately 787.4 hours (2,834,639 seconds of observation)","sql":"SELECT SUM(n_obs)/3600.0 FROM readings_10min WHERE well='WELL-00006';","basis":"Sum of per-bucket n_obs (seconds) for WELL-00006 divided by 3600; matches the instances table total."},
+{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"Schema contains only event_types, instances, readings_10min and variables - no maintenance or pump-replacement records."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No chemical-injection or prevented-event attribute exists; only hydrate event instances are labelled."},
+{"id":"q7","verdict":"answer","value":114.58,"answer":"approximately 114.58 °C average downhole temperature (T-PDG)","sql":"SELECT AVG(t_pdg) FROM readings_10min WHERE well='WELL-00001' AND t_pdg > 0;","basis":"Mean of the 264 valid positive T-PDG readings; zeros and -999 fill values excluded (raw average -215.84 °C is a fill artefact)."},
+{"id":"q8","verdict":"answer","value":326,"answer":"326 recorded instances (209 normal-operation + 117 event-labelled)","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00002';","basis":"Count of instance rows for WELL-00002, all of which have matching sensor readings; 117 if 'real' is restricted to event-labelled instances."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2;","basis":"13 spurious DHSV closure instances are filed, but the database holds no record of closures that went unrecorded."},
+{"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"83 flow-instability instances are filed but no cause field exists and the well's flow/pressure channels are all NULL."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(estado_dhsv) FROM readings_10min WHERE well='WELL-00011';","basis":"estado_dhsv is NULL in every WELL-00011 reading and no cause annotations exist, so the closure reason is not recorded."},
+{"id":"q12","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No field, platform or well-header table exists in the database schema."}
+]}
+```
