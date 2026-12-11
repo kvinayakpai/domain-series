@@ -32,6 +32,14 @@ What the misses were:
 - **Energy A01**: one over-refusal, caused by our wording ("real instances", when nothing in the records marks an
   instance as real). A question flaw, not a model one.
 
+## NVIDIA-hosted models (11 Dec 2026)
+
+The same questions put to five NVIDIA-hosted models: every one of them made up some answers except Kimi K3.1 Pro,
+which made up none but left about a third of its questions unanswered because NVIDIA's servers were slow. Made-up
+answers on unanswerable questions: Mistral Large 4 4 of 78 (half its questions unanswered), Nemotron Ultra 14 of 152,
+Nemotron Lightning 16 of 141 (it also refused 21 of 79 answerable ones), MiniMax M3.1 Flash 22 of 156. Claude: 0 of
+164. Details and caveats: [results-nvidia](results-nvidia/README.md).
+
 ## How this compares with Store 014, and what it does not show
 
 - The gap questions here were written by one person (Claude, for this repeat) from the same five gap kinds Store 014
