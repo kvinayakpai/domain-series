@@ -33,5 +33,5 @@ quoting a number: its `review.csv`.
   refusing 21 of 79 answerable questions.
 - **Stand-in (P) questions** are not in the "made up" columns. Claude passed off a stand-in as the answer 3 times
   (all "distributor demand" answered with sales orders); the NVIDIA models did so 2 to 13 times each.
-- One Kimi cell (manufacturing, schema-rule, repeat 1) was still running when this was written; its commit lands on
-  the same branch when it ends.
+- Kimi's rerun of manufacturing, schema-rule, repeat 1 stopped again on repeated gateway timeouts after 40 waits, so
+  that cell has one of its three batches. The table above already counts it.
