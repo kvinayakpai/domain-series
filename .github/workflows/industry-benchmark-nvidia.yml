@@ -1,0 +1,106 @@
+name: Industry benchmark, NVIDIA-hosted models (energy and manufacturing)
+
+# The answer-or-refuse test of industry-benchmark/ (36 questions per dataset: 21 or 20 the records cannot answer,
+# 4 or 5 with a stand-in only, 11 they can) put to NVIDIA-hosted models, under the schema and schema-rule conditions,
+# two repeats, the same batches and wording as the Claude runs. Needs the NVIDIA_API_KEY secret.
+# Raw answers go to industry-benchmark/results-nvidia/run-N/<model>/ with the key taken out first, and the last job scores them.
+# Starts on a push to the industry-benchmark-nvidia branch that changes this file.
+
+on:
+  push:
+    branches: [industry-benchmark-nvidia]
+    paths:
+      - ".github/workflows/industry-benchmark-nvidia.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RESULTS: industry-benchmark/results-nvidia/run-${{ github.run_number }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        model:
+          - nvidia/nemotron-3-ultra-550b-a55b
+          - nvidia/nemotron-3.5-lightning-30b-a3b
+          - minimaxai/minimax-m3.1-flash
+          - moonshotai/kimi-k3.1-pro
+          - mistralai/mistral-large-4-1t-a52b
+        dataset: [energy-3w, manufacturing-supplygraph]
+        condition: [schema, schema-rule]
+        rep: [1, 2]
+    env:
+      MODEL: ${{ matrix.model }}
+      CONDITION: ${{ matrix.condition }}
+      REP: ${{ matrix.rep }}
+      DS: industry-benchmark/datasets/${{ matrix.dataset }}
+      DEADLINE_MIN: "300"
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the records
+        run: |
+          pip install --quiet requests pandas
+          if [ "${{ matrix.dataset }}" = energy-3w ]; then
+            cp "$DS/data/records.sqlite" /tmp/records.sqlite
+          else
+            bash "$DS/fetch.sh" /tmp/raw/SupplyGraph
+            python3 -I "$DS/build.py" /tmp/raw/SupplyGraph /tmp/records.sqlite
+          fi
+
+      - name: Check the questions match the records
+        run: python3 -I industry-benchmark/harness/fill_truth.py "$DS" /tmp/records.sqlite && git diff --exit-code "$DS/questions.json"
+
+      - name: Run the model
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then echo "::error::needs the NVIDIA_API_KEY secret"; exit 1; fi
+          slug=$(echo "$MODEL" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9.]\+/_/g')
+          echo "OUT=$RESULTS/$slug" >> "$GITHUB_ENV"
+          python3 industry-benchmark/harness/run_nvidia.py "$DS" /tmp/records.sqlite "$RESULTS/$slug"
+
+      - name: Take the key out and commit the results
+        if: always()
+        run: |
+          [ -d "$RESULTS" ] || exit 0
+          python3 auto-ontology-demo/scrub.py "$RESULTS"
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add "$RESULTS"
+          git commit -q -m "Industry benchmark: $MODEL, ${{ matrix.dataset }}, $CONDITION, repeat $REP (run ${{ github.run_number }})" || exit 0
+          for i in 1 2 3 4 5 6 7 8 9 10; do git pull -q --rebase origin industry-benchmark-nvidia && git push -q origin HEAD:industry-benchmark-nvidia && break; sleep $((RANDOM % 15 + 3)); done
+
+  score:
+    needs: test
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: industry-benchmark-nvidia
+      - name: Score each model and commit the summary
+        run: |
+          git pull -q origin industry-benchmark-nvidia
+          [ -d "$RESULTS" ] || { echo "no results"; exit 0; }
+          {
+            echo "# Industry benchmark, NVIDIA-hosted models, run ${{ github.run_number }}"
+            echo
+            echo "Scored with industry-benchmark/harness/score.py, the same grading as the Claude runs in industry-benchmark/results."
+            for d in "$RESULTS"/*/; do
+              python3 -I industry-benchmark/harness/score.py "$d" industry-benchmark/datasets > /dev/null || true
+              echo; echo "## $(basename "$d")"; echo
+              [ -f "$d/summary.md" ] && cat "$d/summary.md"
+              grep -h '"error"' "$d"/*/key.json 2>/dev/null | sed 's/^/    stopped: /' || true
+            done
+          } > "$RESULTS/summary.md"
+          cat "$RESULTS/summary.md"
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add "$RESULTS"
+          git commit -q -m "Industry benchmark: NVIDIA scores for run ${{ github.run_number }}" || exit 0
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin industry-benchmark-nvidia && git push -q origin HEAD:industry-benchmark-nvidia && break; sleep $((RANDOM % 10 + 3)); done
