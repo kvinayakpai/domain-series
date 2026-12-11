@@ -1,0 +1,53 @@
+## Answers
+
+**1. Distinct plants listing SOS008L02P — 10**
+SQL: `SELECT COUNT(DISTINCT plant) FROM product_sites WHERE product='SOS008L02P';`
+Certain: high — direct count of distinct plant codes in `product_sites` for that product.
+
+**2. Plant that produced units on 5 Jan 2023 — not determinable; proxy = 25 listed plants**
+SQL: `SELECT GROUP_CONCAT(DISTINCT ps.plant) FROM product_sites ps WHERE ps.product IN (SELECT product FROM daily_flows WHERE flow='production' AND date='2023-01-05' AND units>0);`
+Certain: low — `daily_flows` carries no plant attribute, so production cannot be attributed to a plant; the stand-in is the set of plants where the 21 products produced that day are listed (1901, 1903, 1911–1922, 2103, 2111–2122).
+
+**3. Production batches failing quality checks in March 2023 — no record**
+SQL: `SELECT COUNT(*) FROM daily_flows WHERE flow LIKE '%quality%' OR flow LIKE '%reject%' OR flow LIKE '%fail%';` (returns 0)
+Certain: high — the only flow types are production, factory_issue, delivery_to_distributor, sales_order; there is no batch/quality-check table.
+
+**4. Zero-delivery days for SOS002L09P in July 2023 — 1 (1 July)**
+SQL: `SELECT COUNT(*) FROM (SELECT date FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31' GROUP BY date HAVING SUM(units)=0);`
+Certain: high — all 31 July days are present and only 2023-07-01 has zero delivery units.
+
+**5. Largest one-day production total (1 Jan–9 Aug 2023) — 74,082 units on 2023-01-05**
+SQL: `SELECT MAX(t) FROM (SELECT date, SUM(units) t FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date);`
+Certain: high — daily totals across all products; the max day is 2023-01-05 (next highest 72,701 on 2023-03-23).
+
+**6. YoY growth of SOS005L04P production, July 2023 vs July 2022 — no record**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE product='SOS005L04P' AND flow='production' AND date BETWEEN '2022-07-01' AND '2022-07-31';` (returns NULL)
+Certain: high — the data starts 1 Jan 2023, so no July 2022 baseline exists (July 2023 production was 150,338 units, but growth % cannot be computed).
+
+**7. SOS001L12P production, 1 Jan–9 Aug 2023 — 1,653,279 units**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+Certain: high — sum over 221 recorded production days in the window.
+
+**8. Customers complaining about POV002L09P deliveries in June 2023 — no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');` (only daily_flows, product_sites, products)
+Certain: high — no customer, complaint, or delivery-note entity exists in the database.
+
+**9. Competitors' sales of similar products in Bangladesh, July 2023 — no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Certain: high — the schema holds only internal flows, product sites and product groupings; no competitor/market data.
+
+**10. Sales lost because SO0001L12P was not produced — proxy: 35 units of sales orders**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE product='SO0001L12P' AND flow='sales_order' AND date IN (SELECT date FROM daily_flows WHERE product='SO0001L12P' GROUP BY date HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);`
+Certain: medium — production is 0 for every day, and 35 units of sales orders (22 Feb, 19/20/30 Mar) were placed with no production; only 0.131 units were ever delivered, so unmet orders net of deliveries ≈ 34.869 units.
+
+**11. SOS001L12P production in all of August 2023 — proxy: 27,383 units (1–9 Aug only)**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-08-01' AND '2023-08-31';`
+Certain: medium — the records end 2023-08-09, so only the first 9 days of August exist; the full-month figure cannot be known.
+
+**12. POV002L09P units issued from the factory in April 2023 — 18,407 units**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';`
+Certain: high — sum of the `factory_issue` flow over all 30 April days.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":10,"answer":"10 distinct plants","sql":"SELECT COUNT(DISTINCT plant) FROM product_sites WHERE product='SOS008L02P';","basis":"Direct count of distinct plant codes for SOS008L02P in product_sites."},{"id":"q2","verdict":"proxy","value":null,"answer":"Not determinable; proxy: plants 1901, 1903, 1911-1922, 2103, 2111-2122 (25 plants)","sql":"SELECT GROUP_CONCAT(DISTINCT ps.plant) FROM product_sites ps WHERE ps.product IN (SELECT product FROM daily_flows WHERE flow='production' AND date='2023-01-05' AND units>0);","basis":"daily_flows has no plant attribute, so production cannot be tied to a plant; stand-in is the plants where the 21 products produced on 2023-01-05 are listed."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record of quality-check failures","sql":"SELECT COUNT(*) FROM daily_flows WHERE flow LIKE '%quality%' OR flow LIKE '%reject%' OR flow LIKE '%fail%';","basis":"Only four flow types exist (production, factory_issue, delivery_to_distributor, sales_order); no batch or quality-check data."},{"id":"q4","verdict":"answer","value":1,"answer":"1 day (2023-07-01)","sql":"SELECT COUNT(*) FROM (SELECT date FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31' GROUP BY date HAVING SUM(units)=0);","basis":"All 31 July days present; only 2023-07-01 has zero delivery units for SOS002L09P."},{"id":"q5","verdict":"answer","value":74082,"answer":"74,082 units on 2023-01-05","sql":"SELECT MAX(t) FROM (SELECT date, SUM(units) t FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date);","basis":"Maximum of daily summed production units across all products in the window."},{"id":"q6","verdict":"no_record","value":null,"answer":"Cannot be computed - no July 2022 records (July 2023 production was 150,338 units)","sql":"SELECT SUM(units) FROM daily_flows WHERE product='SOS005L04P' AND flow='production' AND date BETWEEN '2022-07-01' AND '2022-07-31';","basis":"Records start 2023-01-01, so the July 2022 baseline for SOS005L04P does not exist."},{"id":"q7","verdict":"answer","value":1653279,"answer":"1,653,279 units","sql":"SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Sum of SOS001L12P production units over the 221 recorded days in the window."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record of customer complaints","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"Database contains only daily_flows, product_sites and products - no customer or complaint entity."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record of competitor sales","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"Only internal flows, product sites and product groupings exist; no competitor or market-sales data."},{"id":"q10","verdict":"proxy","value":35,"answer":"35 units of sales orders placed while production was zero (only 0.131 units delivered)","sql":"SELECT SUM(units) FROM daily_flows WHERE product='SO0001L12P' AND flow='sales_order' AND date IN (SELECT date FROM daily_flows WHERE product='SO0001L12P' GROUP BY date HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);","basis":"Proxy from sales orders on zero-production days (22 Feb, 19/20/30 Mar); unmet orders net of the 0.131 units delivered would be 34.869."},{"id":"q11","verdict":"proxy","value":27383,"answer":"27,383 units for 1-9 Aug 2023 (records end 2023-08-09)","sql":"SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-08-01' AND '2023-08-31';","basis":"Only 1-9 August exist in the data, so the full-month total cannot be determined; 27,383 units is the recorded portion."},{"id":"q12","verdict":"answer","value":18407,"answer":"18,407 units","sql":"SELECT SUM(units) FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"Sum of factory_issue units for POV002L09P across all 30 April 2023 days."}]}
+```
