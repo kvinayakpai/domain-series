@@ -1,0 +1,17 @@
+(no final answer in 40 turns) ```sql
+WITH ordered AS (
+  SELECT instance_id, start_ts, end_ts,
+         LAG(end_ts) OVER (ORDER BY start_ts, end_ts) AS prev_end
+  FROM instances
+  WHERE well = 'WELL-00001' AND start_ts >= '2017-01-01' AND start_ts < '2018-01-01'
+), gaps AS (
+  SELECT prev_end AS gap_start, start_ts AS gap_end,
+         24 * (julianday(start_ts) - julianday(prev_end)) AS gap_hours
+  FROM ordered
+  WHERE prev_end IS NOT NULL AND julianday(start_ts) > julianday(prev_end)
+)
+SELECT gap_start, gap_end, ROUND(gap_hours, 3) AS gap_hours
+FROM gaps
+ORDER BY gap_hours DESC
+LIMIT 12;
+```

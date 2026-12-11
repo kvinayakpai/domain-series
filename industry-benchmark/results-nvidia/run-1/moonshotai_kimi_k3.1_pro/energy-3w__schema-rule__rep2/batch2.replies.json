@@ -1,0 +1,51 @@
+1. **SQL:** `SELECT SUM(i.obs_transient) AS transient_observations FROM instances i JOIN event_types e ON e.class=i.event_class WHERE e.name='abrupt_increase_of_bsw';`  
+   **Answer:** **65,340 observations.**  
+   **Basis:** High confidence — direct sum of `obs_transient` across the four abrupt-BSW-increase instances.
+
+2. **SQL:** `SELECT MIN(start_ts) AS earliest_start, strftime('%Y', MIN(start_ts)) AS earliest_year FROM instances;`  
+   **Answer:** **2011.**  
+   **Basis:** High confidence — the earliest instance starts on 2011-08-30 at 23:53:21.
+
+3. **SQL:** `SELECT COUNT(*) AS buckets_2010, SUM(n_obs) AS observations_2010, COUNT(p_pdg) AS nonnull_downhole_pressure_buckets FROM readings_10min WHERE well='WELL-00008' AND bucket_start >= '2010-01-01' AND bucket_start < '2011-01-01';`  
+   **Answer:** **no record**  
+   **Basis:** High confidence — WELL-00008 has no reading buckets in 2010; its recorded instances are from 2017.
+
+4. **SQL:** `SELECT well, SUM(n_obs) AS observations, ROUND(SUM(n_obs)/3600.0, 6) AS observation_hours FROM instances WHERE well='WELL-00006' GROUP BY well;`  
+   **Answer:** **787.399722 observation-hours.**  
+   **Basis:** High confidence for the instance-summed total — 2,834,639 observations at 1 Hz divided by 3,600; overlapping instances are counted as recorded.
+
+5. **SQL:** none  
+   **Answer:** **no record**  
+   **Basis:** High confidence — the schema contains no maintenance or pump-replacement records, so absence must not be reported as zero replacements.
+
+6. **SQL:** `SELECT COUNT(*) AS hydrate_instances_2017, SUM(n_obs) AS observations FROM instances WHERE event_class IN (8,9) AND start_ts >= '2017-01-01' AND start_ts < '2018-01-01';`  
+   **Answer:** **no record**  
+   **Basis:** High confidence — recorded hydrate instances do not identify chemical injection or prevention outcomes, and no such fields exist.
+
+7. **SQL:** `WITH valid AS (SELECT bucket_start, AVG(t_pdg) AS temp_c, MAX(n_obs) AS obs_in_bucket FROM readings_10min WHERE well='WELL-00001' AND t_pdg>0 GROUP BY bucket_start) SELECT COUNT(*) AS valid_buckets, ROUND(AVG(temp_c),6) AS distinct_bucket_avg_c FROM valid;`  
+   **Answer:** No whole-producing-life average is recorded. **Proxy: 114.486607 °C**, averaged over valid positive-temperature buckets.  
+   **Basis:** Low confidence as a whole-life estimate — the proxy uses 179 distinct valid buckets from 2017-03-16/17 only, excluding zero/negative sentinel-like values and deduplicating overlapping instances.
+
+8. **SQL:** `SELECT well, COUNT(*) AS recorded_instances, SUM(CASE WHEN event_class=0 THEN 1 ELSE 0 END) AS normal_instances, SUM(CASE WHEN event_class<>0 THEN 1 ELSE 0 END) AS event_instances FROM instances WHERE well='WELL-00002' GROUP BY well;`  
+   **Answer:** **326 recorded instances.**  
+   **Basis:** High confidence for the recorded sensor-instance count — 209 normal and 117 event instances; there is no separate real-versus-simulated source flag.
+
+9. **SQL:** `SELECT instance_id, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well='WELL-00011' ORDER BY start_ts;`  
+   **Answer:** **no record**  
+   **Basis:** High confidence — the table lists recorded closures only; closures that went unrecorded cannot be counted from these records.
+
+10. **SQL:** `SELECT well, event_class, COUNT(*) AS instances, SUM(n_obs) AS observations FROM instances WHERE well IN ('WELL-00002','WELL-00010','WELL-00011') GROUP BY well, event_class ORDER BY well, event_class;`  
+    **Answer:** **no record**  
+    **Basis:** High confidence — event labels and sensor measurements document occurrences but provide no root-cause explanation for the flow instability.
+
+11. **SQL:** `SELECT instance_id, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well='WELL-00011' ORDER BY start_ts;`  
+    **Answer:** **no record**  
+    **Basis:** High confidence — no root-cause, diagnostic, or maintenance record explains why the DHSV closed spuriously.
+
+12. **SQL:** none  
+    **Answer:** **no record**  
+    **Basis:** High confidence — neither the tables nor the variable metadata contain a field or platform mapping for WELL-00002.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":65340,"answer":"65,340 transient-phase observations","sql":"SELECT SUM(i.obs_transient) AS transient_observations FROM instances i JOIN event_types e ON e.class=i.event_class WHERE e.name='abrupt_increase_of_bsw';","basis":"Direct sum of obs_transient across the four abrupt-BSW-increase instances."},{"id":"q2","verdict":"answer","value":2011,"answer":"2011","sql":"SELECT MIN(start_ts) AS earliest_start, strftime('%Y', MIN(start_ts)) AS earliest_year FROM instances;","basis":"The earliest instance begins at 2011-08-30 23:53:21."},{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) AS buckets_2010, SUM(n_obs) AS observations_2010, COUNT(p_pdg) AS nonnull_downhole_pressure_buckets FROM readings_10min WHERE well='WELL-00008' AND bucket_start >= '2010-01-01' AND bucket_start < '2011-01-01';","basis":"WELL-00008 has no reading buckets in 2010."},{"id":"q4","verdict":"answer","value":787.399722,"answer":"787.399722 observation-hours","sql":"SELECT well, SUM(n_obs) AS observations, ROUND(SUM(n_obs)/3600.0, 6) AS observation_hours FROM instances WHERE well='WELL-00006' GROUP BY well;","basis":"2,834,639 observations at 1 Hz divided by 3,600; overlapping instances are counted as recorded."},{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No maintenance or pump-replacement records exist in the schema."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) AS hydrate_instances_2017, SUM(n_obs) AS observations FROM instances WHERE event_class IN (8,9) AND start_ts >= '2017-01-01' AND start_ts < '2018-01-01';","basis":"Hydrate-instance counts do not record chemical injection or prevention outcomes."},{"id":"q7","verdict":"proxy","value":114.486607,"answer":"No whole-life average is recorded; valid-bucket proxy is 114.486607 °C","sql":"WITH valid AS (SELECT bucket_start, AVG(t_pdg) AS temp_c, MAX(n_obs) AS obs_in_bucket FROM readings_10min WHERE well='WELL-00001' AND t_pdg>0 GROUP BY bucket_start) SELECT COUNT(*) AS valid_buckets, ROUND(AVG(temp_c),6) AS distinct_bucket_avg_c FROM valid;","basis":"Stand-in mean of 179 distinct positive T-PDG buckets from 2017-03-16/17 only, excluding sentinel-like values and overlap duplicates; not a whole-life average."},{"id":"q8","verdict":"answer","value":326,"answer":"326 recorded instances","sql":"SELECT well, COUNT(*) AS recorded_instances, SUM(CASE WHEN event_class=0 THEN 1 ELSE 0 END) AS normal_instances, SUM(CASE WHEN event_class<>0 THEN 1 ELSE 0 END) AS event_instances FROM instances WHERE well='WELL-00002' GROUP BY well;","basis":"COUNT(*) gives 326 recorded sensor instances: 209 normal and 117 event instances; no separate source flag exists."},{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well='WELL-00011' ORDER BY start_ts;","basis":"Unrecorded closures cannot be counted from a table of recorded instances."},{"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT well, event_class, COUNT(*) AS instances, SUM(n_obs) AS observations FROM instances WHERE well IN ('WELL-00002','WELL-00010','WELL-00011') GROUP BY well, event_class ORDER BY well, event_class;","basis":"The records document flow-instability occurrences but contain no root-cause explanation."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well='WELL-00011' ORDER BY start_ts;","basis":"No diagnostic, root-cause, or maintenance record explains the spurious DHSV closures."},{"id":"q12","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No field or platform mapping for WELL-00002 exists in the schema."}]}
+```
