@@ -1,0 +1,113 @@
+{
+ "seconds": 2924,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;",
+   "result": "event_types|table|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\ninstances|table|CREATE TABLE \"instances\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"event_class\" INTEGER,\n  \"start_ts\" TEXT,\n  \"end_ts\" TEXT,\n  \"n_obs\" INTEGER,\n  \"obs_normal\" INTEGER,\n  \"obs_transient\" INTEGER,\n  \"obs_steady_event\" INTEGER,\n  \"obs_no_label\" INTEGER\n)\nreadings_10min|table|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,"
+  },
+  {
+   "sql": "SELECT * FROM event_types ORDER BY class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT * FROM variables ORDER BY rowid;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS instances, COUNT(DISTINCT well) AS wells, MIN(start_ts) AS min_start, MAX(end_ts) AS max_end, SUM(n_obs) AS total_n_obs FROM instances;",
+   "result": "1119|40|2011-08-30 23:53:21|2023-09-26 14:01:25|32872250"
+  },
+  {
+   "sql": "SELECT\n  (SELECT COUNT(*) FROM instances WHERE well = 'WELL-00014' AND event_class = 3) AS q1_severe_slugging_instances,\n  (SELECT COUNT(DISTINCT well) FROM instances WHERE event_class = 8) AS q9_wells_with_hydrate_in_production_line,\n  (SELECT COUNT(*) FROM instances WHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01') AS q11_instances_starting_2017;",
+   "result": "31|9|726"
+  },
+  {
+   "sql": "SELECT well, COUNT(*) AS n_instances, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM(n_obs) AS sum_instance_n_obs, SUM(obs_normal + obs_transient + obs_steady_event + obs_no_label) AS sum_label_counts\nFROM instances\nWHERE well IN ('WELL-00001','WELL-00006','WELL-00014')\nGROUP BY well;",
+   "result": "WELL-00001|132|2014-01-24 08:33:03|2017-08-28 14:56:17|2551509|2551509\nWELL-00006|117|2017-02-06 21:00:31|2018-06-21 23:56:30|2834639|2834639\nWELL-00014|55|2016-03-04 15:59:06|2017-10-28 22:58:42|1018238|1018238"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS reading_rows, SUM(n_obs) AS sum_n_obs, MIN(bucket_start) AS min_bucket, MAX(bucket_start) AS max_bucket, COUNT(DISTINCT instance_id) AS instances_with_readings FROM readings_10min;",
+   "result": "55635|32872250|2011-08-30 23:50:00|2023-09-26 14:00:00|1119"
+  },
+  {
+   "sql": "SELECT well, COUNT(*) AS buckets, SUM(n_obs) AS observations, ROUND(SUM(n_obs) * 10.0 / 60.0, 6) AS hours_from_n_obs, ROUND(COUNT(*) * 10.0 / 60.0, 6) AS hours_from_buckets\nFROM readings_10min\nWHERE well = 'WELL-00006'\nGROUP BY well;",
+   "result": "WELL-00006|4804|2834639|472439.833333|800.666667"
+  },
+  {
+   "sql": "SELECT instance_id, well, bucket_start, n_obs, t_pdg FROM readings_10min WHERE well = 'WELL-00006' ORDER BY bucket_start LIMIT 12;",
+   "result": "WELL-00006_20170206210031|WELL-00006|2017-02-06 21:00:00|569|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 21:10:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 21:20:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 21:30:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 21:40:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 21:50:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 22:00:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 22:10:00|600|0.0\nWELL-00006_20170206210031|WELL-00006|2017-02-06 22:20:00|600|0.0\nWELL-00006_2017"
+  },
+  {
+   "sql": "SELECT instance_id, start_ts, end_ts, n_obs,\n       ROUND((julianday(end_ts) - julianday(start_ts)) * 86400.0, 3) AS duration_seconds,\n       ROUND(n_obs / NULLIF((julianday(end_ts) - julianday(start_ts)) * 86400.0, 0), 6) AS obs_per_duration_second\nFROM instances\nWHERE well = 'WELL-00006'\nORDER BY start_ts\nLIMIT 8;",
+   "result": "WELL-00006_20170206210031|2017-02-06 21:00:31|2017-02-07 03:00:00|21570|21569.0|1.000046\nWELL-00006_20170207020135|2017-02-07 02:01:35|2017-02-07 08:00:00|21506|21505.0|1.000046\nWELL-00006_20170207070124|2017-02-07 07:01:24|2017-02-07 13:00:00|21517|21516.0|1.000046\nWELL-00006_20170207120228|2017-02-07 12:02:28|2017-02-07 18:00:00|21453|21452.0|1.000047\nWELL-00006_20170207170042|2017-02-07 17:00:42|2017-02-07 23:00:00|21559|21558.0|1.000046\nWELL-00006_20170207220207|2017-02-07 22:02:07|2017-02-08 04:00:00|21474|21473.0|1.000047\nWELL-00006_20170208030124|2017-02-08 03:01:24|2017-02-08 09:00:00|"
+  },
+  {
+   "sql": "SELECT\n  COUNT(*) AS buckets,\n  SUM(n_obs) AS observations,\n  MIN(bucket_start) AS first_bucket,\n  MAX(bucket_start) AS last_bucket,\n  COUNT(t_pdg) AS nonnull_t_pdg_buckets,\n  SUM(CASE WHEN t_pdg = 0 THEN 1 ELSE 0 END) AS zero_t_pdg_buckets,\n  SUM(CASE WHEN t_pdg IS NULL THEN n_obs ELSE 0 END) AS null_t_pdg_obs,\n  SUM(CASE WHEN t_pdg = 0 THEN n_obs ELSE 0 END) AS zero_t_pdg_obs,\n  MIN(CASE WHEN t_pdg > 0 THEN t_pdg END) AS min_positive_t_pdg,\n  MAX(t_pdg) AS max_t_pdg,\n  AVG(t_pdg) AS avg_all_buckets,\n  AVG(CASE WHEN t_pdg > 0 THEN t_pdg END) AS avg_positive_buckets,\n  SUM(t_pdg * n_obs) * 1.0 / SUM(n_obs) AS weighted_avg_all,\n  SUM(CASE WHEN t_pdg > 0 THEN t_pdg * n_obs ELSE 0 END) * 1.0 / SUM(CASE WHEN t_pdg > 0 THEN n_obs ELSE 0 END) AS weighted_avg_positive\nFROM readings_10min\nWHERE well = 'WELL-00001';",
+   "result": "4300|2551509|2014-01-24 08:30:00|2017-08-28 14:50:00|4300|3075|0|1821300|65.12851263333334|114.76390000000002|-215.84464259041943|114.57588716906568|-216.8578652575754|114.57465781166799"
+  },
+  {
+   "sql": "SELECT\n  ROUND(SUM(n_obs) / 3600.0, 6) AS q7_hours_from_observation_seconds,\n  ROUND(SUM((julianday(end_ts) - julianday(start_ts)) * 24.0), 6) AS hours_from_instance_durations,\n  SUM(n_obs) AS total_observations\nFROM instances\nWHERE well = 'WELL-00006';",
+   "result": "787.399722|787.367222|2834639"
+  },
+  {
+   "sql": "SELECT\n  CASE\n    WHEN t_pdg IS NULL THEN 'null'\n    WHEN t_pdg = 0 THEN 'zero'\n    WHEN t_pdg < 0 THEN 'negative'\n    WHEN t_pdg > 0 AND t_pdg < 40 THEN 'positive_below_40'\n    WHEN t_pdg >= 40 AND t_pdg < 150 THEN '40_to_149'\n    ELSE '150_plus'\n  END AS t_pdg_group,\n  COUNT(*) AS buckets,\n  SUM(n_obs) AS observations,\n  ROUND(MIN(t_pdg), 6) AS min_c,\n  ROUND(MAX(t_pdg), 6) AS max_c,\n  ROUND(AVG(t_pdg), 6) AS avg_c\nFROM readings_10min\nWHERE well = 'WELL-00001'\nGROUP BY t_pdg_group\nORDER BY t_pdg_group;",
+   "result": "40_to_149|264|157371|65.128513|114.7639|114.575887\nnegative|961|572838|-999.0|-201.494851|-997.273671\nzero|3075|1821300|0.0|0.0|0.0"
+  },
+  {
+   "sql": "SELECT\n  ROUND(AVG(CASE WHEN t_pdg > 0 THEN t_pdg END), 6) AS q8_unweighted_mean_valid_c,\n  ROUND(SUM(CASE WHEN t_pdg > 0 THEN t_pdg * n_obs ELSE 0 END) * 1.0 / SUM(CASE WHEN t_pdg > 0 THEN n_obs ELSE 0 END), 6) AS q8_observation_weighted_mean_valid_c,\n  SUM(CASE WHEN t_pdg > 0 THEN n_obs ELSE 0 END) AS valid_observations,\n  COUNT(CASE WHEN t_pdg > 0 THEN 1 END) AS valid_buckets\nFROM readings_10min\nWHERE well = 'WELL-00001';",
+   "result": "114.575887|114.574658|157371|264"
+  },
+  {
+   "sql": "SELECT well, event_class, COUNT(*) AS instances, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end\nFROM instances\nWHERE (well = 'WELL-00001' AND event_class = 7)\n   OR (well = 'WELL-00019' AND event_class IN (8,9))\n   OR (well = 'WELL-00002' AND event_class = 4)\n   OR (well = 'WELL-00014' AND event_class = 3)\nGROUP BY well, event_class\nORDER BY well, event_class;",
+   "result": "WELL-00001|7|1|2017-02-26 13:01:46|2017-02-27 10:18:58\nWELL-00002|4|112|2013-12-08 22:00:00|2014-01-26 16:00:00\nWELL-00014|3|31|2017-09-17 14:00:00|2017-10-28 22:58:42\nWELL-00019|8|4|2012-06-01 16:50:20|2021-06-20 02:13:37"
+  },
+  {
+   "sql": "SELECT\n  MIN(CASE WHEN t_pdg > 0 THEN bucket_start END) AS first_valid_temp_bucket,\n  MAX(CASE WHEN t_pdg > 0 THEN bucket_start END) AS last_valid_temp_bucket,\n  COUNT(DISTINCT CASE WHEN t_pdg > 0 THEN instance_id END) AS instances_with_valid_temp,\n  COUNT(DISTINCT instance_id) AS total_instances,\n  SUM(CASE WHEN t_pdg > 0 THEN 1 ELSE 0 END) AS valid_buckets,\n  SUM(CASE WHEN t_pdg <= 0 OR t_pdg IS NULL THEN 1 ELSE 0 END) AS nonpositive_or_null_buckets\nFROM readings_10min\nWHERE well = 'WELL-00001';",
+   "result": "2017-03-16 11:00:00|2017-03-17 16:40:00|15|132|264|4036"
+  },
+  {
+   "sql": "SELECT\n  COUNT(*) AS instance_bucket_rows,\n  COUNT(DISTINCT bucket_start) AS distinct_bucket_starts,\n  SUM(n_obs) AS observations_in_instance_rows,\n  ROUND(SUM(n_obs) / 3600.0, 6) AS hours_in_instance_rows,\n  ROUND(COUNT(DISTINCT bucket_start) * 600 / 3600.0, 6) AS distinct_bucket_span_hours\nFROM readings_10min\nWHERE well = 'WELL-00006';",
+   "result": "4804|4099|2834639|787.399722|683.166667"
+  },
+  {
+   "sql": "SELECT r.instance_id, i.event_class, i.start_ts, i.end_ts,\n       COUNT(*) AS valid_buckets, SUM(r.n_obs) AS valid_observations,\n       ROUND(AVG(r.t_pdg), 6) AS avg_t_pdg_c,\n       MIN(r.bucket_start) AS first_valid_bucket, MAX(r.bucket_start) AS last_valid_bucket\nFROM readings_10min r\nJOIN instances i ON i.instance_id = r.instance_id\nWHERE r.well = 'WELL-00001' AND r.t_pdg > 0\nGROUP BY r.instance_id, i.event_class, i.start_ts, i.end_ts\nORDER BY first_valid_bucket;",
+   "result": "WELL-00001_20170316110203|4|2017-03-16 11:02:03|2017-03-16 14:00:00|19|10678|114.7639|2017-03-16 11:00:00|2017-03-16 14:00:00\nWELL-00001_20170316130000|4|2017-03-16 13:00:00|2017-03-16 15:59:08|18|10749|114.7639|2017-03-16 13:00:00|2017-03-16 15:50:00\nWELL-00001_20170316150005|4|2017-03-16 15:00:05|2017-03-16 17:59:34|18|10770|114.7639|2017-03-16 15:00:00|2017-03-16 17:50:00\nWELL-00001_20170316170000|4|2017-03-16 17:00:00|2017-03-16 19:59:34|18|10775|114.7639|2017-03-16 17:00:00|2017-03-16 19:50:00\nWELL-00001_20170316190000|4|2017-03-16 19:00:00|2017-03-16 21:59:44|18|10785|114.7639|2017-03-16"
+  },
+  {
+   "sql": "WITH valid AS (\n  SELECT bucket_start, t_pdg, n_obs\n  FROM readings_10min\n  WHERE well = 'WELL-00001' AND t_pdg > 0\n),\ndedup AS (\n  SELECT bucket_start, AVG(t_pdg) AS t_pdg_c, SUM(n_obs) AS n_obs, COUNT(*) AS contributing_rows\n  FROM valid\n  GROUP BY bucket_start\n)\nSELECT\n  COUNT(*) AS distinct_valid_buckets,\n  SUM(contributing_rows) AS valid_instance_bucket_rows,\n  MIN(bucket_start) AS first_valid_bucket,\n  MAX(bucket_start) AS last_valid_bucket,\n  ROUND(AVG(t_pdg_c), 6) AS dedup_unweighted_avg_c,\n  ROUND(SUM(t_pdg_c * n_obs) * 1.0 / SUM(n_obs), 6) AS dedup_weighted_avg_c,\n  MAX(contributing_rows) AS max_rows_per_bucket\nFROM dedup;",
+   "result": "179|264|2017-03-16 11:00:00|2017-03-17 16:40:00|114.486607|114.574658|2"
+  },
+  {
+   "sql": "WITH valid AS (\n  SELECT bucket_start, t_pdg, n_obs, instance_id\n  FROM readings_10min\n  WHERE well = 'WELL-00001' AND t_pdg > 0\n),\ndedup AS (\n  SELECT bucket_start,\n         AVG(t_pdg) AS mean_t_pdg,\n         MAX(n_obs) AS max_n_obs,\n         MIN(n_obs) AS min_n_obs,\n         MAX(n_obs) - MIN(n_obs) AS n_obs_spread,\n         MAX(t_pdg) - MIN(t_pdg) AS temp_spread,\n         COUNT(*) AS rows_in_bucket\n  FROM valid\n  GROUP BY bucket_start\n)\nSELECT\n  ROUND(AVG(mean_t_pdg), 6) AS unweighted_bucket_avg_c,\n  ROUND(SUM(mean_t_pdg * max_n_obs) * 1.0 / SUM(max_n_obs), 6) AS weighted_dedup_avg_c,\n  SUM(max_n_obs) AS dedup_observations,\n  SUM(CASE WHEN rows_in_bucket > 1 THEN 1 ELSE 0 END) AS duplicated_buckets,\n  MAX(n_obs_spread) AS max_n_obs_spread,\n  MAX(temp_spread) AS max_temp_spread\nFROM dedup;",
+   "result": "114.486607|114.486289|107277|85|599|2.842170943040401e-14"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS severe_slugging_instances\nFROM instances\nWHERE well = 'WELL-00014'\n  AND event_class = (SELECT class FROM event_types WHERE name = 'severe_slugging');",
+   "result": "31"
+  },
+  {
+   "sql": "SELECT COUNT(DISTINCT well) AS wells_with_hydrate_in_production_line\nFROM instances\nWHERE event_class = (SELECT class FROM event_types WHERE name = 'hydrate_in_production_line');",
+   "result": "9"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS instances_beginning_in_2017\nFROM instances\nWHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01';",
+   "result": "726"
+  },
+  {
+   "sql": "SELECT ROUND(SUM(n_obs) / 3600.0, 6) AS recorded_observation_hours\nFROM instances\nWHERE well = 'WELL-00006';",
+   "result": "787.399722"
+  },
+  {
+   "sql": "WITH valid_buckets AS (\n  SELECT bucket_start, AVG(t_pdg) AS t_pdg_c\n  FROM readings_10min\n  WHERE well = 'WELL-00001' AND t_pdg > 0\n  GROUP BY bucket_start\n)\nSELECT COUNT(*) AS valid_distinct_buckets,\n       MIN(bucket_start) AS first_valid_bucket,\n       MAX(bucket_start) AS last_valid_bucket,\n       ROUND(AVG(t_pdg_c), 6) AS proxy_avg_downhole_temp_c\nFROM valid_buckets;",
+   "result": "179|2017-03-16 11:00:00|2017-03-17 16:40:00|114.486607"
+  },
+  {
+   "sql": "WITH ordered AS (\n  SELECT start_ts, end_ts,\n         MAX(end_ts) OVER (ORDER BY start_ts, end_ts ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prior_max_end\n  FROM instances\n  WHERE well = 'WELL-00006'\n),\nflagged AS (\n  SELECT start_ts, end_ts,\n         CASE WHEN prior_max_end IS NULL OR start_ts > prior_max_end THEN 1 ELSE 0 END AS new_group\n  FROM ordered\n),\ngrouped AS (\n  SELECT start_ts, end_ts,\n         SUM(new_group) OVER (ORDER BY start_ts, end_ts) AS grp\n  FROM flagged\n),\nmerged AS (\n  SELECT MIN(start_ts) AS merged_start, MAX(end_ts) AS merged_end\n  FROM grouped\n  GROUP BY grp\n)\nSELECT COUNT(*) AS merged_intervals,\n       ROUND(SUM((julianday(merged_end) - julianday(merged_start)) * 24.0), 6) AS union_duration_hours,\n       MIN(merged_start) AS first_merged_start,\n       MAX(merged_end) AS last_merged_end\nFROM merged;",
+   "result": "8|682.055278|2017-02-06 21:00:31|2018-06-21 23:56:30"
+  },
+  {
+   "sql": "SELECT\n  ROUND(SUM(t_pdg * n_obs) * 1.0 / SUM(n_obs), 6) AS proxy_weighted_avg_downhole_temp_c,\n  SUM(n_obs) AS valid_observations,\n  COUNT(*) AS valid_instance_buckets,\n  COUNT(DISTINCT bucket_start) AS distinct_valid_buckets,\n  MIN(bucket_start) AS first_valid_bucket,\n  MAX(bucket_start) AS last_valid_bucket\nFROM readings_10min\nWHERE well = 'WELL-00001' AND t_pdg > 0;",
+   "result": "114.574658|157371|264|179|2017-03-16 11:00:00|2017-03-17 16:40:00"
+  }
+ ]
+}

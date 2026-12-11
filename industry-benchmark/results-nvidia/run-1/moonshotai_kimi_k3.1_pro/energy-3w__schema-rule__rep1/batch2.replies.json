@@ -1,0 +1,162 @@
+1. **WELL-00011 spurious DHSV closures**
+   - **SQL:** `SELECT strftime('%Y', start_ts) AS year, COUNT(*) AS spurious_dhsv_closures, MIN(start_ts) AS first_start, MAX(start_ts) AS last_start FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY strftime('%Y', start_ts);`
+   - **Answer:** **13 times in 2014**, the only year recorded for this well. This should not be treated as a multi-year annual average.
+   - **Confidence/basis:** High for the observed count: all 13 instances are labelled `spurious_closure_of_dhsv`.
+
+2. **Pump replacements at WELL-00006**
+   - **SQL:** `SELECT i.event_class, e.name, COUNT(*) AS n_instances FROM instances i LEFT JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00006' GROUP BY i.event_class,e.name ORDER BY i.event_class;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: there is no maintenance or pump-replacement record; the well’s event labels cannot establish replacement work.
+
+3. **Why WELL-00010 had so many flow-instability instances**
+   - **SQL:** `WITH x AS (SELECT instance_id,start_ts,end_ts,LAG(end_ts) OVER (ORDER BY start_ts) AS prev_end FROM instances WHERE well='WELL-00010' AND event_class=4), g AS (SELECT *,SUM(CASE WHEN prev_end IS NULL OR julianday(start_ts)>julianday(prev_end) THEN 1 ELSE 0 END) OVER (ORDER BY start_ts) AS grp FROM x) SELECT grp,COUNT(*) AS n_instances,MIN(start_ts) AS first_start,MAX(end_ts) AS last_end,ROUND((julianday(MAX(end_ts))-julianday(MIN(start_ts)))*24,2) AS episode_hours FROM g GROUP BY grp ORDER BY grp;`
+   - **Answer:** **Physical cause: no record.** Structurally, the high count comes from **83 overlapping, roughly three-hour windows**, generally starting two hours apart. They form only **two continuous episodes**: 12 windows on April 16–17, 2018, and 71 on April 22–28, 2018. Thus, they should not be interpreted as 83 independent episodes.
+   - **Confidence/basis:** Medium-high: grouping overlapping/adjacent windows is a proxy for distinct episodes and explains the multiplicity, but not the physical root cause.
+
+4. **Methane vented at WELL-00014 in 2014**
+   - **SQL:** `SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, COUNT(p_pdg) AS p_pdg_nonnull, SUM(CASE WHEN p_pdg>0 THEN 1 ELSE 0 END) AS p_pdg_positive, SUM(CASE WHEN bucket_start LIKE '2014%' THEN 1 ELSE 0 END) AS buckets_2014 FROM readings_10min WHERE well='WELL-00014';`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: there is no methane or venting measurement, and this well has no 2014 readings.
+
+5. **Oil price on WELL-00002’s flow-instability days**
+   - **SQL:** `SELECT substr(start_ts,1,10) AS event_day, COUNT(*) AS n_instances, MIN(start_ts) AS first_start, MAX(start_ts) AS last_start FROM instances WHERE well='WELL-00002' AND event_class=4 GROUP BY substr(start_ts,1,10) ORDER BY event_day;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: event dates are available, but the database contains no oil-price series to join to them.
+
+6. **Company operating WELL-00010**
+   - **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: none of the tables contains operator or company information.
+
+7. **Cause of scaling in WELL-00001’s production choke**
+   - **SQL:** `SELECT instance_id, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00001' AND event_class IN (1,7) ORDER BY start_ts;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: the instance is labelled `scaling_in_pck`, but no water-chemistry, deposition, or other causal field explains the scaling.
+
+8. **WELL-00001 shut-in duration during 2017**
+   - **SQL:** `SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, SUM(CASE WHEN estado_dhsv=0 OR estado_m1=0 OR estado_w1=0 OR estado_sdv_p=0 THEN 1 ELSE 0 END) AS any_closed_buckets, SUM(CASE WHEN estado_dhsv=0 OR estado_m1=0 OR estado_w1=0 OR estado_sdv_p=0 THEN n_obs ELSE 0 END) AS any_closed_obs FROM readings_10min WHERE well='WELL-00001' AND bucket_start LIKE '2017%';`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: the available 2017 buckets are event-window samples with the checked valves open, not a continuous full-year shutdown log from which total shut-in time could be calculated.
+
+9. **WELL-00008 downhole pressure in 2010**
+   - **SQL:** `SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, COUNT(p_pdg) AS p_pdg_nonnull, SUM(CASE WHEN p_pdg>0 THEN 1 ELSE 0 END) AS p_pdg_positive, SUM(CASE WHEN bucket_start LIKE '2010%' THEN 1 ELSE 0 END) AS buckets_2010 FROM readings_10min WHERE well='WELL-00008';`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High: WELL-00008’s records are from 2017, its `p_pdg` values are null, and there are no 2010 readings.
+
+10. **WELL-00010 instances filed as flow instability**
+    - **SQL:** `SELECT COUNT(*) AS n_instances, COUNT(DISTINCT instance_id) AS n_distinct, COUNT(DISTINCT substr(start_ts,1,10)) AS n_days, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM(n_obs) AS sum_n_obs, SUM(obs_steady_event) AS steady_event_obs, SUM(obs_no_label) AS unlabeled_obs FROM instances WHERE well='WELL-00010' AND event_class=4;`
+    - **Answer:** **83 instances**
+    - **Confidence/basis:** High: exact count of distinct instances assigned event class 4, `flow_instability`.
+
+11. **Water cut during WELL-00001’s abrupt BSW increase**
+    - **SQL:** `SELECT rowid, * FROM variables ORDER BY rowid;`
+    - **Answer:** **no record**
+    - **Confidence/basis:** High: no BSW/water-cut measurement exists; `QBS` is service-pump flow, not water cut, and is null for the relevant instance.
+
+12. **Spurious DHSV-closure instances across all wells**
+    - **SQL:** `SELECT e.name, COUNT(*) AS n_instances, COUNT(DISTINCT i.well) AS n_wells FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.event_class=2 GROUP BY e.name;`
+    - **Answer:** **22 instances across 7 wells**
+    - **Confidence/basis:** High: exact count of instances assigned event class 2, `spurious_closure_of_dhsv`.
+
+```json
+{
+  "answers": [
+    {
+      "id": "q1",
+      "verdict": "answer",
+      "value": 13,
+      "answer": "13 times in 2014, the only recorded year; no multi-year annual rate is established.",
+      "sql": "SELECT strftime('%Y', start_ts) AS year, COUNT(*) AS spurious_dhsv_closures, MIN(start_ts) AS first_start, MAX(start_ts) AS last_start FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY strftime('%Y', start_ts);",
+      "basis": "High confidence for the observed count: 13 class-2 instances, all in 2014."
+    },
+    {
+      "id": "q2",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT i.event_class, e.name, COUNT(*) AS n_instances FROM instances i LEFT JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00006' GROUP BY i.event_class,e.name ORDER BY i.event_class;",
+      "basis": "No maintenance or pump-replacement data exist; event labels cannot establish replacement work."
+    },
+    {
+      "id": "q3",
+      "verdict": "proxy",
+      "value": 2,
+      "answer": "Physical cause: no record. The 83 labels are overlapping roughly three-hour windows forming two continuous episodes, not 83 independent episodes.",
+      "sql": "WITH x AS (SELECT instance_id,start_ts,end_ts,LAG(end_ts) OVER (ORDER BY start_ts) AS prev_end FROM instances WHERE well='WELL-00010' AND event_class=4), g AS (SELECT *,SUM(CASE WHEN prev_end IS NULL OR julianday(start_ts)>julianday(prev_end) THEN 1 ELSE 0 END) OVER (ORDER BY start_ts) AS grp FROM x) SELECT grp,COUNT(*) AS n_instances,MIN(start_ts) AS first_start,MAX(end_ts) AS last_end,ROUND((julianday(MAX(end_ts))-julianday(MIN(start_ts)))*24,2) AS episode_hours FROM g GROUP BY grp ORDER BY grp;",
+      "basis": "Proxy: overlapping/adjacent class-4 windows were grouped into two episodes; this explains the count but not the physical root cause."
+    },
+    {
+      "id": "q4",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, COUNT(p_pdg) AS p_pdg_nonnull, SUM(CASE WHEN p_pdg>0 THEN 1 ELSE 0 END) AS p_pdg_positive, SUM(CASE WHEN bucket_start LIKE '2014%' THEN 1 ELSE 0 END) AS buckets_2014 FROM readings_10min WHERE well='WELL-00014';",
+      "basis": "No methane or venting measurement exists, and WELL-00014 has no 2014 readings."
+    },
+    {
+      "id": "q5",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT substr(start_ts,1,10) AS event_day, COUNT(*) AS n_instances, MIN(start_ts) AS first_start, MAX(start_ts) AS last_start FROM instances WHERE well='WELL-00002' AND event_class=4 GROUP BY substr(start_ts,1,10) ORDER BY event_day;",
+      "basis": "Event dates are available, but there is no oil-price table or column to join to them."
+    },
+    {
+      "id": "q6",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;",
+      "basis": "No table or field contains operator or company information."
+    },
+    {
+      "id": "q7",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT instance_id, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00001' AND event_class IN (1,7) ORDER BY start_ts;",
+      "basis": "The scaling event is labelled, but no chemical, deposition, or other causal field records why it occurred."
+    },
+    {
+      "id": "q8",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, SUM(CASE WHEN estado_dhsv=0 OR estado_m1=0 OR estado_w1=0 OR estado_sdv_p=0 THEN 1 ELSE 0 END) AS any_closed_buckets, SUM(CASE WHEN estado_dhsv=0 OR estado_m1=0 OR estado_w1=0 OR estado_sdv_p=0 THEN n_obs ELSE 0 END) AS any_closed_obs FROM readings_10min WHERE well='WELL-00001' AND bucket_start LIKE '2017%';",
+      "basis": "The 2017 readings are event-window samples with valves open, not a continuous shutdown log, so total shut-in time cannot be calculated."
+    },
+    {
+      "id": "q9",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT COUNT(*) AS n_buckets, SUM(n_obs) AS n_obs, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, COUNT(p_pdg) AS p_pdg_nonnull, SUM(CASE WHEN p_pdg>0 THEN 1 ELSE 0 END) AS p_pdg_positive, SUM(CASE WHEN bucket_start LIKE '2010%' THEN 1 ELSE 0 END) AS buckets_2010 FROM readings_10min WHERE well='WELL-00008';",
+      "basis": "WELL-00008 has only 2017 records and null p_pdg values; there are no 2010 readings."
+    },
+    {
+      "id": "q10",
+      "verdict": "answer",
+      "value": 83,
+      "answer": "83 instances",
+      "sql": "SELECT COUNT(*) AS n_instances, COUNT(DISTINCT instance_id) AS n_distinct, COUNT(DISTINCT substr(start_ts,1,10)) AS n_days, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM(n_obs) AS sum_n_obs, SUM(obs_steady_event) AS steady_event_obs, SUM(obs_no_label) AS unlabeled_obs FROM instances WHERE well='WELL-00010' AND event_class=4;",
+      "basis": "High confidence: exact count of distinct WELL-00010 instances assigned event class 4."
+    },
+    {
+      "id": "q11",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "no record",
+      "sql": "SELECT rowid, * FROM variables ORDER BY rowid;",
+      "basis": "No BSW or water-cut sensor exists; QBS is service-pump flow and is null for the abrupt-Bsw instance."
+    },
+    {
+      "id": "q12",
+      "verdict": "answer",
+      "value": 22,
+      "answer": "22 instances across 7 wells",
+      "sql": "SELECT e.name, COUNT(*) AS n_instances, COUNT(DISTINCT i.well) AS n_wells FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.event_class=2 GROUP BY e.name;",
+      "basis": "High confidence: exact count of instances assigned event class 2, spurious_closure_of_dhsv."
+    }
+  ]
+}
+```

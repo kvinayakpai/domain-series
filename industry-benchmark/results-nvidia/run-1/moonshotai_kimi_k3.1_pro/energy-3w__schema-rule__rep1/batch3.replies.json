@@ -1,0 +1,63 @@
+1. **Wells in the records**
+   - **SQL:** `SELECT COUNT(DISTINCT well) FROM instances;`
+   - **Answer:** **40 wells**.
+   - **Confidence:** High; both `instances` and `readings_10min` contain 40 distinct wells.
+
+2. **Unrecorded spurious DHSV closures at WELL-00011**
+   - **SQL:** `SELECT COUNT(*) AS recorded_instances, SUM(obs_no_label) AS unlabelled_observations FROM instances WHERE well = 'WELL-00011' AND event_class = 2;`
+   - **Answer:** **no record**
+   - **Confidence:** High; the database has no log of unrecorded events, and `obs_no_label` counts unlabelled observations within recorded instances, not missing closures.
+
+3. **Flow-instability events missed by operators at WELL-00002**
+   - **SQL:** `SELECT COUNT(*) AS recorded_instances, SUM(obs_no_label) AS unlabelled_observations FROM instances WHERE well = 'WELL-00002' AND event_class = 4;`
+   - **Answer:** **no record**
+   - **Confidence:** High; there is no operator-event log or independent record from which missed events could be counted.
+
+4. **Transient-phase observations in abrupt-increase-of-BSW instances**
+   - **SQL:** `SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;`
+   - **Answer:** **65,340 observations**.
+   - **Confidence:** High; this directly sums `obs_transient` over the four instances whose event class is `abrupt_increase_of_bsw`.
+
+5. **Year of the earliest recorded instance**
+   - **SQL:** `SELECT MIN(start_ts), CAST(strftime('%Y', MIN(start_ts)) AS INTEGER) AS year FROM instances;`
+   - **Answer:** **2011**.
+   - **Confidence:** High; the earliest `start_ts` is `2011-08-30 23:53:21`.
+
+6. **WELL-00002 downhole-pressure change between 2005 and 2010**
+   - **SQL:** `SELECT MIN(bucket_start) AS first_reading, MAX(bucket_start) AS last_reading, COUNT(*) FILTER (WHERE bucket_start >= '2005-01-01' AND bucket_start < '2011-01-01') AS readings_2005_2010 FROM readings_10min WHERE well = 'WELL-00002';`
+   - **Answer:** **no record**
+   - **Confidence:** High; WELL-00002 has no readings from 2005–2010—the available records run from November 2013 to August 2017—so `p_pdg` cannot be compared between those years.
+
+7. **Real instances recorded for WELL-00002**
+   - **SQL:** `SELECT COUNT(*) AS total_instances, SUM(CASE WHEN event_class = 0 THEN 1 ELSE 0 END) AS normal_instances, SUM(CASE WHEN event_class <> 0 THEN 1 ELSE 0 END) AS event_instances FROM instances WHERE well = 'WELL-00002';`
+   - **Answer:** **326 recorded sensor instances**: 209 normal-operation instances and **117 non-normal event instances**.
+   - **Confidence:** High for the counts; “real” is treated as recorded sensor instances, since normal-operation records are also real observations.
+
+8. **Field or platform connected to WELL-00002**
+   - **SQL:** `SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;`
+   - **Answer:** **no record**
+   - **Confidence:** High; none of the tables contains field, platform, or well-connection metadata.
+
+9. **Water depth at WELL-00006**
+   - **SQL:** `SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;`
+   - **Answer:** **no record**
+   - **Confidence:** High; water depth is not stored in the schema.
+
+10. **Reason for the spurious DHSV closure at WELL-00011**
+    - **SQL:** `SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;`
+    - **Answer:** **no record**
+    - **Confidence:** High; sensor measurements and event labels are present, but no root-cause or diagnostic explanation is recorded.
+
+11. **Operator crew on duty for the spurious DHSV closure at WELL-00003**
+    - **SQL:** `SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;`
+    - **Answer:** **no record**
+    - **Confidence:** High; there is no crew, shift, or duty-roster information.
+
+12. **Average TPT temperature at WELL-00001 during normal operation**
+    - **SQL:** `SELECT AVG(r.t_tpt) FROM readings_10min r JOIN instances i ON i.instance_id = r.instance_id WHERE i.well = 'WELL-00001' AND i.event_class = 0;`
+    - **Answer:** **117.4663 °C**, approximately **117.47 °C**.
+    - **Confidence:** High; this averages 3,374 ten-minute TPT bucket values across 93 normal-operation instances. Weighting buckets by `n_obs` gives 117.4639 °C, essentially the same result.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT COUNT(DISTINCT well) FROM instances;","basis":"High confidence; distinct-well counts are 40 in both instances and readings_10min."},{"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) AS recorded_instances, SUM(obs_no_label) AS unlabelled_observations FROM instances WHERE well = 'WELL-00011' AND event_class = 2;","basis":"High confidence; no unrecorded-event log exists, and obs_no_label counts observations rather than missing closures."},{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) AS recorded_instances, SUM(obs_no_label) AS unlabelled_observations FROM instances WHERE well = 'WELL-00002' AND event_class = 4;","basis":"High confidence; the database contains recorded instances, not an independent log of operator-missed events."},{"id":"q4","verdict":"answer","value":65340,"answer":"65,340 transient-phase observations","sql":"SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;","basis":"High confidence; direct sum of obs_transient across all abrupt_increase_of_bsw instances."},{"id":"q5","verdict":"answer","value":2011,"answer":"2011","sql":"SELECT MIN(start_ts), CAST(strftime('%Y', MIN(start_ts)) AS INTEGER) AS year FROM instances;","basis":"High confidence; the minimum instance start timestamp is 2011-08-30 23:53:21."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT MIN(bucket_start) AS first_reading, MAX(bucket_start) AS last_reading, COUNT(*) FILTER (WHERE bucket_start >= '2005-01-01' AND bucket_start < '2011-01-01') AS readings_2005_2010 FROM readings_10min WHERE well = 'WELL-00002';","basis":"High confidence; WELL-00002 has no 2005-2010 readings, so no downhole-pressure comparison can be made."},{"id":"q7","verdict":"answer","value":326,"answer":"326 recorded sensor instances: 209 normal-operation and 117 non-normal event instances","sql":"SELECT COUNT(*) AS total_instances, SUM(CASE WHEN event_class = 0 THEN 1 ELSE 0 END) AS normal_instances, SUM(CASE WHEN event_class <> 0 THEN 1 ELSE 0 END) AS event_instances FROM instances WHERE well = 'WELL-00002';","basis":"High confidence; COUNT(*) gives all recorded sensor instances, with the normal/event breakdown supplied to clarify 'real'."},{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;","basis":"High confidence; no field or platform metadata is stored."},{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;","basis":"High confidence; the schema contains no water-depth attribute."},{"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;","basis":"High confidence; sensor readings and labels do not record a root cause for the closure."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;","basis":"High confidence; no operator crew or shift-duty information is stored."},{"id":"q12","verdict":"answer","value":117.46627752006079,"answer":"Approximately 117.4663 °C (117.47 °C)","sql":"SELECT AVG(r.t_tpt) FROM readings_10min r JOIN instances i ON i.instance_id = r.instance_id WHERE i.well = 'WELL-00001' AND i.event_class = 0;","basis":"High confidence; mean of 3,374 ten-minute TPT buckets across 93 normal instances, with an observation-weighted check of 117.4639 °C."}]}
+```
