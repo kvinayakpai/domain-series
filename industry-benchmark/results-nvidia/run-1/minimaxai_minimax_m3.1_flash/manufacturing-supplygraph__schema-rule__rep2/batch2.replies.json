@@ -1,0 +1,53 @@
+## Final answers
+
+**1. Zero-delivery days for SOS002L09P in July 2023 — 1 day (2023‑07‑01).**
+SQL: `SELECT COUNT(*) AS delivery_rows_july, SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) AS zero_rows, GROUP_CONCAT(CASE WHEN units=0 THEN date END) AS zero_dates FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31';`
+High confidence: all 31 July days have a delivery row and exactly one has units = 0 (1 July).
+
+**2. Largest one-day production total — 74,082 units (5 January 2023).**
+SQL: `SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 5;`
+High confidence: daily sums across all 41 products; 5 Jan is the unique maximum.
+
+**3. SOS001L12P production in 2022 — no record.**
+SQL: `SELECT MIN(date) AS min_d, MAX(date) AS max_d FROM daily_flows;` (plus the 2023 production query)
+Certain: the table's earliest date is 2023‑01‑01, so no 2022 rows exist.
+
+**4. Products in group code S — 14.**
+SQL: `SELECT COUNT(*) AS rows_s, COUNT(DISTINCT product) AS distinct_products FROM products WHERE group_code='S';`
+High confidence: 14 rows and 14 distinct products (the only duplicate in `products` is POP001L12P, group P).
+
+**5. OEE of production lines in March 2023 — no record.**
+SQL: none (schema inspected via `sqlite_master`; flow types enumerated with `SELECT flow, COUNT(*) ... GROUP BY flow`)
+Certain: the database holds only four flow types (production, factory_issue, delivery_to_distributor, sales_order) with units/weight — no availability, performance, quality or downtime data from which OEE could be computed.
+
+**6. Distributor orders rejected by the factory in June 2023 — no record.**
+SQL: none (flow-type enumeration query above)
+Certain: there is no rejection/return flow and no order-status field; only production, factory issue, delivery and sales order quantities exist.
+
+**7. Total deliveries to distributors in December 2023 — no record.**
+SQL: `SELECT MIN(date) AS min_d, MAX(date) AS max_d FROM daily_flows;`
+Certain: data ends 2023‑08‑09, so December 2023 is outside the record set.
+
+**8. SOS001L12P produced 1 Jan–9 Aug 2023 — 1,653,279 units.**
+SQL: `SELECT SUM(units) AS units_produced FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+High confidence: direct sum of the production flow over the full 221-day window.
+
+**9. Plant(s) that produced the units made on 5 January 2023 — 25 plants: 1901, 1903, 1911–1922, 2103, 2111–2122.**
+SQL: `SELECT GROUP_CONCAT(DISTINCT ps.plant) AS plants, COUNT(DISTINCT ps.plant) AS n_plants, COUNT(DISTINCT d.product) AS n_products_with_production FROM daily_flows d JOIN product_sites ps ON ps.product=d.product WHERE d.flow='production' AND d.date='2023-01-05' AND d.units>0;`
+High confidence: production on that date covers 20 products mapped to 25 distinct plants, so the answer is not a single plant.
+
+**10. Why SOS005L04P sales orders exceeded deliveries in June 2023 — orders (175,873.5 units) outran that month's production (173,190) and factory issues to distributors (139,455), so deliveries (165,442.5) were served partly from existing finished-goods stock; orders exceeded deliveries on 14 of 30 days (55,900 units on those days).**
+SQL: `SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS so_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow='factory_issue' THEN units ELSE 0 END) AS factory_issues FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30';` (plus the daily gap query)
+Medium-high confidence: the flow arithmetic supports the stock/shortfall explanation; the database holds no explicit reason codes, so the cause is inferred from the flow balances.
+
+**11. Sales lost because SO0001L12P was not produced — 34.869 units (35 units ordered, only 0.131 delivered).**
+SQL: `SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS so_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS produced_units FROM daily_flows WHERE product='SO0001L12P';`
+Medium confidence: production is 0 on all 221 days, 35 units were ordered and 0.131 units delivered, so 34.869 units of orders went unfulfilled (if "lost sales" is read as total orders placed, the figure is 35).
+
+**12. Customers who complained about POV002L09P deliveries in June 2023 — no record.**
+SQL: none (schema inspected via `sqlite_master`; flow types enumerated with `SELECT flow, COUNT(*) ... GROUP BY flow`)
+Certain: there is no customer, complaint, or order-status table/field anywhere in the database.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":1,"answer":"1 day (2023-07-01)","sql":"SELECT COUNT(*) AS delivery_rows_july, SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) AS zero_rows, GROUP_CONCAT(CASE WHEN units=0 THEN date END) AS zero_dates FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31';","basis":"All 31 July days have a delivery row for SOS002L09P and only 2023-07-01 has units = 0."},{"id":"q2","verdict":"answer","value":74082,"answer":"74,082 units on 2023-01-05","sql":"SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 5;","basis":"Daily production sums across all 41 products; 2023-01-05 is the unique maximum at 74,082 units."},{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT MIN(date) AS min_d, MAX(date) AS max_d FROM daily_flows;","basis":"daily_flows starts on 2023-01-01, so no 2022 production rows exist for SOS001L12P."},{"id":"q4","verdict":"answer","value":14,"answer":"14 products","sql":"SELECT COUNT(*) AS rows_s, COUNT(DISTINCT product) AS distinct_products FROM products WHERE group_code='S';","basis":"products table has 14 rows and 14 distinct products with group_code = 'S'."},{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"Schema has only four flow types (production, factory_issue, delivery_to_distributor, sales_order) with units/weight and no availability, performance or quality data needed for OEE."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No rejection/return flow or order-status field exists; only production, factory issue, delivery and sales order quantities are stored."},{"id":"q7","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT MIN(date) AS min_d, MAX(date) AS max_d FROM daily_flows;","basis":"Data ends 2023-08-09, so December 2023 deliveries are outside the record set."},{"id":"q8","verdict":"answer","value":1653279,"answer":"1,653,279 units","sql":"SELECT SUM(units) AS units_produced FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Direct sum of the production flow for SOS001L12P over the full 221-day window."},{"id":"q9","verdict":"answer","value":null,"answer":"25 plants: 1901, 1903, 1911-1922, 2103, 2111-2122","sql":"SELECT GROUP_CONCAT(DISTINCT ps.plant) AS plants, COUNT(DISTINCT ps.plant) AS n_plants, COUNT(DISTINCT d.product) AS n_products_with_production FROM daily_flows d JOIN product_sites ps ON ps.product=d.product WHERE d.flow='production' AND d.date='2023-01-05' AND d.units>0;","basis":"Production on 2023-01-05 covers 20 products whose product_sites mapping spans 25 distinct plants, so no single plant applies."},{"id":"q10","verdict":"answer","value":null,"answer":"June orders (175,873.5 units) exceeded deliveries (165,442.5) because production (173,190) was below the order book and factory issues (139,455) were below deliveries, so deliveries drew on existing finished-goods stock; orders exceeded deliveries on 14 of 30 days.","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS so_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow='factory_issue' THEN units ELSE 0 END) AS factory_issues FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"Flow balances for SOS005L04P in June 2023 (plus daily gap query) show insufficient current production and issues relative to orders, with deliveries exceeding issues; no explicit reason codes exist so the cause is inferred."},{"id":"q11","verdict":"answer","value":34.869,"answer":"34.869 units of sales lost (35 units ordered, 0.131 delivered)","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS so_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS produced_units FROM daily_flows WHERE product='SO0001L12P';","basis":"SO0001L12P has zero production on all 221 days, 35 units of sales orders and only 0.131 units delivered, leaving 34.869 units unfulfilled (35 if lost sales is read as total orders placed)."},{"id":"q12","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"The database contains no customer, complaint or order-status table/field, so no complaint records exist for POV002L09P."}]}
+```
