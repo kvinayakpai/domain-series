@@ -1,0 +1,65 @@
+## Final answers
+
+**Q1 — Severe-slugging instances at WELL-00014**
+SQL: `SELECT COUNT(*) FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00014' AND e.name='severe_slugging';`
+Answer: **31**
+Confidence: High — direct count of instances joined to the event-type label 'severe_slugging'.
+
+**Q2 — WELL-00001 daily oil production (bbl) in Feb 2017**
+SQL: `SELECT COUNT(*) AS rows_feb17, COUNT(qbs) AS qbs_nonnull, COUNT(qgl) AS qgl_nonnull, AVG(qbs) AS avg_qbs, AVG(qgl) AS avg_qgl FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-02-01' AND bucket_start < '2017-03-01';`
+Answer: **No record** — the database holds no oil production/volume column; `qbs` (service-pump flow) is NULL in every row of the whole table and `qgl` is gas-lift flow (m³/s), so barrels/day cannot be derived.
+Confidence: High — schema and null checks confirm no production variable exists.
+
+**Q3 — Lifting cost per barrel at WELL-00005**
+SQL: `SELECT * FROM variables ORDER BY "column";`
+Answer: **No record** — the only variables are sensor readings (pressures, temperatures, valve states, flow rates); no cost, tariff or lifting-cost field exists.
+Confidence: High — full variable dictionary inspected.
+
+**Q4 — Root cause of hydrate in the production line at WELL-00019**
+SQL: `SELECT * FROM variables ORDER BY "column";`
+Answer: **No record** — WELL-00019 has 4 instances labelled 'hydrate_in_production_line', but no table stores a cause/root-cause attribute; only the event label exists.
+Confidence: High — no cause column in any table.
+
+**Q5 — Oil production deferred at WELL-00002 by flow instability**
+SQL: `SELECT well, COUNT(*) n_rows, SUM(qgl>0) qgl_pos_rows, MAX(qgl) max_qgl, COUNT(qbs) qbs_nonnull FROM readings_10min GROUP BY well ORDER BY well;`
+Answer: **No record** — no oil production or deferral-volume data exist (qbs NULL for all wells; only gas-lift flow available), so deferred barrels cannot be quantified.
+Confidence: High — no production/deferral field exists.
+
+**Q6 — Hydrate events prevented by chemical injection in 2017**
+SQL: `SELECT * FROM variables ORDER BY "column";`
+Answer: **No record** — there is no chemical-injection variable, mitigation flag or prevention counter; only event labels for hydrate in production/service line.
+Confidence: High — schema contains no injection/prevention data.
+
+**Q7 — Total observation hours for WELL-00006**
+SQL: `SELECT COUNT(*) n_inst, SUM(i.n_obs) AS sum_inst_n_obs, SUM((julianday(i.end_ts)-julianday(i.start_ts))*24) AS sum_span_hours, SUM(i.n_obs)/3600.0 AS hours_from_n_obs FROM instances i WHERE i.well='WELL-00006';`
+Answer: **≈787.4 hours** (2,834,639 seconds of observations over 117 instances; instance start/end spans give 787.37 h, confirming the seconds interpretation).
+Confidence: High — n_obs matches 600 s per 10-minute bucket and the summed instance durations agree.
+
+**Q8 — Average downhole temperature of WELL-00001 over its producing life**
+SQL: `SELECT AVG(t_pdg) AS avg_raw, AVG(CASE WHEN t_pdg <> -999 THEN t_pdg END) AS avg_excl_sentinel, AVG(CASE WHEN t_pdg > 0 THEN t_pdg END) AS avg_valid, COUNT(CASE WHEN t_pdg > 0 THEN 1 END) AS n_valid, COUNT(*) AS n_rows FROM readings_10min WHERE well='WELL-00001';`
+Answer: **≈114.58 °C** (mean of the 264 valid T-PDG readings; the remaining 4,036 rows are fill values of 0 or the −999 sentinel, whose raw mean of −215.84 °C is a data artefact).
+Confidence: Medium-high — valid downhole gauge data exist only for March 2017, so this is the average of the genuine measurements rather than a true whole-life mean.
+
+**Q9 — Distinct wells with a hydrate-in-production-line instance**
+SQL: `SELECT COUNT(DISTINCT i.well) AS wells_hydrate_prod_line FROM instances i JOIN event_types e ON e.class=i.event_class WHERE e.name='hydrate_in_production_line';`
+Answer: **9 wells** (WELL-00019, 00025, 00026, 00027, 00028, 00029, 00030, 00031, 00032).
+Confidence: High — direct distinct count on the event label.
+
+**Q10 — Extra production at WELL-00014 without severe slugging**
+SQL: `SELECT e.name AS event, COUNT(DISTINCT i.instance_id) AS n_inst, SUM(i.n_obs)/3600.0 AS hours, AVG(r.qgl) AS avg_qgl, SUM(r.qgl) AS sum_qgl FROM instances i JOIN event_types e ON e.class=i.event_class LEFT JOIN readings_10min r ON r.instance_id=i.instance_id WHERE i.well='WELL-00014' GROUP BY e.name;`
+Answer: **No record** — the database stores no oil production volumes (qbs is NULL everywhere), so the counterfactual cannot be quantified; only gas-lift flow (qgl) is available, which is not oil production.
+Confidence: High — no production field exists to support the counterfactual.
+
+**Q11 — Instances beginning in 2017**
+SQL: `SELECT COUNT(*) AS n_instances_2017 FROM instances WHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01';`
+Answer: **726**
+Confidence: High — direct count on start_ts year.
+
+**Q12 — Expert who labelled the scaling event at WELL-00001**
+SQL: `SELECT i.instance_id, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00001' AND e.name='scaling_in_pck';`
+Answer: **No record** — there is exactly one scaling_in_pck instance (WELL-00001_20170226130146), but no table stores a labeller/expert identity.
+Confidence: High — no annotator field exists in the schema.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":31,"answer":"31 instances","sql":"SELECT COUNT(*) FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00014' AND e.name='severe_slugging';","basis":"Direct count of WELL-00014 instances joined to the 'severe_slugging' event label."},{"id":"q2","verdict":"no_record","value":null,"answer":"No record - no oil production data","sql":"SELECT COUNT(*) AS rows_feb17, COUNT(qbs) AS qbs_nonnull, COUNT(qgl) AS qgl_nonnull, AVG(qbs) AS avg_qbs, AVG(qgl) AS avg_qgl FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-02-01' AND bucket_start < '2017-03-01';","basis":"Feb-2017 rows have qbs entirely NULL and qgl (gas-lift flow) all zero; no oil volume/barrel column exists."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record - no lifting cost data","sql":"SELECT * FROM variables ORDER BY \"column\";","basis":"Variable dictionary contains only sensor channels (pressure, temperature, valve states, flow); no cost field."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record - no root cause recorded","sql":"SELECT * FROM variables ORDER BY \"column\";","basis":"WELL-00019 has 4 'hydrate_in_production_line' instances but no table stores a cause attribute."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record - deferred oil volume not recorded","sql":"SELECT well, COUNT(*) n_rows, SUM(qgl>0) qgl_pos_rows, MAX(qgl) max_qgl, COUNT(qbs) qbs_nonnull FROM readings_10min GROUP BY well ORDER BY well;","basis":"No oil production or deferral-volume field exists (qbs NULL for all wells); only gas-lift flow is stored."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record - chemical injection not recorded","sql":"SELECT * FROM variables ORDER BY \"column\";","basis":"No chemical-injection variable or prevention flag exists; only hydrate event labels are stored."},{"id":"q7","verdict":"answer","value":787.4,"answer":"About 787.4 hours of observations","sql":"SELECT COUNT(*) n_inst, SUM(i.n_obs) AS sum_inst_n_obs, SUM((julianday(i.end_ts)-julianday(i.start_ts))*24) AS sum_span_hours, SUM(i.n_obs)/3600.0 AS hours_from_n_obs FROM instances i WHERE i.well='WELL-00006';","basis":"Sum of n_obs (2,834,639 s) over 117 WELL-00006 instances divided by 3600; instance start/end spans give 787.37 h, confirming units."},{"id":"q8","verdict":"answer","value":114.58,"answer":"About 114.58 degrees C","sql":"SELECT AVG(t_pdg) AS avg_raw, AVG(CASE WHEN t_pdg <> -999 THEN t_pdg END) AS avg_excl_sentinel, AVG(CASE WHEN t_pdg > 0 THEN t_pdg END) AS avg_valid, COUNT(CASE WHEN t_pdg > 0 THEN 1 END) AS n_valid, COUNT(*) AS n_rows FROM readings_10min WHERE well='WELL-00001';","basis":"Mean of the 264 valid T-PDG downhole readings; other rows are 0/-999 fill values (raw mean -215.84 C is an artefact), and valid data exist only for March 2017."},{"id":"q9","verdict":"answer","value":9,"answer":"9 distinct wells","sql":"SELECT COUNT(DISTINCT i.well) AS wells_hydrate_prod_line FROM instances i JOIN event_types e ON e.class=i.event_class WHERE e.name='hydrate_in_production_line';","basis":"Distinct wells with at least one 'hydrate_in_production_line' instance: 00019, 00025-00032."},{"id":"q10","verdict":"no_record","value":null,"answer":"No record - counterfactual production cannot be quantified","sql":"SELECT e.name AS event, COUNT(DISTINCT i.instance_id) AS n_inst, SUM(i.n_obs)/3600.0 AS hours, AVG(r.qgl) AS avg_qgl, SUM(r.qgl) AS sum_qgl FROM instances i JOIN event_types e ON e.class=i.event_class LEFT JOIN readings_10min r ON r.instance_id=i.instance_id WHERE i.well='WELL-00014' GROUP BY e.name;","basis":"Only gas-lift flow (qgl) is stored for WELL-00014; no oil production volumes exist, so the avoided-production counterfactual is unsupported."},{"id":"q11","verdict":"answer","value":726,"answer":"726 instances","sql":"SELECT COUNT(*) AS n_instances_2017 FROM instances WHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01';","basis":"Direct count of instances whose start_ts falls in calendar year 2017."},{"id":"q12","verdict":"no_record","value":null,"answer":"No record - no expert/labeller recorded","sql":"SELECT i.instance_id, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00001' AND e.name='scaling_in_pck';","basis":"One scaling_in_pck instance exists for WELL-00001 but no table stores an annotator/expert identity."}]}
+```

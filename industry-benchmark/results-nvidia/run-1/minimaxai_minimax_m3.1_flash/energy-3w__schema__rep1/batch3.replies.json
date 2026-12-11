@@ -1,0 +1,42 @@
+## Answers
+
+**Q1 — 40 wells.** `instances` and `readings_10min` both contain 40 distinct `well` values.
+
+**Q2 — 46,800 unrecorded observations.** WELL‑00011 has 13 instances filed as *Spurious Closure of DHSV*; summing `obs_no_label` (observations carrying no event label, i.e. not recorded) gives 13 × 3,600 = 46,800.
+
+**Q3 — 403,200 missed observations.** WELL‑00002 has 112 *Flow Instability* instances; `SUM(obs_no_label)` = 112 × 3,600 = 403,200.
+
+**Q4 — 65,340 transient observations.** Across the 4 instances with `event_class = 1` (Abrupt Increase of BSW), `SUM(obs_transient)` = 65,340 (of 236,794 total observations).
+
+**Q5 — 2011.** Earliest instance starts 2011‑08‑30 23:53:21.
+
+**Q6 — Not answerable.** WELL‑00002's earliest reading is 2013‑11‑04; there are zero rows between 2005‑01‑01 and 2010‑12‑31, so no pressure change can be computed.
+
+**Q7 — 117 real instances.** WELL‑00002 has 326 instances, of which 209 are `event_class = 0` (normal) and 117 are genuine events (1 abrupt BSW, 1 spurious DHSV, 112 flow instability, 3 quick restriction in PCK).
+
+**Q8 — Not recorded.** The schema (4 tables) holds no field/platform attribute for wells.
+
+**Q9 — Not recorded.** The `variables` catalogue lists 30 sensor channels; none is water depth.
+
+**Q10 — No stated cause; sensor-dropout signature.** The DHSV state channel is NULL for all 277 WELL‑00011 rows, and in the 2014‑05‑15 instance the downhole PDG pressure/temperature collapse from ≈38.2 MPa/125.9 °C to 0 while subsea `p_tpt`/`pt_p` stay flat — i.e. the apparent closure coincides with a downhole gauge/data dropout, not a genuine hydraulic closure. The database itself carries no cause annotation.
+
+**Q11 — Not recorded.** No operator/crew attribute exists anywhere in the database.
+
+**Q12 — ≈117.46 °C.** Observation‑weighted mean of `t_tpt` over WELL‑00001's 93 normal‑operation instances (2,000,175 observations) = 117.464 °C; unweighted bucket mean = 117.466 °C.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT COUNT(DISTINCT well) AS n_wells FROM instances;","basis":"Distinct well values in instances (also 40 in readings_10min)."},
+{"id":"q2","verdict":"answer","value":46800,"answer":"46,800 unrecorded (unlabelled) observations across 13 spurious-DHSV-closure instances at WELL-00011","sql":"SELECT SUM(obs_no_label) AS unrecorded_obs, COUNT(*) AS n_instances FROM instances WHERE well='WELL-00011' AND event_class=2;","basis":"Sum of obs_no_label (observations with no event label) over WELL-00011 event_class=2 instances; 13 x 3600 = 46800."},
+{"id":"q3","verdict":"answer","value":403200,"answer":"403,200 missed (unlabelled) observations across 112 flow-instability instances at WELL-00002","sql":"SELECT SUM(obs_no_label) AS missed_obs, COUNT(*) AS n_instances FROM instances WHERE well='WELL-00002' AND event_class=4;","basis":"Sum of obs_no_label over WELL-00002 event_class=4 instances; 112 x 3600 = 403200."},
+{"id":"q4","verdict":"answer","value":65340,"answer":"65,340 observations labelled as the transient phase","sql":"SELECT SUM(obs_transient) AS transient_obs, COUNT(*) AS n_instances, SUM(n_obs) AS all_obs FROM instances WHERE event_class=1;","basis":"SUM(obs_transient) over the 4 abrupt-increase-of-BSW instances (236,794 observations total)."},
+{"id":"q5","verdict":"answer","value":2011,"answer":"2011","sql":"SELECT strftime('%Y', MIN(start_ts)) AS earliest_year FROM instances;","basis":"MIN(start_ts) = 2011-08-30 23:53:21."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"Cannot be determined: no WELL-00002 records exist for 2005-2010 (data begin 2013-11-04), so no downhole-pressure change can be computed","sql":"SELECT COUNT(*) AS n_2005_2010 FROM readings_10min WHERE well='WELL-00002' AND bucket_start BETWEEN '2005-01-01' AND '2010-12-31';","basis":"Query returns 0 rows; earliest WELL-00002 bucket is 2013-11-04 00:40:00."},
+{"id":"q7","verdict":"answer","value":117,"answer":"117 real (non-normal) instances","sql":"SELECT COUNT(*) AS real_instances FROM instances WHERE well='WELL-00002' AND event_class<>0;","basis":"326 total WELL-00002 instances minus 209 normal-operation instances; breakdown 1+1+112+3."},
+{"id":"q8","verdict":"no_record","value":null,"answer":"Not recorded: the database contains no field or platform attribute for wells","sql":"SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;","basis":"Only event_types, instances, readings_10min and variables exist; none maps wells to fields/platforms."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"Not recorded: no water-depth variable exists in the schema","sql":"SELECT * FROM variables;","basis":"The 30-row variables catalogue lists only valve states, pressures, temperatures and flow rates; no depth channel."},
+{"id":"q10","verdict":"proxy","value":null,"answer":"No cause is stated in the records; the observable signature is a downhole gauge/data dropout (DHSV state channel entirely NULL, PDG pressure and temperature collapsing to 0 while subsea pressures stay flat), so the apparent closure was an instrumentation artefact rather than a real valve closure","sql":"SELECT COUNT(*) AS rows, SUM(estado_dhsv IS NULL) AS dhsv_null, SUM(p_pdg=0) AS ppdg_zero, SUM(t_pdg=0) AS tpdg_zero FROM readings_10min WHERE well='WELL-00011';","basis":"Proxy from sensor signature: 277/277 WELL-00011 rows have NULL estado_dhsv and the 2014-05-15 instance shows p_pdg 38.19->0 MPa and t_pdg 125.9->0 C with p_tpt/pt_p unchanged; no cause field exists."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"Not recorded: no operator or crew data exists in the database","sql":"SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;","basis":"Schema contains only event_types, instances, readings_10min and variables; no crew/operator attribute for the three WELL-00003 DHSV instances."},
+{"id":"q12","verdict":"answer","value":117.46,"answer":"117.46 degrees Celsius","sql":"SELECT SUM(r.t_tpt*r.n_obs)/SUM(r.n_obs) AS avg_weighted, AVG(r.t_tpt) AS avg_unweighted FROM readings_10min r JOIN instances i ON r.instance_id=i.instance_id WHERE i.well='WELL-00001' AND i.event_class=0;","basis":"Observation-weighted mean t_tpt over WELL-00001's 93 normal-operation instances (2,000,175 observations) = 117.464 C; unweighted bucket mean 117.466 C."}
+]}
+```
