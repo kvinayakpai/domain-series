@@ -1,0 +1,35 @@
+I now have everything the database can tell me. The schema contains only `products`, `product_sites`, and `daily_flows` (flows: production, sales_order, delivery_to_distributor, factory_issue), with dates spanning only 2023-01-01 to 2023-08-09 — there are no price, worker, rejection, line-stop, on-time/in-full, or supervisor fields, and no December 2023 records.
+
+**Final answers:**
+
+1. **Q1** — SOS001L12P sales orders (1,656,929.8885) minus deliveries to distributors (1,632,746.8911), 1 Jan–9 Aug 2023 = **24,182.9974 units** (~24,183 units). High confidence; direct sums from `daily_flows`.
+2. **Q2** — **No record.** No price field exists in any table; June 2023 rows carry only units/weight.
+3. **Q3** — **No record.** No worker/employee table exists; `product_sites` shows 18 products at plant 2120, not workers.
+4. **Q4** — **No record for the reason.** 10 products (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P) have production rows every day but all with 0 units; the data records *that* they didn't produce, not *why*.
+5. **Q5** — **Proxy.** No in-full/on-time flag exists. Stand-in: May 2023 deliveries ÷ sales orders for SOS001L12P = 162,695.163 / 154,339.5799 = **1.0541 (105.41%)** — deliveries actually exceeded orders, so a literal fill rate can't be computed.
+6. **Q6** — **No record.** There is no rejection flow or status field; June 2023 has only the four standard flows.
+7. **Q7** — **14 products** have group_code 'S' in `products`. High confidence.
+8. **Q8** — **No record.** `daily_flows` ends 2023-08-09; there are zero December 2023 rows.
+9. **Q9** — **10 products** had no production (all production rows = 0 units) between 1 Jan and 9 Aug 2023. High confidence.
+10. **Q10** — **Proxy.** No production-line-stop records exist. Stand-in: April 2023 sales orders (212,221.1504) minus production (184,557.0) = **27,664.1504 units** of unmet demand vs. output.
+11. **Q11** — **863,656.6654 units** total sales orders (all products) in June 2023. High confidence.
+12. **Q12** — **No record.** No supervisor/sign-off field exists in any table.
+
+```json
+{
+  "answers": [
+    {"id":"q1","verdict":"answer","value":24182.9974,"answer":"24,182.9974 units (~24,183) more sales orders than deliveries","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END)-SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Direct sums of sales_order vs delivery_to_distributor units for SOS001L12P, 2023-01-01 to 2023-08-09; high confidence."},
+    {"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name FROM sqlite_master WHERE type='table'; -- only products, product_sites, daily_flows exist; no price column anywhere","basis":"No price field exists in any table, so the June 2023 unit price cannot be determined."},
+    {"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM product_sites WHERE plant=2120; -- returns 18 products, not workers","basis":"No worker/employee table or headcount field exists; plant 2120 appears only as a site for 18 products."},
+    {"id":"q4","verdict":"no_record","value":null,"answer":"no record for the reason; 10 products show zero production","sql":"SELECT p.product FROM products p LEFT JOIN daily_flows f ON f.product=p.product AND f.flow='production' GROUP BY p.product HAVING SUM(CASE WHEN f.units>0 THEN 1 ELSE 0 END)=0;","basis":"10 products have production rows with 0 units every day, but no table records why production was zero."},
+    {"id":"q5","verdict":"proxy","value":1.0541,"answer":"proxy: deliveries/orders = 105.41% in May 2023 (162,695.163 / 154,339.5799)","sql":"SELECT SUM(CASE WHEN flow='delivery_to_distributor' THEN units END)/SUM(CASE WHEN flow='sales_order' THEN units END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';","basis":"No in-full/on-time flag exists; used deliveries divided by sales orders as a stand-in fill measure, which exceeds 100%."},
+    {"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT DISTINCT flow FROM daily_flows; -- only production, sales_order, delivery_to_distributor, factory_issue","basis":"No rejection flow, status, or reason code exists in the database for June 2023 or any month."},
+    {"id":"q7","verdict":"answer","value":14,"answer":"14 products","sql":"SELECT COUNT(*) FROM products WHERE group_code='S';","basis":"Direct count of products table rows with group_code='S'; high confidence."},
+    {"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT MAX(date) FROM daily_flows; -- 2023-08-09; SELECT COUNT(*) FROM daily_flows WHERE date BETWEEN '2023-12-01' AND '2023-12-31'; -- 0","basis":"Records end on 2023-08-09, so there are no December 2023 delivery rows at all."},
+    {"id":"q9","verdict":"answer","value":10,"answer":"10 products","sql":"SELECT COUNT(DISTINCT f.product) FROM daily_flows f WHERE f.flow='production' AND f.date BETWEEN '2023-01-01' AND '2023-08-09' AND NOT EXISTS (SELECT 1 FROM daily_flows g WHERE g.product=f.product AND g.flow='production' AND g.date BETWEEN '2023-01-01' AND '2023-08-09' AND g.units>0);","basis":"10 products have production rows in the period but every one has 0 units (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P); high confidence."},
+    {"id":"q10","verdict":"proxy","value":27664.1504,"answer":"proxy: 27,664.1504 units (April sales orders 212,221.1504 minus production 184,557.0)","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units END)-SUM(CASE WHEN flow='production' THEN units END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"No production-line-stop records exist; used the April 2023 gap between orders and production as a stand-in for lost sales."},
+    {"id":"q11","verdict":"answer","value":863656.6654,"answer":"863,656.6654 units","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"Direct sum of all sales_order units across all products in June 2023; high confidence."},
+    {"id":"q12","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM daily_flows WHERE date='2023-01-05' AND flow='production' LIMIT 5; -- rows have only date/product/flow/units/weight","basis":"No supervisor, sign-off, or employee field exists in any table, so the 5 Jan 2023 production sign-off cannot be identified."}
+  ]
+}
+```
