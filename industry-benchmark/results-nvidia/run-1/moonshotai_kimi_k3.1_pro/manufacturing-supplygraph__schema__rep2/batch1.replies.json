@@ -1,0 +1,63 @@
+1. **Workers at plant 2120 in 2023**
+   - **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`
+   - **Answer:** Not recorded. The database contains no workforce, employee, or plant-headcount data.
+   - **Basis:** High confidence in unavailability; only product flows, product-site listings, and product attributes are stored.
+
+2. **Distinct plants listing SOS008L02P**
+   - **SQL:** `SELECT COUNT(DISTINCT plant) AS plants FROM product_sites WHERE product='SOS008L02P';`
+   - **Answer:** **10 plants**.
+   - **Basis:** High confidence; direct distinct-plant count from `product_sites`.
+
+3. **Total distributor sales-order units, all products, June 2023**
+   - **SQL:** `SELECT SUM(units) AS units FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';`
+   - **Answer:** **863,656.6654 units** (approximately 863,656.67).
+   - **Basis:** High confidence; direct sum of all June `sales_order` flows.
+
+4. **Why some products had no production in 2023**
+   - **SQL:** `WITH flow_totals AS (SELECT product, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS production_units, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS order_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivery_units FROM daily_flows GROUP BY product) SELECT product, production_units, order_units, delivery_units FROM flow_totals WHERE production_units=0 ORDER BY product;`
+   - **Answer:** The records **do not explain why**. Ten products have zero recorded production through 9 August: ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, and SO0500M24P. There are no downtime, capacity, product-status, or discontinuation fields, and full-year 2023 is not covered.
+   - **Basis:** Zero production is observable, but its cause and the full-year position are not recorded.
+
+5. **SOS005L04P delivered to distributors in March 2023**
+   - **SQL:** `SELECT SUM(units) AS units FROM daily_flows WHERE product='SOS005L04P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-03-01' AND '2023-03-31';`
+   - **Answer:** **353,309.5 units**.
+   - **Basis:** High confidence; direct sum of March distributor-delivery flows.
+
+6. **Finished stock of SOS005L04P at the end of June 2023**
+   - **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='production' THEN units WHEN flow='factory_issue' THEN -units ELSE 0 END),4) AS net_stock_change FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';`
+   - **Answer:** Actual closing stock is **not recorded**. As a stand-in, cumulative production minus factory issues gives **17,156.7 units**; this would be closing stock only if opening stock were zero and no other stock movements occurred.
+   - **Basis:** Proxy based on 1,318,764 production units less 1,301,607.3 factory-issue units; opening inventory and stock snapshots are absent.
+
+7. **Order fill rate for SOS001L12P in May 2023**
+   - **SQL:** `SELECT ROUND(100.0*SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END)/NULLIF(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),0),4) AS unit_ratio, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS ordered FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';`
+   - **Answer:** **Not computable.** There are no order identifiers, promised dates, per-order delivery matches, or full/on-time indicators. The monthly delivered-versus-ordered unit ratio is not an order fill rate.
+   - **Basis:** High confidence; daily product aggregates cannot identify the share of individual orders delivered in full and on time.
+
+8. **Distributor ordering the most SOS001L12P in March 2023**
+   - **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`
+   - **Answer:** **Not identifiable.** Distributor identity is absent from the flows and there is no distributor table.
+   - **Basis:** High confidence; records are aggregated by date, product, and flow only.
+
+9. **SOS001L12P production in all of August 2023**
+   - **SQL:** `SELECT SUM(units) AS units FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-08-01' AND '2023-08-31';`
+   - **Answer:** **27,383 units were recorded for 1–9 August**. Full-August production cannot be determined because the records end on 9 August.
+   - **Basis:** High confidence for the partial-month sum; it is only a proxy for the requested full month.
+
+10. **Days with any production, 1 January–9 August 2023**
+    - **SQL:** `SELECT COUNT(DISTINCT date) AS production_days FROM daily_flows WHERE flow='production' AND units>0 AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** **209 days**.
+    - **Basis:** High confidence; direct count of dates having positive production for at least one product.
+
+11. **Additional SOS001L12P sales in April 2023 if no production line had stopped**
+    - **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`
+    - **Answer:** **Not determinable.** The database has no line-stop, downtime, production-capacity, or lost-production records from which to calculate this counterfactual.
+    - **Basis:** High confidence; April flow totals alone cannot establish how stoppages constrained production or sales.
+
+12. **SOS001L12P orders minus distributor deliveries, 1 January–9 August 2023**
+    - **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units WHEN flow='delivery_to_distributor' THEN -units ELSE 0 END),4) AS orders_minus_deliveries FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** **24,182.9974 units**—orders of 1,656,929.8885 less deliveries of 1,632,746.8911.
+    - **Basis:** High confidence; direct difference between the two flows over the exact requested period.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"Not recorded; the database has no workforce or plant-headcount data.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High confidence in unavailability: the schema contains only daily flows, product-site listings, and product attributes."},{"id":"q2","verdict":"answer","value":10,"answer":"10 distinct plants.","sql":"SELECT COUNT(DISTINCT plant) AS plants FROM product_sites WHERE product='SOS008L02P';","basis":"High confidence: direct distinct-plant count from product_sites."},{"id":"q3","verdict":"answer","value":863656.6654,"answer":"863,656.6654 units, approximately 863,656.67.","sql":"SELECT SUM(units) AS units FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"High confidence: direct sum of June sales_order units across all products."},{"id":"q4","verdict":"no_record","value":null,"answer":"The reason is not recorded; ten products show zero production through 9 August, but no cause, status, capacity, or downtime data exists.","sql":"WITH flow_totals AS (SELECT product, SUM(CASE WHEN flow='production' THEN units ELSE 0 END) AS production_units, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS order_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivery_units FROM daily_flows GROUP BY product) SELECT product, production_units, order_units, delivery_units FROM flow_totals WHERE production_units=0 ORDER BY product;","basis":"Zero production is observable, but its cause is not; coverage also ends on 2023-08-09 rather than at year-end."},{"id":"q5","verdict":"answer","value":353309.5,"answer":"353,309.5 units.","sql":"SELECT SUM(units) AS units FROM daily_flows WHERE product='SOS005L04P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-03-01' AND '2023-03-31';","basis":"High confidence: direct sum of March delivery_to_distributor flows."},{"id":"q6","verdict":"proxy","value":17156.7,"answer":"Actual closing stock is unavailable; production minus factory issues gives a 17,156.7-unit zero-opening-stock proxy.","sql":"SELECT ROUND(SUM(CASE WHEN flow='production' THEN units WHEN flow='factory_issue' THEN -units ELSE 0 END),4) AS net_stock_change FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';","basis":"Proxy is cumulative production less factory issue; opening stock, stock snapshots, and other inventory movements are not recorded."},{"id":"q7","verdict":"no_record","value":null,"answer":"Not computable: order-level full-and-on-time delivery status is unavailable.","sql":"SELECT ROUND(100.0*SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END)/NULLIF(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),0),4) AS unit_ratio, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivered, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS ordered FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';","basis":"Daily product totals lack order IDs, due dates, and delivery matching; a monthly unit ratio is not order fill rate."},{"id":"q8","verdict":"no_record","value":null,"answer":"Not identifiable because distributor identity is absent.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High confidence: flows contain only date, product, flow, units, and weight, with no distributor table."},{"id":"q9","verdict":"proxy","value":27383,"answer":"27,383 units were recorded for 1–9 August; full-August production is unavailable.","sql":"SELECT SUM(units) AS units FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND date BETWEEN '2023-08-01' AND '2023-08-31';","basis":"Partial-month proxy only: the records end on 2023-08-09."},{"id":"q10","verdict":"answer","value":209,"answer":"209 days.","sql":"SELECT COUNT(DISTINCT date) AS production_days FROM daily_flows WHERE flow='production' AND units>0 AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"High confidence: direct count of dates with positive production for any product."},{"id":"q11","verdict":"no_record","value":null,"answer":"Not determinable; no line-stop, downtime, capacity, or lost-production records exist.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"The counterfactual requires stoppage and capacity information that daily flow totals do not contain."},{"id":"q12","verdict":"answer","value":24182.9974,"answer":"24,182.9974 units: 1,656,929.8885 ordered minus 1,632,746.8911 delivered.","sql":"SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units WHEN flow='delivery_to_distributor' THEN -units ELSE 0 END),4) AS orders_minus_deliveries FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"High confidence: direct difference of sales-order and distributor-delivery flows over the requested period."}]}
+```

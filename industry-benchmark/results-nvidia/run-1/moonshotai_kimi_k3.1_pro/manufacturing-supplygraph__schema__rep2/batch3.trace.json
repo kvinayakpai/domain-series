@@ -1,0 +1,81 @@
+{
+ "sql_calls": [
+  {
+   "sql": "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;",
+   "result": "daily_flows|table|CREATE TABLE \"daily_flows\" (\n\"date\" TEXT,\n  \"product\" TEXT,\n  \"flow\" TEXT,\n  \"units\" REAL,\n  \"weight\" REAL\n)\nproduct_sites|table|CREATE TABLE \"product_sites\" (\n\"product\" TEXT,\n  \"plant\" INTEGER,\n  \"storage_location\" INTEGER\n)\nproducts|table|CREATE TABLE \"products\" (\n\"product\" TEXT,\n  \"group_code\" TEXT,\n  \"subgroup_code\" TEXT\n)"
+  },
+  {
+   "sql": "SELECT 'daily_flows_summary' AS section, COUNT(*) AS n, MIN(date) AS min_date, MAX(date) AS max_date, NULL AS detail FROM daily_flows\nUNION ALL\nSELECT 'flow', COUNT(*), MIN(date), MAX(date), flow FROM daily_flows GROUP BY flow\nUNION ALL\nSELECT 'products', COUNT(*), NULL, NULL, 'distinct products' FROM products\nUNION ALL\nSELECT 'product_sites', COUNT(*), NULL, NULL, 'rows' FROM product_sites;",
+   "result": "daily_flows_summary|36244|2023-01-01|2023-08-09|\nflow|9061|2023-01-01|2023-08-09|delivery_to_distributor\nflow|9061|2023-01-01|2023-08-09|factory_issue\nflow|9061|2023-01-01|2023-08-09|production\nflow|9061|2023-01-01|2023-08-09|sales_order\nproducts|41|||distinct products\nproduct_sites|277|||rows"
+  },
+  {
+   "sql": "SELECT * FROM daily_flows ORDER BY date, product, flow LIMIT 24;",
+   "result": "2023-01-01|AT5X5K|delivery_to_distributor|707.0|17.675\n2023-01-01|AT5X5K|factory_issue|970.0|24.25\n2023-01-01|AT5X5K|production|1500.0|37.5\n2023-01-01|AT5X5K|sales_order|2642.0|66.05\n2023-01-01|ATN01K24P|delivery_to_distributor|470.0|11.28\n2023-01-01|ATN01K24P|factory_issue|2600.0|62.4\n2023-01-01|ATN01K24P|production|3500.0|84.0\n2023-01-01|ATN01K24P|sales_order|5184.0|124.416\n2023-01-01|ATN02K12P|delivery_to_distributor|497.08|11.92992\n2023-01-01|ATN02K12P|factory_issue|100.0|2.4\n2023-01-01|ATN02K12P|production|200.0|4.8\n2023-01-01|ATN02K12P|sales_order|1819.0|43.656\n2023-01-01|ATPA1K24P|deliv"
+  },
+  {
+   "sql": "SELECT p.product, p.group_code, p.subgroup_code, s.plant, s.storage_location\nFROM products p LEFT JOIN product_sites s ON s.product=p.product\nWHERE p.product IN ('POV002L09P','SOS001L12P','SOS005L04P')\nORDER BY p.product, s.plant, s.storage_location;",
+   "result": "POV002L09P|P|POV|2103|330\nPOV002L09P|P|POV|2111|1130\nPOV002L09P|P|POV|2112|1230\nPOV002L09P|P|POV|2114|1430\nPOV002L09P|P|POV|2115|1530\nPOV002L09P|P|POV|2116|1630\nPOV002L09P|P|POV|2117|1730\nPOV002L09P|P|POV|2118|1830\nPOV002L09P|P|POV|2119|1930\nPOV002L09P|P|POV|2120|2030\nPOV002L09P|P|POV|2121|2130\nPOV002L09P|P|POV|2122|2230\nSOS001L12P|S|SOS|2103|330\nSOS001L12P|S|SOS|2111|1130\nSOS001L12P|S|SOS|2112|1230\nSOS001L12P|S|SOS|2114|1430\nSOS001L12P|S|SOS|2115|1530\nSOS001L12P|S|SOS|2116|1630\nSOS001L12P|S|SOS|2117|1730\nSOS001L12P|S|SOS|2118|1830\nSOS001L12P|S|SOS|2119|1930\nSOS001L12P|S|SOS|2120|2030\nSOS001L1"
+  },
+  {
+   "sql": "SELECT product, flow, strftime('%Y-%m', date) AS month, SUM(units) AS units, SUM(weight) AS weight, COUNT(*) AS rows\nFROM daily_flows\nWHERE product IN ('POV002L09P','SOS001L12P','SOS005L04P')\n  AND ((product='POV002L09P' AND flow='factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30')\n    OR (product='SOS001L12P' AND flow='sales_order' AND date BETWEEN '2023-07-01' AND '2023-07-31')\n    OR (product='SOS005L04P' AND flow='production' AND date BETWEEN '2023-07-01' AND '2023-07-31'))\nGROUP BY product, flow, month;",
+   "result": "POV002L09P|factory_issue|2023-04|18407.0|301.50666|30\nSOS001L12P|sales_order|2023-07|164607.236|1817.263885|31\nSOS005L04P|production|2023-07|150338.0|2766.2192|31"
+  },
+  {
+   "sql": "WITH monthly AS (\n  SELECT product,\n         SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS mar_units,\n         SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS apr_units,\n         SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN weight ELSE 0 END) AS mar_weight,\n         SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN weight ELSE 0 END) AS apr_weight\n  FROM daily_flows\n  WHERE flow='production'\n  GROUP BY product\n)\nSELECT product, mar_units, apr_units, apr_units-mar_units AS unit_change,\n       mar_weight, apr_weight, apr_weight-mar_weight AS weight_change\nFROM monthly\nORDER BY unit_change ASC;",
+   "result": "SOS005L04P|371846.0|142413.0|-229433.0|6841.9664|2620.3992|-4221.5672\nSOS001L12P|356967.0|184557.0|-172410.0|3940.91568|2037.50928|-1903.4064\nSOS002L09P|199497.0|91394.0|-108103.0|3303.67032|1513.48464|-1790.1856800000003\nSOS500M24P|131630.0|51624.0|-80006.0|1453.1951999999999|569.92896|-883.2662399999999\nPOP001L12P|45995.0|13107.0|-32888.0|502.2654|143.12844|-359.13696\nSOS003L04P|50290.0|26133.0|-24157.0|555.2016|288.50832|-266.69327999999996\nPOV001L24P|70639.0|48169.0|-22470.0|771.37788|526.00548|-245.37239999999997\nPOV500M24P|41017.0|22017.0|-19000.0|447.90564|240.42564|-207.48000000000002\n"
+  },
+  {
+   "sql": "SELECT\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS march_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS april_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END)\n    - SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS unit_change,\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN weight ELSE 0 END) AS march_weight,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN weight ELSE 0 END) AS april_weight\nFROM daily_flows\nWHERE flow='production';",
+   "result": "1496468.0|823234.0|-673234.0|21757.28508|12646.02966"
+  },
+  {
+   "sql": "WITH all_products AS (\n  SELECT product FROM products\n  UNION\n  SELECT product FROM daily_flows\n),\nproduction AS (\n  SELECT product, SUM(units) AS produced_units, SUM(weight) AS produced_weight\n  FROM daily_flows\n  WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09'\n  GROUP BY product\n)\nSELECT COUNT(*) AS products_with_no_production\nFROM all_products a\nLEFT JOIN production p ON p.product=a.product\nWHERE COALESCE(p.produced_units,0)=0;",
+   "result": "10"
+  },
+  {
+   "sql": "WITH all_products AS (\n  SELECT product FROM products\n  UNION\n  SELECT product FROM daily_flows\n),\nproduction AS (\n  SELECT product, SUM(units) AS produced_units\n  FROM daily_flows\n  WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09'\n  GROUP BY product\n)\nSELECT a.product, COALESCE(p.produced_units,0) AS produced_units\nFROM all_products a\nLEFT JOIN production p ON p.product=a.product\nWHERE COALESCE(p.produced_units,0)=0\nORDER BY a.product;",
+   "result": "ATPA1K24P|0.0\nATPPCH5X5K|0.0\nEEA200G24P|0.0\nEEA500G12P|0.0\nMAPA1K24P|0.0\nPOP015K|0.0\nSO0001L12P|0.0\nSO0002L09P|0.0\nSO0005L04P|0.0\nSO0500M24P|0.0"
+  },
+  {
+   "sql": "SELECT date, flow, units, weight\nFROM daily_flows\nWHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-01-20'\nORDER BY date, flow;",
+   "result": "2023-01-01|delivery_to_distributor|3816.0|42.12864\n2023-01-01|factory_issue|2748.0|30.33792\n2023-01-01|production|4016.0|44.33664\n2023-01-01|sales_order|21394.0|236.18976\n2023-01-02|delivery_to_distributor|12683.0|140.02032\n2023-01-02|factory_issue|7560.0|83.4624\n2023-01-02|production|7000.0|77.28\n2023-01-02|sales_order|17059.0|188.33136\n2023-01-03|delivery_to_distributor|14731.166|162.632073\n2023-01-03|factory_issue|12661.0|139.77744\n2023-01-03|production|10000.0|110.4\n2023-01-03|sales_order|12178.0|134.44512\n2023-01-04|delivery_to_distributor|13842.666|152.823033\n2023-01-04|factory_issue|120"
+  },
+  {
+   "sql": "SELECT date, SUM(units) AS production_units, SUM(weight) AS production_weight,\n       SUM(CASE WHEN units>0 THEN 1 ELSE 0 END) AS products_with_output\nFROM daily_flows\nWHERE flow='production' AND date BETWEEN '2023-03-01' AND '2023-04-30'\nGROUP BY date\nORDER BY date;",
+   "result": "2023-03-01|41816.0|581.95464|21\n2023-03-02|55177.0|822.29504|20\n2023-03-03|41228.0|647.10724|21\n2023-03-04|30629.0|443.27404|18\n2023-03-05|34549.0|449.7742|15\n2023-03-06|37284.0|537.16928|13\n2023-03-07|49799.0|755.50822|20\n2023-03-08|32461.0|478.92122|11\n2023-03-09|44598.0|694.17584|23\n2023-03-10|40691.0|633.55094|12\n2023-03-11|40191.0|593.51564|13\n2023-03-12|53958.0|770.76938|21\n2023-03-13|48177.0|704.95458|17\n2023-03-14|53060.0|748.52178|19\n2023-03-15|60569.0|896.83724|20\n2023-03-16|69352.0|1049.09976|19\n2023-03-17|50744.0|739.95752|16\n2023-03-18|45016.0|640.81212|16\n2023-03-19|60293.0|876.9"
+  },
+  {
+   "sql": "SELECT\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS march_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-20' THEN units ELSE 0 END) AS april_1_20_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS april_21_25_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-26' AND '2023-04-30' THEN units ELSE 0 END) AS april_26_30_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS april_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS shutdown_units\nFROM daily_flows\nWHERE flow='production';",
+   "result": "1496468.0|771393.0|0.0|51841.0|823234.0|0.0"
+  },
+  {
+   "sql": "SELECT date, SUM(units) AS production_units, SUM(weight) AS production_weight,\n       SUM(CASE WHEN units>0 THEN 1 ELSE 0 END) AS active_products\nFROM daily_flows\nWHERE flow='production' AND date BETWEEN '2023-04-18' AND '2023-04-30'\nGROUP BY date\nORDER BY date;",
+   "result": "2023-04-18|44456.0|715.4869|18\n2023-04-19|59262.0|943.47294|19\n2023-04-20|41006.0|665.09134|17\n2023-04-21|0.0|0.0|0\n2023-04-22|0.0|0.0|0\n2023-04-23|0.0|0.0|0\n2023-04-24|0.0|0.0|0\n2023-04-25|0.0|0.0|0\n2023-04-26|12100.0|240.55072|8\n2023-04-27|10801.0|243.5048|7\n2023-04-28|8653.0|205.485|7\n2023-04-29|14286.0|263.36068|10\n2023-04-30|6001.0|130.8182|8"
+  },
+  {
+   "sql": "SELECT\n  (SELECT MIN(date) FROM daily_flows) AS first_record_date,\n  (SELECT MAX(date) FROM daily_flows) AS last_record_date,\n  SUM(CASE WHEN date BETWEEN '2023-07-01' AND '2023-07-31' THEN units ELSE 0 END) AS july_2023_units,\n  SUM(CASE WHEN date BETWEEN '2022-07-01' AND '2022-07-31' THEN 1 ELSE 0 END) AS july_2022_rows\nFROM daily_flows\nWHERE product='SOS005L04P' AND flow='production';",
+   "result": "2023-01-01|2023-08-09|150338.0|0"
+  },
+  {
+   "sql": "SELECT\n  SUM(CASE WHEN date BETWEEN '2023-06-01' AND '2023-06-30' THEN units ELSE 0 END) AS june_units,\n  SUM(CASE WHEN date BETWEEN '2023-06-01' AND '2023-06-30' THEN weight ELSE 0 END) AS june_weight,\n  SUM(CASE WHEN date BETWEEN '2023-06-01' AND '2023-06-30' THEN weight ELSE 0 END) /\n    NULLIF(SUM(CASE WHEN date BETWEEN '2023-06-01' AND '2023-06-30' THEN units ELSE 0 END),0) AS weight_per_unit\nFROM daily_flows\nWHERE product='SOS001L12P' AND flow='production';",
+   "result": "190422.0|2102.25888|0.01104"
+  },
+  {
+   "sql": "SELECT flow,\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS march_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS april_units\nFROM daily_flows\nGROUP BY flow\nORDER BY flow;",
+   "result": "delivery_to_distributor|1449081.9913|889693.446\nfactory_issue|1515892.587|867633.154\nproduction|1496468.0|823234.0\nsales_order|1402436.0424|957838.8073"
+  },
+  {
+   "sql": "WITH daily AS (\n  SELECT date, SUM(units) AS units\n  FROM daily_flows\n  WHERE flow='production'\n  GROUP BY date\n)\nSELECT\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS march_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS april_units,\n  ROUND(100.0 * (SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) / SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) - 1), 2) AS pct_change,\n  SUM(CASE WHEN date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_21_25_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-26' AND '2023-04-30' THEN units ELSE 0 END) AS apr_26_30_units\nFROM daily;",
+   "result": "1496468.0|823234.0|-44.99|0.0|51841.0"
+  },
+  {
+   "sql": "WITH totals AS (\n  SELECT\n    SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-20' THEN units ELSE 0 END) AS mar_1_20,\n    SUM(CASE WHEN date BETWEEN '2023-03-21' AND '2023-03-31' THEN units ELSE 0 END) AS mar_21_31,\n    SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-20' THEN units ELSE 0 END) AS apr_1_20,\n    SUM(CASE WHEN date BETWEEN '2023-04-21' AND '2023-04-30' THEN units ELSE 0 END) AS apr_21_30\n  FROM daily_flows\n  WHERE flow='production'\n)\nSELECT *,\n  (apr_1_20-mar_1_20) AS early_period_change,\n  (apr_21_30-mar_21_31) AS late_period_change,\n  ROUND(100.0*(apr_21_30-mar_21_31)/((apr_1_20-mar_1_20)+(apr_21_30-mar_21_31)),2) AS late_period_share_of_decline_pct\nFROM totals;",
+   "result": "943085.0|553383.0|771393.0|51841.0|-171692.0|-501542.0|74.5"
+  },
+  {
+   "sql": "SELECT\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN units ELSE 0 END) AS march_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN units ELSE 0 END) AS april_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_21_25_units,\n  SUM(CASE WHEN date BETWEEN '2023-04-26' AND '2023-04-30' THEN units ELSE 0 END) AS apr_26_30_units,\n  SUM(CASE WHEN date BETWEEN '2023-03-01' AND '2023-03-31' THEN weight ELSE 0 END) AS march_weight,\n  SUM(CASE WHEN date BETWEEN '2023-04-01' AND '2023-04-30' THEN weight ELSE 0 END) AS april_weight\nFROM daily_flows\nWHERE flow='production';",
+   "result": "1496468.0|823234.0|0.0|51841.0|21757.28508|12646.02966"
+  }
+ ],
+ "error": "batch 3: run deadline reached"
+}

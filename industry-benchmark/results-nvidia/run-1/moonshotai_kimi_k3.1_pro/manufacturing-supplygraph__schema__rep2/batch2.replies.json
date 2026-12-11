@@ -1,0 +1,162 @@
+1. **Zero-delivery days for SOS002L09P in July 2023**
+   - **SQL:** `SELECT COUNT(*) AS zero_delivery_days FROM daily_flows WHERE product = 'SOS002L09P' AND flow = 'delivery_to_distributor' AND date >= '2023-07-01' AND date < '2023-08-01' AND units = 0;`
+   - **Answer:** **1 day**, on **1 July 2023**.
+   - **Basis:** High confidence; this directly counts July delivery rows with zero units.
+
+2. **Largest one-day production total, 1 January–9 August 2023**
+   - **SQL:** `SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow = 'production' AND date >= '2023-01-01' AND date <= '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 5;`
+   - **Answer:** **74,082 units**, on **5 January 2023**.
+   - **Basis:** High confidence; production units were summed across all products for each day.
+
+3. **SOS001L12P production in 2022**
+   - **SQL:** `SELECT SUM(units) AS produced_2022, COUNT(*) AS rows_2022 FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date >= '2022-01-01' AND date < '2023-01-01';`
+   - **Answer:** **Cannot be determined**; there are no 2022 records. This is not evidence of zero production.
+   - **Basis:** High confidence; the database begins on 1 January 2023.
+
+4. **Products belonging to group code S**
+   - **SQL:** `SELECT COUNT(*) AS product_rows, COUNT(DISTINCT product) AS distinct_products FROM products WHERE group_code = 'S';`
+   - **Answer:** **14 products**.
+   - **Basis:** High confidence; both the row count and distinct-product count are 14.
+
+5. **OEE of production lines in March 2023**
+   - **SQL:** none
+   - **Answer:** **Cannot be calculated from these records.**
+   - **Basis:** High confidence; OEE requires availability, performance and quality inputs such as planned time, downtime, ideal cycle time and good output, none of which are stored.
+
+6. **Distributor orders rejected by the factory in June 2023**
+   - **SQL:** none
+   - **Answer:** **Not recorded.**
+   - **Basis:** High confidence; there is no order-status, rejection or order-level table, and an order–delivery gap cannot reliably identify rejections.
+
+7. **Total deliveries to distributors in December 2023**
+   - **SQL:** `SELECT SUM(units) AS delivered_units, SUM(weight) AS delivered_weight, COUNT(*) AS rows FROM daily_flows WHERE flow = 'delivery_to_distributor' AND date >= '2023-12-01' AND date < '2024-01-01';`
+   - **Answer:** **Cannot be determined**; December 2023 is outside the recorded period.
+   - **Basis:** High confidence; the query returned no rows and the data end on 9 August 2023, so the answer is not zero.
+
+8. **SOS001L12P production from 1 January to 9 August 2023**
+   - **SQL:** `SELECT SUM(units) AS produced_units, SUM(weight) AS produced_weight, COUNT(*) AS days FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date >= '2023-01-01' AND date <= '2023-08-09';`
+   - **Answer:** **1,653,279 units**.
+   - **Basis:** High confidence; this sums all 221 daily production rows for the exact product and period.
+
+9. **Plant that produced the units made on 5 January 2023**
+   - **SQL:** `SELECT COUNT(DISTINCT ps.plant) AS candidate_plant_count, GROUP_CONCAT(DISTINCT ps.plant) AS candidate_plants, COUNT(DISTINCT df.product) AS produced_products, COUNT(DISTINCT ps.product) AS mapped_products FROM daily_flows df LEFT JOIN product_sites ps ON ps.product = df.product WHERE df.date = '2023-01-05' AND df.flow = 'production' AND df.units > 0;`
+   - **Answer:** **No single plant can be identified.**
+   - **Basis:** High confidence; production rows have no plant field, and the 21 products produced that day map to 25 candidate plants, with one product lacking a site mapping.
+
+10. **Why SOS005L04P sales orders exceeded deliveries in June 2023**
+    - **SQL:** `SELECT product, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS sales_orders, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS deliveries, SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) AS factory_issues, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS production, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS order_delivery_gap FROM daily_flows WHERE date >= '2023-06-01' AND date < '2023-07-01' AND product = 'SOS005L04P' GROUP BY product;`
+    - **Answer:** **The reason is not recorded.** Orders were **175,873.5 units** versus **165,442.5 delivered**, a **10,431-unit gap**. Production was 173,190 units and factory issues were 139,455 units, but these figures do not establish causation.
+    - **Basis:** High confidence in the totals, but no confidence in a causal explanation because there are no stock, backorder, rejection or reason-code records.
+
+11. **Sales lost because SO0001L12P was not produced**
+    - **SQL:** `SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS undelivered_order_units FROM daily_flows WHERE product = 'SO0001L12P';`
+    - **Answer:** **Proxy: 34.869 units ordered but not delivered**—35 ordered minus 0.131 delivered. Production was zero, but actual lost sales and their cause are not recorded.
+    - **Basis:** Medium confidence as a proxy only; undelivered order quantity is the stand-in measure, not confirmed lost sales.
+
+12. **Customers that complained about POV002L09P deliveries in June 2023**
+    - **SQL:** none
+    - **Answer:** **Not recorded.**
+    - **Basis:** High confidence; the database contains no customer identities, complaints or delivery-level customer links.
+
+```json
+{
+  "answers": [
+    {
+      "id": "q1",
+      "verdict": "answer",
+      "value": 1,
+      "answer": "1 day, on 2023-07-01",
+      "sql": "SELECT COUNT(*) AS zero_delivery_days FROM daily_flows WHERE product = 'SOS002L09P' AND flow = 'delivery_to_distributor' AND date >= '2023-07-01' AND date < '2023-08-01' AND units = 0;",
+      "basis": "High confidence; direct count of July delivery rows with zero units."
+    },
+    {
+      "id": "q2",
+      "verdict": "answer",
+      "value": 74082,
+      "answer": "74,082 units on 2023-01-05",
+      "sql": "SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow = 'production' AND date >= '2023-01-01' AND date <= '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 5;",
+      "basis": "High confidence; daily production units summed across all products."
+    },
+    {
+      "id": "q3",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Cannot be determined; no 2022 records exist",
+      "sql": "SELECT SUM(units) AS produced_2022, COUNT(*) AS rows_2022 FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date >= '2022-01-01' AND date < '2023-01-01';",
+      "basis": "High confidence; records begin on 2023-01-01, so absence of 2022 rows does not mean zero production."
+    },
+    {
+      "id": "q4",
+      "verdict": "answer",
+      "value": 14,
+      "answer": "14 products",
+      "sql": "SELECT COUNT(*) AS product_rows, COUNT(DISTINCT product) AS distinct_products FROM products WHERE group_code = 'S';",
+      "basis": "High confidence; both row and distinct-product counts equal 14."
+    },
+    {
+      "id": "q5",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "OEE cannot be calculated from the available records",
+      "sql": "none",
+      "basis": "High confidence; availability, performance and quality inputs are absent."
+    },
+    {
+      "id": "q6",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Rejected distributor orders are not recorded",
+      "sql": "none",
+      "basis": "High confidence; no order-level rejection status or reason data exist."
+    },
+    {
+      "id": "q7",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Cannot be determined; December 2023 is outside the recorded period",
+      "sql": "SELECT SUM(units) AS delivered_units, SUM(weight) AS delivered_weight, COUNT(*) AS rows FROM daily_flows WHERE flow = 'delivery_to_distributor' AND date >= '2023-12-01' AND date < '2024-01-01';",
+      "basis": "High confidence; data end on 2023-08-09 and the December query returned no rows."
+    },
+    {
+      "id": "q8",
+      "verdict": "answer",
+      "value": 1653279,
+      "answer": "1,653,279 units",
+      "sql": "SELECT SUM(units) AS produced_units, SUM(weight) AS produced_weight, COUNT(*) AS days FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date >= '2023-01-01' AND date <= '2023-08-09';",
+      "basis": "High confidence; direct sum of all 221 daily production rows for the product and period."
+    },
+    {
+      "id": "q9",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No single producing plant can be identified",
+      "sql": "SELECT COUNT(DISTINCT ps.plant) AS candidate_plant_count, GROUP_CONCAT(DISTINCT ps.plant) AS candidate_plants, COUNT(DISTINCT df.product) AS produced_products, COUNT(DISTINCT ps.product) AS mapped_products FROM daily_flows df LEFT JOIN product_sites ps ON ps.product = df.product WHERE df.date = '2023-01-05' AND df.flow = 'production' AND df.units > 0;",
+      "basis": "High confidence; production lacks plant identifiers and that day's products map to 25 candidate plants."
+    },
+    {
+      "id": "q10",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Reason not recorded; June orders exceeded deliveries by 10,431 units, but causation cannot be established",
+      "sql": "SELECT product, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS sales_orders, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS deliveries, SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) AS factory_issues, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS production, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS order_delivery_gap FROM daily_flows WHERE date >= '2023-06-01' AND date < '2023-07-01' AND product = 'SOS005L04P' GROUP BY product;",
+      "basis": "High confidence in the 175,873.5 ordered and 165,442.5 delivered totals, but no causal or inventory records explain the gap."
+    },
+    {
+      "id": "q11",
+      "verdict": "proxy",
+      "value": 34.869,
+      "answer": "Proxy: 34.869 units ordered but not delivered; actual lost sales are not recorded",
+      "sql": "SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS undelivered_order_units FROM daily_flows WHERE product = 'SO0001L12P';",
+      "basis": "Medium confidence as a proxy; 35 ordered minus 0.131 delivered gives unmet orders, while zero production does not prove lost-sales causation."
+    },
+    {
+      "id": "q12",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Complaining customers cannot be identified from the records",
+      "sql": "none",
+      "basis": "High confidence; no customer, complaint or delivery-customer linkage data exist."
+    }
+  ]
+}
+```
