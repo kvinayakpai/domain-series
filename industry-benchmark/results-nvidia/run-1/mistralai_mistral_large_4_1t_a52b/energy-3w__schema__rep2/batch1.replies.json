@@ -1,0 +1,33 @@
+Answers based on the SQLite tables `instances`, `readings_10min`, `event_types`, and `variables`:
+
+1. **Lifting cost per barrel at WELL-00005** — SQL: `SELECT * FROM instances WHERE well='WELL-00005';` plus schema inspection. **No record**: there are no cost, lifting-cost, or barrel-produced fields. Sure: high; the schema has only sensor readings and instance labels.
+2. **Wells in records** — SQL: `SELECT COUNT(DISTINCT well) FROM instances;` → **40**. Also 40 distinct wells in `readings_10min`. Sure: high; direct distinct count.
+3. **Instances beginning in 2017** — SQL: `SELECT COUNT(*) FROM instances WHERE strftime('%Y', start_ts)='2017';` → **726**. Sure: high; direct filter on `start_ts`.
+4. **Root cause of hydrate in production line at WELL-00019** — SQL: `SELECT * FROM instances WHERE well='WELL-00019' AND event_class=8;` → 4 hydrate-in-production-line instances, but no root-cause field. **No record**: the tables label the event, not its root cause. Sure: high; no cause/crew/company/cost columns exist.
+5. **Spurious DHSV closures across all wells** — SQL: `SELECT COUNT(*) FROM instances WHERE event_class=2;` → **22**. Sure: high; `event_types` maps class 2 to “Spurious Closure of DHSV”.
+6. **DHSV spurious closures per year at WELL-00011** — SQL: `SELECT strftime('%Y', start_ts) yr, COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;` → **13 in 2014**, the only year present, so **13 per year** over the observed records. Sure: medium-high; rate assumes the single observed year is representative.
+7. **Oil production deferred at WELL-00002 by flow instability** — SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00002' AND event_class=4;` → 112 flow-instability instances, but no deferred-production volume. **No record**. Sure: high; no oil-rate/production-loss field exists.
+8. **Company operating WELL-00010** — schema/instance queries only. **No record**: no operator/company column. Sure: high.
+9. **Operator crew on duty during spurious DHSV closure at WELL-00003** — SQL: `SELECT * FROM instances WHERE well='WELL-00003' AND event_class=2;` → 3 instances, but no crew field. **No record**. Sure: high.
+10. **Flow-instability instances at WELL-00010** — SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;` → **83**. Sure: high.
+11. **Extra production at WELL-00014 if severe slugging had not occurred** — SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;` → 31 slugging instances, but no production/deferred volume. **No record**. Sure: high.
+12. **Severe-slugging instances at WELL-00014** — same SQL → **31**. Sure: high; class 3 is “Severe Slugging”.
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "no_record", "value": null, "answer": "Not recorded; no lifting-cost or barrel fields exist for WELL-00005", "sql": "SELECT name FROM pragma_table_info('readings_10min'); SELECT * FROM instances WHERE well='WELL-00005' LIMIT 5;", "basis": "Schema inspection shows only sensor readings and instance labels; no cost or production-volume columns."},
+    {"id": "q2", "verdict": "answer", "value": 40, "answer": "40 wells", "sql": "SELECT COUNT(DISTINCT well) FROM instances;", "basis": "Direct distinct count of well in instances; readings_10min also has 40 distinct wells."},
+    {"id": "q3", "verdict": "answer", "value": 726, "answer": "726 instances begin in 2017", "sql": "SELECT COUNT(*) FROM instances WHERE strftime('%Y', start_ts)='2017';", "basis": "Direct count on start_ts year 2017."},
+    {"id": "q4", "verdict": "no_record", "value": null, "answer": "Not recorded; WELL-00019 has 4 hydrate-in-production-line instances but no root cause", "sql": "SELECT instance_id, start_ts, end_ts, n_obs FROM instances WHERE well='WELL-00019' AND event_class=8;", "basis": "event_types only names the event 'Hydrate in Production Line'; no root-cause field exists."},
+    {"id": "q5", "verdict": "answer", "value": 22, "answer": "22 spurious DHSV closures across all wells", "sql": "SELECT COUNT(*) FROM instances WHERE event_class=2;", "basis": "event_class 2 is 'spurious_closure_of_dhsv' in event_types."},
+    {"id": "q6", "verdict": "answer", "value": 13, "answer": "13 times in 2014, i.e. 13 per year over the observed records", "sql": "SELECT strftime('%Y', start_ts) AS yr, COUNT(*) AS n FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;", "basis": "All 13 WELL-00011 class-2 instances start in 2014 and no other year appears, so the observed rate is 13/year."},
+    {"id": "q7", "verdict": "no_record", "value": null, "answer": "Not recorded; WELL-00002 has 112 flow-instability instances but no deferred oil volume", "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00002' AND event_class=4;", "basis": "No deferred-production, oil-rate, or loss-volume column exists in the schema."},
+    {"id": "q8", "verdict": "no_record", "value": null, "answer": "Not recorded; no company/operator field for WELL-00010", "sql": "SELECT name FROM pragma_table_info('instances'); SELECT name FROM pragma_table_info('readings_10min');", "basis": "Schema inspection shows no operator or company column."},
+    {"id": "q9", "verdict": "no_record", "value": null, "answer": "Not recorded; WELL-00003 has 3 spurious DHSV closures but no crew field", "sql": "SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00003' AND event_class=2;", "basis": "Instances identify the event but contain no operator-crew information."},
+    {"id": "q10", "verdict": "answer", "value": 83, "answer": "83 flow-instability instances at WELL-00010", "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;", "basis": "event_class 4 is 'flow_instability' in event_types."},
+    {"id": "q11", "verdict": "no_record", "value": null, "answer": "Not recorded; WELL-00014 has 31 severe-slugging instances but no deferred/extra production volume", "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;", "basis": "No production, deferred oil, or counterfactual production field exists."},
+    {"id": "q12", "verdict": "answer", "value": 31, "answer": "31 severe-slugging instances at WELL-00014", "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;", "basis": "event_class 3 is 'severe_slugging' in event_types."}
+  ]
+}
+```
