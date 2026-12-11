@@ -65,7 +65,7 @@ def chat(messages: list) -> str:
             last = f"{r.status_code} {r.text[:1500]}"
             if r.status_code in (400, 404, 410):
                 break
-            if r.status_code in (429, 503, 529):
+            if r.status_code in (429, 502, 503, 504, 529):  # rate limit, overload or gateway timeout: wait it out
                 m = re.search(r"retry[- ]after\D+([\d.]+)|retry in ([\d.]+)s", r.text + " " + str(r.headers.get("Retry-After", "")), re.I)
                 hint = next((g for g in m.groups() if g), None) if m else (r.headers.get("Retry-After") or None)
                 try:
@@ -75,8 +75,11 @@ def chat(messages: list) -> str:
                 waited += 1
                 time.sleep(wait)
                 continue
-        except requests.RequestException as e:
+        except requests.RequestException as e:  # a dropped connection is waited out like an overload
             last = str(e)[:300]
+            waited += 1
+            time.sleep(60)
+            continue
         tries += 1
         time.sleep(wait)
     raise RuntimeError(f"model call failed: {last}")
