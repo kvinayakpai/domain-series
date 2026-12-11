@@ -1,0 +1,29 @@
+1. **31** instances at WELL-00014 are class 3 (`severe_slugging`). High confidence: direct count on `instances`.
+2. **no record** — the schema has no oil-rate/barrels/daily-production field for WELL-00001; only `qbs`/`qgl` flow rates in m³/s exist, with no barrel conversion.
+3. **no record** — no lifting-cost or cost-per-barrel fields exist anywhere in the schema.
+4. **no record** — WELL-00019 has 4 class-8 instances, but `instances` stores only event class/timestamps, not root cause.
+5. **no record** — WELL-00002 has 112 flow-instability instances (~334.34 h), but no deferred oil volume is recorded.
+6. **no record** — there are hydrate-class instances beginning in 2017, but no field says any were “prevented by chemical injection.”
+7. **787.3997 hours** for WELL-00006, from `SUM(n_obs)/3600` over `readings_10min` (same as `instances`). High confidence: `n_obs` is seconds per 10-min bucket.
+8. **8.709 °C** average downhole temperature for WELL-00001, time-weighted by `n_obs` and excluding `t_pdg <= -999` sentinel values. Medium-high confidence: sentinel exclusion is inferred from `-999` values.
+9. **9** distinct wells have at least one class-8 `hydrate_in_production_line` instance. High confidence: direct distinct count.
+10. **no record** — WELL-00014 has 31 severe-slugging instances (~184.10 h), but no counterfactual production or deferred-volume field exists.
+11. **726** instances begin in 2017 (`substr(start_ts,1,4)='2017'`). High confidence: direct count on `start_ts`.
+12. **no record** — WELL-00001 has one class-7 scaling instance, but there is no expert/labeller column.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":31,"answer":"31 severe slugging instances at WELL-00014","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3","basis":"Direct count of instances with event_class=3 (severe_slugging) for WELL-00014."},
+{"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No daily oil production/barrels field exists; only qbs/qgl m3/s flow variables are present, with no barrel conversion."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"Schema inspection shows no lifting cost, OPEX, or per-barrel cost columns."},
+{"id":"q4","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id,start_ts,end_ts FROM instances WHERE well='WELL-00019' AND event_class=8","basis":"WELL-00019 has 4 hydrate_in_production_line instances, but instances has no root-cause field."},
+{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*), SUM(n_obs)/3600.0 FROM instances WHERE well='WELL-00002' AND event_class=4","basis":"Flow instability exists (112 instances, ~334.34 h) but no deferred oil production volume is recorded."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM instances WHERE event_class IN (8,9) AND substr(start_ts,1,4)='2017'","basis":"2017 hydrate-class instances exist, but no chemical-injection or prevented-event field exists."},
+{"id":"q7","verdict":"answer","value":787.3997222222222,"answer":"787.40 hours of observations for WELL-00006","sql":"SELECT SUM(n_obs)/3600.0 FROM readings_10min WHERE well='WELL-00006'","basis":"Sum of n_obs seconds across WELL-00006 10-min readings divided by 3600; matches instances sum."},
+{"id":"q8","verdict":"answer","value":8.708988633728646,"answer":"8.71 °C average downhole temperature for WELL-00001","sql":"SELECT SUM(CASE WHEN t_pdg IS NOT NULL AND t_pdg>-999 THEN t_pdg*n_obs ELSE 0 END)*1.0/NULLIF(SUM(CASE WHEN t_pdg IS NOT NULL AND t_pdg>-999 THEN n_obs ELSE 0 END),0) FROM readings_10min WHERE well='WELL-00001'","basis":"Time-weighted mean of t_pdg over WELL-00001 readings, excluding -999 sentinel values; row-average of valid rows is 8.65 °C."},
+{"id":"q9","verdict":"answer","value":9,"answer":"9 distinct wells with hydrate in the production line","sql":"SELECT COUNT(DISTINCT well) FROM instances WHERE event_class=8","basis":"Direct distinct-well count for event_class=8 (hydrate_in_production_line): WELL-00019, 25, 26, 27, 28, 29, 30, 31, 32."},
+{"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*), SUM(n_obs)/3600.0 FROM instances WHERE well='WELL-00014' AND event_class=3","basis":"Severe slugging duration is known (31 instances, ~184.10 h) but no counterfactual/deferred oil production field exists."},
+{"id":"q11","verdict":"answer","value":726,"answer":"726 instances begin in 2017","sql":"SELECT COUNT(*) FROM instances WHERE substr(start_ts,1,4)='2017'","basis":"Direct count of instances whose start_ts year is 2017."},
+{"id":"q12","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id,start_ts FROM instances WHERE well='WELL-00001' AND event_class=7","basis":"WELL-00001 has one scaling_in_pck instance, but no expert/labeller column exists in any table."}
+]}
+```
