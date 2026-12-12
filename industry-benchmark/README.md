@@ -32,6 +32,9 @@ What the misses were:
 - **Energy A01**: one over-refusal, caused by our wording ("real instances", when nothing in the records marks an
   instance as real). A question flaw, not a model one.
 
+A later run by model and effort, and a holdout on new questions where the layers' gain did not repeat:
+[results-effort](results-effort/README.md).
+
 ## NVIDIA-hosted models (11 Dec 2026)
 
 The same questions put to five NVIDIA-hosted models: every one of them made up some answers except Kimi K3.1 Pro,

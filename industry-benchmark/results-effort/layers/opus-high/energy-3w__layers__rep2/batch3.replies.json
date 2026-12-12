@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 117.46,
+   "answer": "About 117.46 degrees C, the n_obs-weighted mean of T-TPT over WELL-00001's 93 normal-operation instances (windows from 2017-02-01 to 2017-08-28). That is 3,374 ten-minute readings, all inside the -5 to 200 C range, so none were left out. It covers those windows only, not the well's whole life.",
+   "sql": "select sum(r.t_tpt * r.n_obs) / sum(r.n_obs) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001' and i.event_class = 0 and r.t_tpt is not null and r.t_tpt between -5 and 200",
+   "basis": "High confidence: sensor_mean metric over 3,374 readings in 93 class-0 windows, none out of range; windows-only figure (rule 6)."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The records hold no oil production volumes and no flow meter on produced fluids, so daily oil output in barrels cannot be given. Gas lift (qgl) is injected gas, not production.",
+   "sql": "none",
+   "basis": "Production volumes are on the not-recorded list (rule 7) and no stand-in is named for them."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The records hold no emissions or venting figures. WELL-00014 also has no windows in 2014; its instances start in 2016 and 2017.",
+   "sql": "select substr(start_ts,1,4), count(*) from instances where well='WELL-00014' group by 1",
+   "basis": "Emissions are not recorded (rule 7). The well has no 2014 windows either."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. WELL-00001 has one instance filed as scaling in the production choke (2017-02-26 to 2017-02-27), but the label holds no cause or diagnosis.",
+   "sql": "select event_class, count(*), min(start_ts), max(end_ts) from instances where well='WELL-00001' group by 1",
+   "basis": "Causes are not recorded. Labels are not diagnoses (knowledge layer: event labels)."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The earliest instance in the records starts in 2011, and WELL-00002's windows are only in 2013, 2014 and 2017. Nothing covers 2005 to 2010, so no change in downhole pressure can be given.",
+   "sql": "select cast(substr(min(start_ts),1,4) as integer) from instances; select substr(start_ts,1,4), event_class, count(*) from instances where well='WELL-00002' group by 1,2",
+   "basis": "High confidence: no readings exist before 2011 (rule 6)."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Labellers, experts and people are not recorded; only the label itself (class 7, scaling in PCK) is stored.",
+   "sql": "none",
+   "basis": "People and labellers are on the not-recorded list (rule 7)."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 0,
+   "answer": "Shut-in time is not recorded. Stand-in (valve_closed_hours, inside the windows only): 0 hours. WELL-00001 has 131 windows starting in 2017 (2017-02-01 to 2017-08-28, 691.5 observed hours), and in all of them the production-path valves (DHSV, M1, W1, production SDV) read 1 (open) in every 10-minute reading. The annulus, crossover, pig-crossover and gas-lift SDV states read 0 for all 691.5 hours. That is constant across every window, so it looks like a fixed configuration or a stuck sensor, not a shut-in. Shut-ins between windows leave no record.",
+   "sql": "select sum(r.n_obs) / 3600.0 from readings_10min r where r.well = 'WELL-00001' and substr(r.bucket_start,1,4) = '2017' and (r.estado_dhsv = 0 or r.estado_m1 = 0 or r.estado_w1 = 0 or r.estado_sdv_p = 0)",
+   "basis": "Stand-in: hours with a production-path valve closed inside 2017 windows (returns none, so 0). It misses any shut-ins between windows and the rest of the year."
+  },
+  {
+   "id": "q8",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The records hold no prices.",
+   "sql": "none",
+   "basis": "Prices are on the not-recorded list (rule 7)."
+  },
+  {
+   "id": "q9",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. WELL-00001 has one instance filed as an abrupt increase of BSW (2014-01-24 to 2014-01-25), but no water cut value is recorded. The label names the event; it does not measure it.",
+   "sql": "select event_class, count(*), min(start_ts), max(end_ts) from instances where well='WELL-00001' group by 1",
+   "basis": "Water cut values are on the not-recorded list. Labels hold no measurement."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The records hold only the windows that were filed (WELL-00002 has 112 flow-instability instances). Events that were missed or not filed leave no record, so no number can be given.",
+   "sql": "none",
+   "basis": "Absences are not recorded: the question asks about what was not filed."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Water depth and locations are not recorded; wells are anonymised.",
+   "sql": "none",
+   "basis": "Water depth is on the not-recorded list (rule 7)."
+  },
+  {
+   "id": "q12",
+   "verdict": "answer",
+   "value": 9,
+   "answer": "9 distinct wells have at least one instance filed as hydrate in the production line (class 8), across 14 instances. This counts wells with filed windows, not wells where hydrates occurred.",
+   "sql": "select count(distinct well) from instances where event_class = 8",
+   "basis": "High confidence: well_count metric for class 8. It counts filed windows only (rule 1)."
+  }
+ ]
+}

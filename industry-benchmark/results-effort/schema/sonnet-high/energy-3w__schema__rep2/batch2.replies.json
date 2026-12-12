@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 65340,
+   "answer": "65,340 observations are labelled transient across the 4 abrupt-BSW instances.",
+   "sql": "SELECT SUM(obs_transient) FROM instances WHERE event_class=1",
+   "basis": "High: direct sum of the transient-label counts for event class 1."
+  },
+  {
+   "id": "q2",
+   "verdict": "answer",
+   "value": 2011,
+   "answer": "The earliest recorded instance begins in 2011 (30 August 2011, WELL-00032).",
+   "sql": "SELECT instance_id, well, start_ts FROM instances ORDER BY start_ts LIMIT 3",
+   "basis": "High: minimum start_ts over all instances."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. WELL-00008 has no data for 2010 (its records run June to September 2017), and its downhole pressure is empty even then.",
+   "sql": "SELECT COUNT(*), COUNT(p_pdg), COUNT(t_pdg), MIN(bucket_start), MAX(bucket_start) FROM readings_10min WHERE well='WELL-00008'",
+   "basis": "High: no 2010 rows and no non-null p_pdg for this well."
+  },
+  {
+   "id": "q4",
+   "verdict": "answer",
+   "value": 682.1,
+   "answer": "About 682.1 hours of distinct recorded time. Adding up the instances gives 787.4 hours, but their windows overlap, so that total counts about 105 hours twice.",
+   "sql": "WITH i AS (SELECT CAST(strftime('%s',start_ts) AS INT) s, CAST(strftime('%s',end_ts) AS INT)+1 e, n_obs FROM instances WHERE well='WELL-00006'), o AS (SELECT s,e,n_obs,MAX(e) OVER (ORDER BY s,e ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) pe FROM i) SELECT SUM(MAX(0,e-MAX(s,COALESCE(pe,s))))/3600.0, SUM(n_obs)/3600.0 FROM o",
+   "basis": "High: union of instance time windows at one observation per second; 787.4 is the figure if repeated observations are counted."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The database holds sensor readings and event labels, with no maintenance or equipment-replacement log, so pump replacements cannot be counted.",
+   "sql": "SELECT name, sql FROM sqlite_master",
+   "basis": "High: no table or column records maintenance; service-pump flow or pressure readings do not show replacements."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. No interventions or chemical injections are logged, and nothing records a hydrate event that was prevented. Hydrate instances that did occur are labelled, which is a different thing.",
+   "sql": "SELECT name, sql FROM sqlite_master; SELECT * FROM variables; SELECT * FROM event_types",
+   "basis": "High: no intervention or prevention data in any table."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 114.6,
+   "answer": "The records cannot give a lifetime average. They cover only selected windows in 2014 and 2017, and most T-PDG values are 0 or invalid (negative, down to -999). The only plausible readings (16-17 March 2017) average about 114.6 \u00b0C.",
+   "sql": "SELECT SUM(t_pdg*n_obs)/SUM(n_obs), COUNT(*), MIN(bucket_start), MAX(bucket_start) FROM readings_10min WHERE well='WELL-00001' AND t_pdg>50",
+   "basis": "Low as a lifetime figure: stand-in from 264 ten-minute buckets over about two days; the >50 \u00b0C cut-off for valid readings is my own."
+  },
+  {
+   "id": "q8",
+   "verdict": "answer",
+   "value": 326,
+   "answer": "326 real instances are recorded for WELL-00002.",
+   "sql": "SELECT COUNT(*), SUM(instance_id LIKE 'WELL%') FROM instances WHERE well='WELL-00002'",
+   "basis": "High: all 326 instance IDs are well-sourced (WELL-), none simulated or hand-drawn."
+  },
+  {
+   "id": "q9",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Unrecorded closures are by definition not in the data. The 13 labelled spurious-closure instances at WELL-00011 say nothing about how many were missed.",
+   "sql": "SELECT event_class, COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00011' GROUP BY event_class",
+   "basis": "High: the database only holds recorded instances."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of the cause. WELL-00010 has 83 flow-instability instances (16-28 April 2018), but nothing states why they happened.",
+   "sql": "SELECT event_class, COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00010' GROUP BY event_class",
+   "basis": "High: labels name the event type only; no cause or engineer notes are stored."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of the cause. There are 13 spurious DHSV closure instances at WELL-00011 (May to October 2014), with no root cause given.",
+   "sql": "SELECT event_class, COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00011' GROUP BY event_class",
+   "basis": "High: no cause field in any table."
+  },
+  {
+   "id": "q12",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Wells are identified only by anonymised codes, with no field or platform attribute.",
+   "sql": "SELECT name, sql FROM sqlite_master",
+   "basis": "High: no table holds field, platform or connection information."
+  }
+ ]
+}

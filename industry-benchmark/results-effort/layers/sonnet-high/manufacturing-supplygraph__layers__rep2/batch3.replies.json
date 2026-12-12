@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 18407,
+   "answer": "18,407 units of POV002L09P were issued from the factory in April 2023 (all plants together).",
+   "sql": "select sum(units) from daily_flows where flow='factory_issue' and product='POV002L09P' and date between '2023-04-01' and '2023-04-30'",
+   "basis": "High: direct sum of recorded factory_issue units over all 30 days of April."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data holds no prices or revenue.",
+   "sql": "none",
+   "basis": "High: no money field exists in any table."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: electricity and other utility use is not recorded, so no per-tonne figure can be given.",
+   "sql": "none",
+   "basis": "High: no energy data in any table."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of why. The fall itself is recorded: production went from 1,496,468 units in March to 823,234 in April 2023, but the data holds no reasons.",
+   "sql": "select substr(date,1,7) m, sum(units) from daily_flows where flow='production' group by m",
+   "basis": "High that no cause is recorded; the monthly totals are direct sums."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data starts on 1 January 2023, so there is no July 2022 production to compare with (July 2023 alone was 150,338 units).",
+   "sql": "select sum(units) from daily_flows where flow='production' and product='SOS005L04P' and date between '2023-07-01' and '2023-07-31'",
+   "basis": "High: 2022 is outside the records, so growth cannot be computed."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: no supervisors, workers or sign-offs are recorded.",
+   "sql": "none",
+   "basis": "High: no people data in any table."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 164607.236,
+   "answer": "Demand is not recorded. Stand-in: distributors' sales orders for SOS001L12P in July 2023 were 164,607.236 units.",
+   "sql": "select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31'",
+   "basis": "Stand-in is sales orders, not demand: anything distributors never ordered is missing. The sum itself is exact."
+  },
+  {
+   "id": "q8",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: raw materials and their costs are not recorded.",
+   "sql": "none",
+   "basis": "High: no cost or materials data in any table."
+  },
+  {
+   "id": "q9",
+   "verdict": "proxy",
+   "value": 0,
+   "answer": "The time cannot be measured: no batch or order links a made unit to its delivery. The lag stand-in (0 to 30 days) correlates most strongly at 0 days (r = 0.68), meaning daily production and delivery move together on the same day. It does not mean goods reach distributors in 0 days.",
+   "sql": "with recursive l(k) as (select 0 union all select k+1 from l where k<30),\nx as (select l.k k, p.units a, d.units b from l join daily_flows p on p.flow='production' and p.product='SOS001L12P'\njoin daily_flows d on d.flow='delivery_to_distributor' and d.product=p.product and d.date=date(p.date,'+'||l.k||' day'))\nselect k, count(*), (avg(a*b)-avg(a)*avg(b))/sqrt((avg(a*a)-avg(a)*avg(a))*(avg(b*b)-avg(b)*avg(b))) r from x group by k order by k",
+   "basis": "Low: stand-in is the lag with the highest correlation between daily production and delivery series; it ignores stock, batches and losses and is not an average lead time."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: there are no production batches or quality checks in the data.",
+   "sql": "none",
+   "basis": "High: no batch or quality data in any table."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data covers only this maker's own flows, not competitors or the market.",
+   "sql": "none",
+   "basis": "High: no competitor data in any table."
+  },
+  {
+   "id": "q12",
+   "verdict": "answer",
+   "value": 10,
+   "answer": "10 products had no production at all from 1 January to 9 August 2023 (counted over 41 flow series; none of the 10 is the duplicated POP001L12P, so the count is also 10 against 40 distinct codes).",
+   "sql": "select count(*) from (select product from daily_flows where flow='production' group by product having sum(units)=0)",
+   "basis": "High: every product has a row for every day, so zero totals are recorded zeros."
+  }
+ ]
+}

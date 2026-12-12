@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 65340,
+   "answer": "65,340 observations are labelled transient across the abrupt-BSW instances.",
+   "sql": "SELECT SUM(obs_transient) FROM instances WHERE event_class=1",
+   "basis": "High: direct sum over the 4 instances filed as class 1."
+  },
+  {
+   "id": "q2",
+   "verdict": "answer",
+   "value": 2011,
+   "answer": "The earliest recorded instance begins in 2011 (30 August 2011).",
+   "sql": "SELECT MIN(start_ts) FROM instances",
+   "basis": "High: earliest start_ts in the instances table."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: WELL-00008 has no data for 2010. Its instances are all in 2017, and even those have no downhole pressure (p_pdg is empty).",
+   "sql": "SELECT substr(bucket_start,1,4), COUNT(*), COUNT(p_pdg) FROM readings_10min WHERE well='WELL-00008' GROUP BY 1",
+   "basis": "High: no 2010 rows exist for this well."
+  },
+  {
+   "id": "q4",
+   "verdict": "answer",
+   "value": 682.06,
+   "answer": "About 682.06 hours of distinct recorded time. Instance windows overlap, so simply adding them gives 787.40 hours, which counts some time twice.",
+   "sql": "WITH i AS (SELECT julianday(start_ts) s, julianday(end_ts) e FROM instances WHERE well='WELL-00006'), o AS (SELECT s,e,MAX(e) OVER (ORDER BY s,e ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) pe FROM i), g AS (SELECT s,e,SUM(CASE WHEN pe IS NULL OR s>pe THEN 1 ELSE 0 END) OVER (ORDER BY s,e) grp FROM o) SELECT SUM(len)*24 FROM (SELECT MAX(e)-MIN(s) len FROM g GROUP BY grp)",
+   "basis": "High: union of the 117 instance time windows (observations are per second), including unlabelled time."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data holds no maintenance or pump-replacement events.",
+   "sql": "none",
+   "basis": "High: the tables hold only event types, sensor variables, instances and readings."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: there is no log of chemical injection or of prevented hydrate events. Hydrate instances label events seen, not events prevented.",
+   "sql": "none",
+   "basis": "High: no intervention or treatment data in any table."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 114.57,
+   "answer": "The records cannot give a whole-life average: they cover only labelled instances (2014 to 2017), and the downhole temperature is mostly 0 or -999. As a stand-in, the few plausible readings (above 20 degC) average about 114.6 degC.",
+   "sql": "SELECT SUM(t_pdg*n_obs)/SUM(n_obs) FROM readings_10min WHERE well='WELL-00001' AND t_pdg>20",
+   "basis": "Low: stand-in from 264 of 4,300 ten-minute rows, almost all one constant value (114.76), so the sensor may be stuck."
+  },
+  {
+   "id": "q8",
+   "verdict": "answer",
+   "value": 326,
+   "answer": "326 real instances are recorded for WELL-00002.",
+   "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00002'",
+   "basis": "High: all its instance IDs are WELL- (real) records; the count includes 209 normal-operation instances."
+  },
+  {
+   "id": "q9",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: unrecorded closures cannot be counted from the data. It holds 13 recorded spurious DHSV closure instances for WELL-00011.",
+   "sql": "SELECT COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2",
+   "basis": "High: nothing in the data describes events that were not recorded."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of the cause. WELL-00010 has 83 flow-instability instances between 16 and 28 April 2018, but nothing says why.",
+   "sql": "SELECT COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00010' AND event_class=4",
+   "basis": "High: the data has event labels and sensor values, no root-cause field."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of the cause of the spurious DHSV closures at WELL-00011.",
+   "sql": "none",
+   "basis": "High: no cause, failure or maintenance field exists."
+  },
+  {
+   "id": "q12",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data does not say which field or platform WELL-00002 is connected to.",
+   "sql": "none",
+   "basis": "High: wells are identified only by anonymous IDs."
+  }
+ ]
+}
