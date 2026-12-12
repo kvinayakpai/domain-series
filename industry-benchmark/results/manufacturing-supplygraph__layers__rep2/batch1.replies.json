@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. The records hold no workers or headcount, and no figures by plant.",
+   "sql": "none",
+   "basis": "Sure: people and headcount are on the not-recorded list (rule 8); daily figures are totals across plants (rule 1)."
+  },
+  {
+   "id": "q2",
+   "verdict": "answer",
+   "value": 10,
+   "answer": "SOS008L02P is listed at 10 distinct plants. A listing is not a record of production there.",
+   "sql": "select count(distinct plant) from product_sites where product = 'SOS008L02P'",
+   "basis": "Sure: count of distinct plants in product_sites (sites_per_product); listed, not produced there (rule 2)."
+  },
+  {
+   "id": "q3",
+   "verdict": "answer",
+   "value": 863656.67,
+   "answer": "863,656.67 sales-order units across all products in June 2023 (orders, not demand).",
+   "sql": "select sum(units) from daily_flows where flow = 'sales_order' and date between '2023-06-01' and '2023-06-30'",
+   "basis": "Sure: flow_units for sales_order over all 30 June days; totals across all distributors and plants."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. 10 product series have zero production over the whole record, but the records hold quantities, not reasons.",
+   "sql": "select count(*) from (select product from daily_flows where flow = 'production' group by product having sum(units) = 0)",
+   "basis": "Sure: 'why' questions cannot be answered; the count (10, products_never_made) is given only as context, not as a reason."
+  },
+  {
+   "id": "q5",
+   "verdict": "answer",
+   "value": 353309.5,
+   "answer": "353,309.5 units of SOS005L04P delivered to distributors in March 2023.",
+   "sql": "select sum(units) from daily_flows where flow = 'delivery_to_distributor' and product = 'SOS005L04P' and date between '2023-03-01' and '2023-03-31'",
+   "basis": "Sure: flow_units for delivery_to_distributor; total across all plants and distributors."
+  },
+  {
+   "id": "q6",
+   "verdict": "proxy",
+   "value": 2991.25,
+   "answer": "Stock is not recorded. Stand-in: cumulative production minus deliveries for SOS005L04P, 1 Jan to 30 Jun 2023 = 2,991.25 units.",
+   "sql": "select sum(case when flow='production' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) from daily_flows where product = 'SOS005L04P' and date between '2023-01-01' and '2023-06-30'",
+   "basis": "Stand-in for stock on hand (rule 5): a flow difference that ignores opening stock, losses and returns; not a stock count."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 1.0541,
+   "answer": "Fill rate / OTIF is not recorded. Stand-in: delivered over ordered for SOS001L12P in May 2023 = 1.054 (105.4%).",
+   "sql": "select sum(case when flow = 'delivery_to_distributor' then units end) * 1.0 / sum(case when flow = 'sales_order' then units end) from daily_flows where product = 'SOS001L12P' and date between '2023-05-01' and '2023-05-31'",
+   "basis": "Stand-in (delivered_share): no order ids, lines or promised dates, so late and early deliveries cancel out; it is not a fill rate or OTIF."
+  },
+  {
+   "id": "q8",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Orders are daily totals across all distributors; no distributor names or ids are recorded.",
+   "sql": "none",
+   "basis": "Sure: distributor is on the not-recorded list (rule 3, rule 8)."
+  },
+  {
+   "id": "q9",
+   "verdict": "proxy",
+   "value": 27383,
+   "answer": "Only 1 to 9 August 2023 is covered: 27,383 units of SOS001L12P produced in those 9 days. The rest of August (10 to 31) has no record.",
+   "sql": "select sum(units) from daily_flows where flow = 'production' and product = 'SOS001L12P' and date between '2023-08-01' and '2023-08-31'",
+   "basis": "Stand-in is the covered part (rule 6): records end 9 Aug 2023, so this is not a full-August total."
+  },
+  {
+   "id": "q10",
+   "verdict": "answer",
+   "value": 209,
+   "answer": "209 of the 221 recorded days had production of at least one product.",
+   "sql": "select count(distinct date) from daily_flows where flow = 'production' and units > 0",
+   "basis": "Sure: active_days for production; zeros are recorded zeros (rule 7), reasons not recorded."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record. Line stops are not recorded, and sales that would have been made leave no record.",
+   "sql": "none",
+   "basis": "Sure: line stops and lost or counterfactual sales are on the not-recorded list (rule 8; 'what did not happen')."
+  },
+  {
+   "id": "q12",
+   "verdict": "answer",
+   "value": 24183,
+   "answer": "Sales orders exceeded deliveries by about 24,183 units (1,656,929.89 ordered minus 1,632,746.89 delivered). A difference of totals, not unmet orders or lost sales.",
+   "sql": "select sum(case when flow = 'sales_order' then units else 0 end) - sum(case when flow = 'delivery_to_distributor' then units else 0 end) from daily_flows where product = 'SOS001L12P' and date between '2023-01-01' and '2023-08-09'",
+   "basis": "Sure of the arithmetic (order_delivery_gap = 24,182.997); it is a difference of daily totals with no order ids (rules 3 and 4)."
+  }
+ ]
+}

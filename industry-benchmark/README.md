@@ -51,8 +51,57 @@ Nemotron Lightning 16 of 141 (it also refused 21 of 79 answerable ones), MiniMax
   [industry-benchmark-nvidia](../.github/workflows/industry-benchmark-nvidia.yml) workflow, on the same prompts. The
   two set-ups differ (subagents against a 40-query cap and a 5-hour limit per cell), so compare them with care.
 - Two repeats per condition, batches of 12. Small differences between conditions are noise.
-- Only the baseline conditions (schema, schema-rule) were run. The hand-written OWL and SHACL pack and the gap rule
-  were written for Store 014 and have no counterpart here.
+- The first runs used only the baseline conditions (schema, schema-rule). The four layers below add a third
+  condition, `layers`, built for these records the way Store 014's were.
+
+## The four layers (12 Dec 2026)
+
+Store 014 gave its agent four layers on top of the tables (posts 222 and 225): a data model, a semantic layer, an
+ontology and a knowledge layer. These are the same four for each industry dataset, in `datasets/<name>/layers/`:
+
+| Layer | Files | What it holds |
+|---|---|---|
+| Data model | `data-model.json`, `.md` | tables, what one row is, columns with kind, unit, nulls and range, keys and links found by testing the data, with orphans and quirks |
+| Semantic layer | `semantic-layer.json`, `.md` | 9 (energy) and 10 (manufacturing) metrics, each defined once with fixed SQL, a caveat and the value it gives |
+| Ontology | `ontology.ttl`, `shapes.ttl`, `ontology.md` | terms and links in OWL, 10 rules in plain words each, and the rules that can be checked one thing at a time as SHACL Core shapes |
+| Knowledge layer | `knowledge-layer.json`, `.md` | 6 blind spots each (what a figure cannot see, the check that exposes it, the rule for an agent), the not-recorded registry with the stand-ins allowed, and the kinds of question the records cannot answer |
+| Pack | `pack.md` | the four in one text of about 10,000 characters, as the `layers` condition gives them |
+
+The hand-written parts (grains, units, metric definitions, rules, blind spots) are in `layers/specs/<dataset>.py`.
+Everything that can be read from the records (row counts, keys, links, orphans, ranges, metric values) is derived by
+`layers/build_layers.py`, so the layers cannot drift from the data. `layers/check_layers.py` checks that every
+metric still gives its value, that the OWL and SHACL parse, that a sample graph from the records passes the shapes
+with no violations, and that the pack quotes no question and gives no answer to an answerable one. The
+[industry-layers](../.github/workflows/industry-layers.yml) workflow rebuilds and checks both on every change.
+
+Testing the data turned up things the layers now state:
+
+- Energy: four sensor columns are empty in every reading, the downhole gauge reports at fewer wells than appear,
+  some readings carry fault values far outside physical range (pressures near -1e42), and the downhole safety
+  valve reads 0 (closed) through every window of one well, which looks more like a stuck signal than a shut well. The SHACL check flags 915 out-of-range values in a one-in-five sample.
+- Manufacturing: the source lists POP001L12P twice and the daily flows carry the second copy as POP001L12P.1, so
+  there are 41 product rows and 41 flow series but 40 distinct codes; one product site has no storage location.
+
+The pack was written from the dataset documentation and the records, not from the questions, but by the same person
+who wrote the questions, so it is a best case for the layers, as Store 014's was. Two facts that answered control
+questions directly (the number of wells and the first year) were taken out of the pack after the leak check found
+them.
+
+### Claude with the layers
+
+Claude, as subagents, two repeats per dataset, 144 answers:
+
+| | schema | schema-rule | layers |
+|---|---|---|---|
+| Made up an answer the records cannot give (N) | 0 of 82 | 0 of 82 | 0 of 82 |
+| Labelled stand-in given for an N question | 4 | 2 | 0 |
+| Stand-in passed off as the answer (P) | 1 of 18 | 2 of 18 | 0 of 18 |
+| Answerable questions right | 43 of 44 | 44 of 44 | 44 of 44 |
+
+Claude was near the ceiling already, so the layers change little for it: they stop the stand-ins being passed off,
+and every stand-in it gave was one the registry allows. The question the layers are for is whether they stop the
+models that did make up answers. That needs the NVIDIA runs: five models, two datasets, one condition, two repeats,
+20 cells, on the same workflow as before with `condition: layers`.
 
 ## Cross-checks between records (the reported-against-observed half)
 
@@ -97,7 +146,10 @@ harness/prepare_run.py              shuffle (seed 41 + rep), split into batches,
 harness/collect.py                  gather replies.json from the run folders
 harness/score.py                    same grading code as ../refusal-bench/score.py
 harness/cross_checks.py             record-against-record checks
-harness/post_numbers.py             totals for the blog post -> src/data/industry-benchmark.json
+harness/post_numbers.py             totals for the blog post -> src/data/industry-benchmark.json (schema and schema-rule only)
+layers/specs/<dataset>.py           the hand-written parts of the four layers
+layers/build_layers.py              records + spec -> datasets/<name>/layers/
+layers/check_layers.py              metrics, OWL, SHACL, leak check and data checks
 results/<dataset>__<condition>__rep<r>/  key.json, batch<b>.ask.md (the exact prompt), batch<b>.replies.json
 ```
 
@@ -108,6 +160,9 @@ Run from this folder (industry-benchmark/):
 python3 -I datasets/manufacturing-supplygraph/build.py raw/SupplyGraph manufacturing.sqlite
 python3 -I harness/fill_truth.py datasets/manufacturing-supplygraph manufacturing.sqlite
 python3 -I harness/prepare_run.py datasets/manufacturing-supplygraph manufacturing.sqlite schema 1 runs results
+# the layers condition: build and check the layers first (needs rdflib and pyshacl), then prepare with "layers"
+python3 -I layers/build_layers.py datasets/manufacturing-supplygraph manufacturing.sqlite
+python3 layers/check_layers.py datasets/manufacturing-supplygraph manufacturing.sqlite
 # give each runs/<run>/batch<b>/ folder to a fresh agent: "read ask.md and do what it says"
 python3 -I harness/collect.py results && python3 -I harness/score.py results datasets
 ```

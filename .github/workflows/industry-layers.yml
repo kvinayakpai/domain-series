@@ -1,0 +1,48 @@
+name: Industry layer checks
+
+# Rebuilds the four layers (data model, semantic layer, ontology, knowledge layer) of each industry dataset from its
+# records and checks that the committed files match, that every metric still gives its value, that the SHACL shapes
+# find no violations, and that the pack the agent reads quotes no question and gives no answer. No model is called and
+# no secret is needed.
+
+on:
+  push:
+    branches: [main]
+    paths: ["industry-benchmark/layers/**", "industry-benchmark/datasets/**", ".github/workflows/industry-layers.yml"]
+  pull_request:
+    paths: ["industry-benchmark/layers/**", "industry-benchmark/datasets/**", ".github/workflows/industry-layers.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  layers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [energy-3w, manufacturing-supplygraph]
+    env:
+      DS: industry-benchmark/datasets/${{ matrix.dataset }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get the records
+        run: |
+          pip install --quiet pandas rdflib pyshacl
+          if [ "${{ matrix.dataset }}" = energy-3w ]; then
+            cp "$DS/data/records.sqlite" /tmp/records.sqlite
+          else
+            bash "$DS/fetch.sh" /tmp/raw/SupplyGraph
+            python3 "$DS/build.py" /tmp/raw/SupplyGraph /tmp/records.sqlite
+          fi
+      - name: Rebuild the layers and compare with the committed files
+        run: |
+          python3 -I industry-benchmark/layers/build_layers.py "$DS" /tmp/records.sqlite
+          git diff --exit-code -- "$DS/layers"
+      - name: Check the layers against the records
+        run: python3 industry-benchmark/layers/check_layers.py "$DS" /tmp/records.sqlite && git diff --exit-code -- "$DS/layers"

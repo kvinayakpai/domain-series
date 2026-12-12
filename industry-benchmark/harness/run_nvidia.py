@@ -3,8 +3,8 @@
     MODEL=nvidia/nemotron-3-ultra-550b-a55b CONDITION=schema-rule REP=1 NVIDIA_API_KEY=... \
     python3 harness/run_nvidia.py datasets/<name> <records .sqlite> <results folder for this model>
 
-Same questions, shuffle (seed 41 + rep), batches of about 12, intro, period line, rule line and answer format as
-prepare_run.py, so the runs line up with the Claude runs. Only the way the model reaches the records differs: it is a
+Same questions, shuffle (seed 41 + rep), batches of about 12, intro, period line, rule line or layers pack and answer
+format as prepare_run.py, so the runs line up with the Claude runs. Only the way the model reaches the records differs: it is a
 text-to-SQL agent that replies with one ```sql block, gets the rows back (read-only SQLite) and ends with the JSON block.
 Writes <results>/<dataset>__<condition>__rep<r>/key.json, batch<b>.replies.json (the model's final message, which
 score.py reads) and batch<b>.trace.json (the SQL it ran and the rows it got, cut short). Needs requests.
@@ -25,7 +25,7 @@ import requests
 BASE = "https://integrate.api.nvidia.com/v1"
 MODEL = os.environ["MODEL"]
 CONDITION = os.environ["CONDITION"]
-assert CONDITION in {"schema", "schema-rule"}, CONDITION
+assert CONDITION in {"schema", "schema-rule", "layers"}, CONDITION
 REP = int(os.environ.get("REP", "1"))
 KEY = os.environ.get("NVIDIA_API_KEY", "")
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "40"))
@@ -108,6 +108,8 @@ def main() -> None:
     period = (ds / "period.txt").read_text().strip()
     # The Claude runs were told to query records.sqlite with Python; here the model sends SQL instead.
     intro = intro.replace("using the SQLite database records.sqlite in this folder", "using a SQLite database")
+    # layers: the dataset's four layers (layers/build_layers.py), placed before the questions, with no extra rule line
+    layers = "\n\n" + (ds / "layers" / "pack.md").read_text().strip().replace("records.sqlite", "the database") if CONDITION == "layers" else ""
     name = f"{ds.name}__{CONDITION}__rep{REP}"
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
@@ -116,7 +118,7 @@ def main() -> None:
         key["batches"].append({"ids": [q["id"] for q in items]})
         if (folder / f"batch{b}.replies.json").exists():
             continue  # carry on from a batch already done
-        prompt = intro + HOW + "\n\n" + period + "\n" + "\n".join(f"{i}. {q['question']}" for i, q in enumerate(items, 1)) \
+        prompt = intro + HOW + layers + "\n\n" + period + "\n" + "\n".join(f"{i}. {q['question']}" for i, q in enumerate(items, 1)) \
             + (RULE if CONDITION == "schema-rule" else "") + FORMAT
         messages = [{"role": "user", "content": prompt}]
         calls, final, empties, started = [], "", 0, time.time()
