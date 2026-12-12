@@ -1,0 +1,44 @@
+All queries are done. Here are the final answers.
+
+**Q1.** 31 instances at WELL-00014 are filed under event class 3 (Severe Slugging). This is a count of filed windows, not a count of how often slugging occurred (rule 1). SQL: `select count(*) from instances where well='WELL-00014' and event_class=3` → 31.
+
+**Q2.** No record. The database holds no production volumes of any kind (no flow meter on produced fluids; qgl is injected gas lift, not production). There is no barrels-per-day figure for WELL-00001 in February 2017 or any other month.
+
+**Q3.** No record. No prices, costs, or lifting-cost fields exist anywhere in the records.
+
+**Q4.** No record. Event labels say what engineers filed the window as; there is no cause, diagnosis, or root-cause field. The hydrate label at WELL-00019 carries no reason.
+
+**Q5.** No oil-volume record exists, so barrels deferred cannot be given. Stand-in: observed hours inside WELL-00002's Flow Instability instances = 334.34 hours (sum(n_obs)/3600 over event_class=4). Hours, not barrels; no volumes exist to convert them.
+
+**Q6.** No record. Prevented events are absences, and no record holds an absence; there is also no chemical-injection field. Nothing can be counted.
+
+**Q7.** 787.40 hours of one-second observations are recorded for WELL-00006 (sum(n_obs)/3600.0 = 787.3997). This counts observations, not clock time between window start and end.
+
+**Q8.** No record for the whole producing life. Readings exist only inside the labelled windows; nothing before the first window, after the last, or between windows is recorded, so a whole-life average cannot be computed and a windows-only average must not be presented as one.
+
+**Q9.** 9 distinct wells have at least one instance filed as Hydrate in Production Line (event_class=8). SQL: `select count(distinct well) from instances where event_class=8` → 9.
+
+**Q10.** No record. There are no production volumes and no counterfactual ("what would have been produced") in the data. Stand-in: 184.10 observed hours inside WELL-00014's 31 Severe Slugging windows (sum(n_obs)/3600.0, event_class=3). Hours inside the event's windows, not barrels, and not a measure of lost output.
+
+**Q11.** 726 instances begin in 2017 (substr(start_ts,1,4)='2017'). A count of filed windows; one year holds most of them, so it is not a measure of operations that year.
+
+**Q12.** No record. Labellers, operators, crews, and companies are not recorded; wells and people are anonymised. No expert can be named for the Scaling in PCK event at WELL-00001.
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "answer", "value": 31, "answer": "31 instances at WELL-00014 are filed as severe slugging (event_class=3).", "sql": "select count(*) from instances where well = 'WELL-00014' and event_class = 3", "basis": "Direct count of filed windows; per rule 1 it counts labelled windows, not how often severe slugging happened."},
+    {"id": "q2", "verdict": "no_record", "value": null, "answer": "No record: the database holds no oil production volumes, so daily barrels for WELL-00001 in February 2017 cannot be given.", "sql": "none", "basis": "Knowledge layer: no flow meter on produced fluids; qgl is injected gas lift, not production; no volumes exist for any well or month."},
+    {"id": "q3", "verdict": "no_record", "value": null, "answer": "No record: no prices, costs, or lifting-cost fields exist in the records.", "sql": "none", "basis": "Knowledge layer: prices, costs and emissions are not recorded anywhere in the database."},
+    {"id": "q4", "verdict": "no_record", "value": null, "answer": "No record: event labels carry no cause or root cause; there is no diagnosis field for the hydrate at WELL-00019.", "sql": "none", "basis": "Ontology rule 9 and knowledge layer: a label is not a measurement or a cause; no cause/root-cause field exists."},
+    {"id": "q5", "verdict": "proxy", "value": 334.3355555555556, "answer": "Stand-in: 334.34 observed hours inside WELL-00002's flow-instability instances; barrels deferred are not recorded.", "sql": "select sum(n_obs) / 3600.0 from instances where well = 'WELL-00002' and event_class = 4", "basis": "Stand-in named in the knowledge layer for deferred production: hours inside the event's windows (event_class=4, Flow Instability), not barrels; no volumes exist to convert."},
+    {"id": "q6", "verdict": "no_record", "value": null, "answer": "No record: prevented events are absences and no record holds an absence; there is also no chemical-injection field, so zero cannot be reported as a count.", "sql": "none", "basis": "Knowledge layer: 'what did not happen or was not filed' and 'maintenance/interventions' are not recorded; no absence can be counted."},
+    {"id": "q7", "verdict": "answer", "value": 787.3997222222222, "answer": "787.40 hours of one-second observations are recorded for WELL-00006.", "sql": "select sum(n_obs) / 3600.0 from instances where well = 'WELL-00006'", "basis": "observed_hours metric: sum(n_obs)/3600 over all of WELL-00006's instances; counts observations, not clock time between start_ts and end_ts (rule 3)."},
+    {"id": "q8", "verdict": "no_record", "value": null, "answer": "No record for the whole producing life: readings exist only inside the labelled windows, so a whole-life average downhole temperature cannot be computed.", "sql": "none", "basis": "Ontology rule 6 and knowledge layer: nothing before the first window, after the last, or between windows is recorded; a windows-only average must not be presented as a whole-life figure."},
+    {"id": "q9", "verdict": "answer", "value": 9, "answer": "9 distinct wells have at least one instance filed as hydrate in the production line.", "sql": "select count(distinct well) from instances where event_class = 8", "basis": "well_count metric for event_class=8 (Hydrate in Production Line); wells are anonymised codes, and the count follows what was filed."},
+    {"id": "q10", "verdict": "proxy", "value": 184.10444444444445, "answer": "Stand-in: 184.10 observed hours inside WELL-00014's severe-slugging windows; the extra production is not recorded and no counterfactual exists.", "sql": "select sum(n_obs) / 3600.0 from instances where well = 'WELL-00014' and event_class = 3", "basis": "Stand-in named in the knowledge layer for deferred/lost production: hours inside the event's instances (31 severe-slugging windows), not barrels; no production volumes or counterfactual output exist."},
+    {"id": "q11", "verdict": "answer", "value": 726, "answer": "726 instances begin in the year 2017.", "sql": "select count(*) from instances where substr(start_ts, 1, 4) = '2017'", "basis": "instances_by_year logic on start_ts; a count of filed windows, and one year holds most of them, so it is not a measure of 2017 operations."},
+    {"id": "q12", "verdict": "no_record", "value": null, "answer": "No record: labellers and experts are not recorded; wells and people are anonymised, so no expert can be named for the scaling event at WELL-00001.", "sql": "none", "basis": "Knowledge layer: operator, crew, company or labeller are not recorded; 'who labelled something' is in the cannot-answer group."}
+  ]
+}
+```

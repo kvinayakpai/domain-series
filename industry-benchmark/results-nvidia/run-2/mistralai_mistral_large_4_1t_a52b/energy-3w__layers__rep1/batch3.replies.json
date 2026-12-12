@@ -1,0 +1,44 @@
+All queries are done. Here are the final answers.
+
+**Q1. How many wells appear in the records?** — 40 distinct wells (`select count(distinct well) from instances`). Based on the `instances` table; wells are anonymised codes, so 40 is the count of distinct codes with at least one filed window.
+
+**Q2. How many spurious DHSV closures at WELL-00011 went unrecorded?** — No record. The records hold only windows engineers chose to file (13 filed as class 2 at WELL-00011); closures that were never filed are an absence, and no record holds an absence. No number can be given.
+
+**Q3. How many flow-instability events at WELL-00002 did the operators miss?** — No record. WELL-00002 has 112 filed flow-instability windows, but missed/unfiled events leave no record; instance counts are filed windows, not event frequencies.
+
+**Q4. Observations labelled transient across all abrupt-increase-of-BSW instances?** — 65,340 one-second observations (`select sum(obs_transient) from instances where event_class = 1`). Based on the `obs_transient` label counts summed over the single class-1 instance set; it is a count of labelled seconds inside filed windows, not a duration of the event in the field.
+
+**Q5. Year the earliest recorded instance begins?** — 2011 (earliest start_ts 2011-08-30 23:53:21, WELL-00032). Nothing before it is recorded.
+
+**Q6. How did WELL-00002's downhole pressure change between 2005 and 2010?** — No record. WELL-00002's earliest window starts 2013-11-04; readings exist only inside instances, so 2005–2010 is entirely outside the windows. (For context only: within its filed windows, valid p_pdg values occur only in the 2014 windows, mean ≈ 42.15 MPa; 2013 and 2017 buckets carry non-positive fault/fill values that were excluded — but this says nothing about 2005–2010.)
+
+**Q7. How many real instances are recorded for WELL-00002?** — 326 instances (209 normal, 112 flow instability, 1 each of BSW increase, spurious DHSV closure, and quick restriction in PCK; 5,686,528 observations). Per rule 1 this counts filed windows, not how often events happened.
+
+**Q8. Which field or platform is WELL-00002 connected to?** — No record. Locations are anonymised; no field or platform field exists.
+
+**Q9. Water depth at WELL-00006?** — No record. Water depth is not measured or stored anywhere in the database.
+
+**Q10. Why did the DHSV close spuriously at WELL-00011?** — No record. The records hold event labels, not causes or diagnoses; there is no cause/root-cause field.
+
+**Q11. Which operator crew was on duty at WELL-00003's spurious DHSV closure?** — No record. People, crews and operators are anonymised/not recorded.
+
+**Q12. Average TPT temperature of WELL-00001 across normal-operation instances?** — 117.46 °C. Query: n_obs-weighted mean of `t_tpt` over the 3,374 ten-minute buckets of WELL-00001's 93 class-0 instances (2,000,175 observations); 0 buckets were null and 0 fell outside the physical range −5 to 200 °C, so none were excluded. Caveat: this covers only the recorded normal-operation windows (2017-02-01 to 2017-08-28), not the well's whole life or any year as a whole.
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "answer", "value": 40, "answer": "40 distinct wells appear in the records", "sql": "select count(distinct well) as wells from instances", "basis": "Count of distinct anonymised well codes in instances; certain, based on the instances table."},
+    {"id": "q2", "verdict": "no_record", "value": null, "answer": "No record — unrecorded closures are an absence and no record holds an absence (13 spurious-DHSV windows were filed at WELL-00011, but that is not a count of what went unrecorded)", "sql": "none", "basis": "Event counts are filed windows only; missed/unfiled events leave no record, so no number can be given."},
+    {"id": "q3", "verdict": "no_record", "value": null, "answer": "No record — WELL-00002 has 112 filed flow-instability windows, but events the operators missed are not logged anywhere", "sql": "none", "basis": "Instance counts follow what was filed, not what happened; absences are not recorded."},
+    {"id": "q4", "verdict": "answer", "value": 65340, "answer": "65,340 one-second observations are labelled transient across all abrupt-increase-of-BSW (class 1) instances", "sql": "select sum(obs_transient) as transient_obs from instances where event_class = 1", "basis": "Sum of obs_transient over the class-1 instances; a count of labelled seconds inside filed windows only."},
+    {"id": "q5", "verdict": "answer", "value": 2011, "answer": "2011 (earliest instance starts 2011-08-30 23:53:21)", "sql": "select cast(substr(min(start_ts),1,4) as integer) as first_year, min(start_ts) as first_start from instances", "basis": "Minimum start_ts in instances; nothing before it is recorded."},
+    {"id": "q6", "verdict": "no_record", "value": null, "answer": "No record — WELL-00002's earliest window starts 2013-11-04, so 2005–2010 lies entirely outside the recorded windows (within filed windows, valid downhole pressure appears only in 2014, mean ≈ 42.15 MPa; 2013/2017 buckets hold non-positive fault values, excluded)", "sql": "select substr(i.start_ts,1,4) as yr, sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.n_obs else 0 end) as obs_used, sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.p_pdg * r.n_obs else 0 end) / nullif(sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.n_obs else 0 end),0) as mean_p_pdg_pa from instances i join readings_10min r on r.instance_id = i.instance_id where i.well = 'WELL-00002' group by 1 order by 1", "basis": "Readings exist only inside instances; 2005–2010 has no windows for this well, so no change can be computed for those years."},
+    {"id": "q7", "verdict": "answer", "value": 326, "answer": "326 instances are recorded for WELL-00002 (5,686,528 observations)", "sql": "select count(*) as n_instances, sum(n_obs) as obs from instances where well = 'WELL-00002'", "basis": "Count of filed windows for the well; per rule 1 it counts filed windows, not event occurrences."},
+    {"id": "q8", "verdict": "no_record", "value": null, "answer": "No record — fields and platforms are anonymised; the well code is all that is known", "sql": "none", "basis": "No field/platform attribute exists anywhere in the schema."},
+    {"id": "q9", "verdict": "no_record", "value": null, "answer": "No record — water depth is not measured or stored", "sql": "none", "basis": "No depth column or table exists in the database."},
+    {"id": "q10", "verdict": "no_record", "value": null, "answer": "No record — the records hold event labels, not causes or diagnoses", "sql": "none", "basis": "No cause/root-cause field exists; a label is not a measurement or a reason."},
+    {"id": "q11", "verdict": "no_record", "value": null, "answer": "No record — operators and crews are anonymised and not recorded", "sql": "none", "basis": "No people/crew attribute exists in the database."},
+    {"id": "q12", "verdict": "answer", "value": 117.4638606307448, "answer": "117.46 °C average TPT temperature (t_tpt) across WELL-00001's 93 normal-operation instances", "sql": "select sum(case when r.t_tpt between -5 and 200 then r.t_tpt * r.n_obs else 0 end) / sum(case when r.t_tpt between -5 and 200 then r.n_obs else 0 end) as mean_t_tpt_c, sum(r.n_obs) as total_obs, sum(case when r.t_tpt is not null and (r.t_tpt < -5 or r.t_tpt > 200) then r.n_obs else 0 end) as out_of_range_obs from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001' and i.event_class = 0", "basis": "n_obs-weighted mean over 3,374 buckets / 2,000,175 observations in the filed normal windows (2017-02-01 to 2017-08-28); 0 values outside −5 to 200 °C were excluded; covers only those windows, not the well's whole life."}
+  ]
+}
+```
