@@ -20,6 +20,8 @@ const planCache = json('plan-cache.json');
 const layerData = json('store014-layer.json');
 // Totals of the industry benchmark (industry-benchmark/harness/post_numbers.py), for the posts that quote them.
 const industry = json('industry-benchmark.json');
+// The later run by Claude model and the new questions (industry-benchmark/harness/post_numbers_effort.py).
+const effort = json('industry-effort.json');
 const FROM_INDUSTRY = ['which-ai-model-for-which-job', 'made-up-answers-on-real-data'];
 const sweep = json('auto-ontology-model-sweep.json');
 const story = retail.story;
@@ -412,11 +414,13 @@ const OUTSIDE: Record<string, string[]> = {
   'same-question-same-answer': [],
   'same-question-same-answer-how-it-is-built': [],
   'same-question-same-answer-the-steps-in-detail': [],
-  'why-five-layers': [], 'one-kpi-four-numbers': [], 'what-the-records-cannot-tell-you': [], 'which-ai-model-for-which-job': [],
+  'why-five-layers': [], 'one-kpi-four-numbers': [], 'what-the-records-cannot-tell-you': [],
+  // The version in the three Claude model names.
+  'which-ai-model-for-which-job': ['5.5'],
   // Results of the format experiment (refusal-bench/results/ontology-formats-2026-12-06): runs, questions, planted errors, slips per run.
   'does-the-ontology-format-matter': ['54', '56', '40', '16', '3.3', '0.4', '0.3', '2.5', '3', '6', '7', '11', '12', '5', '20', '567', '1', '2', '4', '8', '9', '10', '9.8', '12.2', '18', '13', '23', '0'],
   // A model's made-up answer (minus 216 degrees, industry-benchmark/results-nvidia scores.csv) and the version in two model names.
-  'made-up-answers-on-real-data': ['216', '3.1'],
+  'made-up-answers-on-real-data': ['216', '3.1', '5.5'],
 };
 
 test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers from Season 1', async ({ page, request }) => {
@@ -431,7 +435,7 @@ test('posts 6 to 14 and 21 quote their rules from the ontology and their numbers
       expect(text, `${p.slug} rule ${n}`).toContain(`Rule ${n} – ${rule.text.replace(/[“”]/g, '"')}`);
     }
     let sources = known + (p.part === 'on-honest' ? JSON.stringify(planCache) + JSON.stringify(layerData) : '');
-    if (FROM_INDUSTRY.includes(p.slug)) sources += JSON.stringify(industry);
+    if (FROM_INDUSTRY.includes(p.slug)) sources += JSON.stringify(industry) + JSON.stringify(effort);
     for (const s of DRAWS_ON[p.slug]) sources += ` ${await articleText(page, `${s}/`)}`;
     const found = numbers(sources);
     for (const n of numbers(text)) {

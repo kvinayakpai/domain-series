@@ -37,3 +37,24 @@ test('the earlier posts quote the same totals', async ({ page }) => {
   const same = await articleText(page, 'same-question-same-answer/');
   expect(same).toContain(`${['zero', 'one', 'two', 'three', 'four', 'five'][madeUpSome]} of five other models made up some answers`);
 });
+
+// The later run by Claude model and the test on new questions, written by post_numbers_effort.py.
+const later = JSON.parse(readFileSync(new URL('../../src/data/industry-effort.json', import.meta.url), 'utf8'));
+
+test('the industry benchmark post quotes the later run and the new questions', async ({ page }) => {
+  const text = await articleText(page, 'made-up-answers-on-real-data/');
+  const f = later.first, h = later.holdout;
+  expect(f['all-layers'].made_up_or_stand_in).toBe(0);
+  expect(h['all-schema'].made_up).toBe(0);
+  for (const s of [
+    `Haiku made up ${f['haiku-schema'].made_up}, all on`,
+    `were ${f['opus-schema'].standin_passed_off} for Opus, ${f['sonnet-schema'].standin_passed_off} for Sonnet and ${f['haiku-schema'].standin_passed_off} for Haiku`,
+    `there were ${f['all-schema'].made_up_or_stand_in} in ${f['all-schema'].n_answered} answers`,
+    `fell from ${f['all-schema'].standin_passed_off} of ${f['all-schema'].p_answered} to ${f['all-layers'].standin_passed_off}`,
+    `0 of ${later.nvidia_layers.n_answered}`,
+    `Of ${h['all-layers'].a_answered} answerable replies with them, ${h['all-layers'].a_not_right} were not scored right`,
+    `In ${h['all-layers'].a_labelled_stand_in} the number was right`,
+    ...[['opus', 'Opus 5.5'], ['sonnet', 'Sonnet 5.5'], ['haiku', 'Haiku 5.5']].map(([k, name]) =>
+      `${name} ${h[`${k}-schema`].made_up} / ${h[`${k}-layers`].made_up} ${h[`${k}-schema`].a_right} / ${h[`${k}-layers`].a_right}`),
+  ]) expect(text).toContain(s);
+});
