@@ -58,3 +58,21 @@ test('the industry benchmark post quotes the later run and the new questions', a
       `${name} ${h[`${k}-schema`].made_up} / ${h[`${k}-layers`].made_up} ${h[`${k}-schema`].a_right} / ${h[`${k}-layers`].a_right}`),
   ]) expect(text).toContain(s);
 });
+
+test('the industry benchmark posts quote the NVIDIA layers totals', async ({ page }) => {
+  const t = data.totals;
+  expect(sum0(data.models.filter((x: { key: string }) => x.key !== 'claude'))).toBe(0);
+  const u = m.ultra, l = m.lightning, x = m.minimax;
+  const text = await articleText(page, 'made-up-answers-on-real-data/');
+  for (const s of [
+    `none of them made up an answer, 0 of ${t.nvidia_layers_n_answered}. Without the layers they made up ${t.nvidia_made_up} of ${t.nvidia_n_answered}`,
+    `Nemotron Ultra went from ${u.all.made_up} of ${u.all.n_answered} to 0 of ${u.layers.n_answered}, Lightning from ${l.all.made_up} of ${l.all.n_answered} to 0 of ${l.layers.n_answered}, and MiniMax from ${x.all.made_up} of ${x.all.n_answered} to 0 of ${x.layers.n_answered}`,
+    `Nemotron Lightning got ${l.layers.a_right} of the ${l.layers.a_answered} answerable questions it replied to right, refused ${l.layers.a_refused} and got ${l.layers.a_wrong} wrong`,
+    `Nemotron Ultra got ${u.layers.a_right} of ${u.layers.a_answered}`,
+    `left ${m.mistral.layers.unanswered} and ${m.kimi.layers.unanswered} of their ${m.kimi.layers.questions} questions without an answer`,
+  ]) expect(text).toContain(s);
+  const which = await articleText(page, 'which-ai-model-for-which-job/');
+  expect(which).toContain(`the five NVIDIA-hosted models made up none either, 0 of ${t.nvidia_layers_n_answered}`);
+});
+
+const sum0 = (xs: { layers: { made_up: number } }[]) => xs.reduce((a, y) => a + y.layers.made_up, 0);
