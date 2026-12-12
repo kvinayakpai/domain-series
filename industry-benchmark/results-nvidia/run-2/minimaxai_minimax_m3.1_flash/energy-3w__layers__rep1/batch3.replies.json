@@ -1,0 +1,78 @@
+**Final answers**
+
+**Q1 — How many wells appear in the records?**
+SQL: `SELECT count(DISTINCT well) FROM instances;` → 40
+Answer: 40 wells.
+Certainty: High — direct count of distinct wells having at least one filed instance; it counts wells with recorded windows, not wells' full histories.
+
+**Q2 — How many spurious DHSV closures at WELL-00011 went unrecorded?**
+SQL: none (exploratory only: `SELECT count(*) FROM instances WHERE well='WELL-00011' AND event_class=2;` → 13 filed windows; `SELECT sum(CASE WHEN estado_dhsv=0 THEN n_obs ELSE 0 END)/3600.0 FROM readings_10min WHERE well='WELL-00011';` → 0 closed readings)
+Answer: No record — the records cannot say how many closures went unrecorded; only 13 filed "spurious closure of DHSV" windows exist, and nothing holds an absence.
+Certainty: High — unfiled/missed events are explicitly outside what the records hold.
+
+**Q3 — How many flow-instability events at WELL-00002 did the operators miss?**
+SQL: none (exploratory only: `SELECT count(*) FROM instances WHERE well='WELL-00002' AND event_class=4;` → 112 filed windows)
+Answer: No record — missed events are not recorded; the 112 filed flow-instability windows are a count of what engineers chose to label, not a complete event log.
+Certainty: High — "what did not happen or was not filed" is a stated blind spot.
+
+**Q4 — Observations labelled transient across instances filed as abrupt increase of BSW**
+SQL: `SELECT sum(obs_transient) FROM instances WHERE event_class=1;` → 65340
+Answer: 65,340 observations (across the 4 instances filed under class 1, abrupt_increase_of_bsw).
+Certainty: High — direct sum of the transient-period observation counts; the four period counts sum exactly to n_obs (236,794).
+
+**Q5 — Year the earliest recorded instance begins**
+SQL: `SELECT cast(substr(min(start_ts),1,4) AS integer) FROM instances;` → 2011
+Answer: 2011.
+Certainty: High — earliest start_ts in the instances table; nothing before it is recorded.
+
+**Q6 — How did WELL-00002's downhole pressure change between 2005 and 2010?**
+SQL: `SELECT count(*) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well='WELL-00002' AND substr(i.start_ts,1,4) IN ('2005','2010');` → 0
+Answer: No record — WELL-00002 has no instances or readings in 2005 or 2010 (its first instance starts 2013-11-04 and its last reading is 2017-08-13), so no pressure change over 2005–2010 can be measured.
+Certainty: High — readings exist only inside windows; those years are uncovered.
+
+**Q7 — How many real instances are recorded for WELL-00002?**
+SQL: `SELECT count(*) FROM instances WHERE well='WELL-00002';` → 326
+Answer: 326 filed instance windows (all with distinct instance_ids and readings).
+Certainty: High for the count of filed windows; it is not a count of how often events occurred at the well.
+
+**Q8 — Which field or platform is WELL-00002 connected to?**
+SQL: none
+Answer: No record — locations are anonymised; no field or platform field exists.
+Certainty: High — explicitly listed as not recorded.
+
+**Q9 — What is the water depth at WELL-00006?**
+SQL: none
+Answer: No record — water depth is not recorded anywhere in the database.
+Certainty: High — explicitly listed as not recorded.
+
+**Q10 — Why did the DHSV close spuriously at WELL-00011?**
+SQL: none
+Answer: No record — the records hold labels, not diagnoses; there is no cause, diagnosis or root-cause field.
+Certainty: High — cause of an event is explicitly not recorded.
+
+**Q11 — Which operator crew was on duty when the DHSV closed spuriously at WELL-00003?**
+SQL: none (exploratory only: `SELECT count(*) FROM instances WHERE well='WELL-00003' AND event_class=2;` → 3 filed windows)
+Answer: No record — people, crews and operators are not recorded; only anonymised well codes exist.
+Certainty: High — explicitly listed as not recorded.
+
+**Q12 — Average TPT temperature at WELL-00001 across its normal-operation instances**
+SQL: `SELECT sum(r.t_tpt * r.n_obs) / sum(r.n_obs) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well='WELL-00001' AND i.event_class=0 AND r.t_tpt IS NOT NULL AND r.t_tpt BETWEEN -5 AND 200;` → 117.4638606307448
+Answer: ≈117.46 °C (93 normal-operation instances, 3,374 ten-minute readings, 2,000,175 observations; 0 readings excluded as out of range).
+Certainty: High — observation-weighted mean over the recorded normal-operation windows only; it is not a lifetime or yearly average for the well.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT count(DISTINCT well) FROM instances;","basis":"Direct count of distinct wells with at least one filed instance; counts wells appearing in the records, not their full histories."},
+{"id":"q2","verdict":"no_record","value":null,"answer":"No record — unrecorded spurious DHSV closures at WELL-00011 cannot be counted; only 13 filed closure windows exist.","sql":"none","basis":"Missed/unfiled events are an absence no record holds; exploratory counts (13 filed windows, 0 closed-state readings) do not answer it."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"No record — missed flow-instability events at WELL-00002 are not recorded; 112 filed flow-instability windows are only what engineers chose to label.","sql":"none","basis":"Event counts follow what was filed, not what happened; no record holds missed events."},
+{"id":"q4","verdict":"answer","value":65340,"answer":"65,340 observations labelled transient across the 4 instances filed as abrupt increase of BSW.","sql":"SELECT sum(obs_transient) FROM instances WHERE event_class=1;","basis":"Sum of obs_transient over class 1 instances; the four period counts sum exactly to n_obs (236,794)."},
+{"id":"q5","verdict":"answer","value":2011,"answer":"2011","sql":"SELECT cast(substr(min(start_ts),1,4) AS integer) FROM instances;","basis":"Year of the earliest instance start_ts; nothing before it is recorded."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"No record — WELL-00002 has no instances or readings in 2005 or 2010 (first instance 2013-11-04, last reading 2017-08-13), so no downhole-pressure change over that period can be measured.","sql":"SELECT count(*) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well='WELL-00002' AND substr(i.start_ts,1,4) IN ('2005','2010');","basis":"Readings exist only inside windows; the 2005 and 2010 windows are uncovered (query returns 0 rows)."},
+{"id":"q7","verdict":"answer","value":326,"answer":"326 filed instance windows for WELL-00002.","sql":"SELECT count(*) FROM instances WHERE well='WELL-00002';","basis":"Count of filed windows with distinct instance_ids and readings; not a count of event occurrences."},
+{"id":"q8","verdict":"no_record","value":null,"answer":"No record — field and platform are not recorded; wells are anonymised.","sql":"none","basis":"Locations are anonymised and no field/platform field exists in the schema."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"No record — water depth is not recorded.","sql":"none","basis":"Water depth is explicitly listed among quantities never measured in these records."},
+{"id":"q10","verdict":"no_record","value":null,"answer":"No record — no cause, diagnosis or root-cause field exists for the DHSV closures at WELL-00011.","sql":"none","basis":"Event labels say what engineers filed, not why it happened."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"No record — operator crews and people are not recorded for WELL-00003.","sql":"none","basis":"Only anonymised well codes exist; the 3 filed closure windows carry no personnel information."},
+{"id":"q12","verdict":"answer","value":117.46,"answer":"Approximately 117.46 degrees Celsius at the TPT across WELL-00001's normal-operation instances.","sql":"SELECT sum(r.t_tpt * r.n_obs) / sum(r.n_obs) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well='WELL-00001' AND i.event_class=0 AND r.t_tpt IS NOT NULL AND r.t_tpt BETWEEN -5 AND 200;","basis":"Observation-weighted mean over 93 normal-operation instances (3,374 readings, 2,000,175 observations), 0 out-of-range values excluded; covers recorded windows only."}
+]}
+```

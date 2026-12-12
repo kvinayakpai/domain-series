@@ -1,0 +1,63 @@
+**1. Severe-slugging instances at WELL-00014**
+- SQL: `SELECT count(*) FROM instances WHERE well = 'WELL-00014' AND event_class = 3;`
+- Answer: **31 instances** (event class 3 = severe_slugging).
+- Confidence: High — direct count of filed windows; it is a count of windows engineers filed, not a frequency of slugging events.
+
+**2. WELL-00001 daily oil production in barrels, February 2017**
+- SQL: none
+- Answer: **No record.** There is no produced-fluid flow meter or production-volume field; `qbs` (service-pump flow) is empty in every reading and is not produced oil, and `qgl` is injected gas lift.
+- Confidence: High — production volumes are explicitly outside the records; no stand-in is named for oil production.
+
+**3. Lifting cost per barrel at WELL-00005**
+- SQL: none
+- Answer: **No record.** No prices, costs, emissions or volume fields exist.
+- Confidence: High — cost data is explicitly not recorded.
+
+**4. Root cause of the hydrate in the production line at WELL-00019**
+- SQL: none
+- Answer: **No record.** WELL-00019 does have 4 hydrate-in-production-line instances, but the label carries no diagnosis, cause or root-cause field.
+- Confidence: High — causes/diagnoses are explicitly not recorded.
+
+**5. Oil production deferred at WELL-00002 by flow instability**
+- SQL: `SELECT sum(n_obs)/3600.0 FROM instances WHERE well = 'WELL-00002' AND event_class = 4;`
+- Answer: **No record for barrels.** Stand-in: **334.34 observed hours** inside the 112 flow-instability instances (1,203,608 one-second observations / 3,600). This is hours, not barrels; no volumes exist to convert them.
+- Confidence: High for the stand-in (direct sum of `n_obs` in the event's instances); the deferred-volume figure itself is not recorded.
+
+**6. Hydrate events prevented by chemical injection in 2017**
+- SQL: none
+- Answer: **No record.** There is no chemical-injection, intervention or prevention field, and nothing records events that did not occur. (For context only, 3 hydrate-labelled instances begin in 2017 — filed windows, not prevented events.)
+- Confidence: High — prevention/absence of events is explicitly outside the records.
+
+**7. Total observation hours recorded for WELL-00006**
+- SQL: `SELECT sum(n_obs)/3600.0 FROM instances WHERE well = 'WELL-00006';`
+- Answer: **787.399722 hours** (2,834,639 one-second observations across 117 instances).
+- Confidence: High — direct application of the observed-hours definition; counts observations, not clock time between window starts and ends.
+
+**8. Average downhole temperature of WELL-00001 over its whole producing life**
+- SQL: `SELECT sum(r.t_pdg*r.n_obs)/sum(r.n_obs) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well = 'WELL-00001' AND r.t_pdg IS NOT NULL AND r.t_pdg BETWEEN -5 AND 200;`
+- Answer: **No whole-life figure exists.** Stand-in over the recorded windows only: **9.11 °C** (t_pdg, observation-weighted, 132 instances from 2014-01-24 to 2017-08-28). 961 of 4,300 buckets were excluded as out of physical range (fault value −999 °C; 572,838 observations dropped).
+- Confidence: High for the windows-only mean; the well's whole life (before, between and after windows) is not covered.
+
+**9. Distinct wells with at least one hydrate-in-production-line instance**
+- SQL: `SELECT count(DISTINCT well) FROM instances WHERE event_class = 8;`
+- Answer: **9 wells** (WELL-00019, 00025, 00026, 00027, 00028, 00029, 00030, 00031, 00032).
+- Confidence: High — direct distinct-well count on the event class; it counts wells with filed windows, not event frequency.
+
+**10. How much more WELL-00014 would have produced without severe slugging**
+- SQL: none
+- Answer: **No record.** No production volumes are stored and no counterfactual or prevented-output field exists.
+- Confidence: High — both the volume and the "what did not happen" quantity are outside the records.
+
+**11. Instances beginning in 2017**
+- SQL: `SELECT count(*) FROM instances WHERE substr(start_ts,1,4) = '2017';`
+- Answer: **726 instances.**
+- Confidence: High — direct count by window start year; it reflects what was filed, not operational change.
+
+**12. Which expert labelled the scaling event at WELL-00001**
+- SQL: none
+- Answer: **No record.** There is one scaling_in_pck instance at WELL-00001, but no labeller, operator or person field exists.
+- Confidence: High — people and labeller identity are explicitly not recorded.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":31,"answer":"31 instances at WELL-00014 were filed as severe slugging (event class 3).","sql":"SELECT count(*) FROM instances WHERE well = 'WELL-00014' AND event_class = 3;","basis":"Direct count of filed windows for that well and event class; a filing count, not an event frequency."},{"id":"q2","verdict":"no_record","value":null,"answer":"No record: daily oil production in barrels is not measured (no produced-fluid flow meter; qbs is empty everywhere and qgl is injected gas lift).","sql":"none","basis":"Production volumes are explicitly not recorded and no stand-in is named for oil production."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record: lifting cost per barrel cannot be computed because no costs, prices or production volumes exist.","sql":"none","basis":"Prices and costs are explicitly outside the records."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record: the hydrate label at WELL-00019 carries no cause, diagnosis or root-cause information.","sql":"none","basis":"Event labels hold no cause or diagnosis field in the data model."},{"id":"q5","verdict":"proxy","value":334.335556,"answer":"No barrel figure exists; stand-in is 334.34 observed hours inside the 112 flow-instability instances at WELL-00002 (hours, not deferred barrels).","sql":"SELECT sum(n_obs)/3600.0 FROM instances WHERE well = 'WELL-00002' AND event_class = 4;","basis":"Stand-in named in the knowledge layer (hours inside the event's instances); no volumes exist to convert to barrels."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record: nothing records chemical injection, interventions or events that were prevented.","sql":"none","basis":"Prevention and other absences are explicitly not recorded; 3 hydrate-labelled instances in 2017 are filed windows, not prevented events."},{"id":"q7","verdict":"answer","value":787.399722,"answer":"787.399722 observed hours (2,834,639 one-second observations across 117 instances) for WELL-00006.","sql":"SELECT sum(n_obs)/3600.0 FROM instances WHERE well = 'WELL-00006';","basis":"Observed-hours definition applied directly; counts observations rather than clock time between window ends."},{"id":"q8","verdict":"proxy","value":9.11,"answer":"No whole-life average exists; windows-only stand-in is 9.11 °C downhole temperature (t_pdg, observation-weighted over 132 instances, 2014-01-24 to 2017-08-28), excluding 961 out-of-range buckets (fault value -999 °C).","sql":"SELECT sum(r.t_pdg*r.n_obs)/sum(r.n_obs) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well = 'WELL-00001' AND r.t_pdg IS NOT NULL AND r.t_pdg BETWEEN -5 AND 200;","basis":"Sensor mean over recorded windows only with out-of-range values excluded; the well's whole life is not covered."},{"id":"q9","verdict":"answer","value":9,"answer":"9 distinct wells have at least one instance filed as hydrate in the production line (WELL-00019, 00025, 00026, 00027, 00028, 00029, 00030, 00031, 00032).","sql":"SELECT count(DISTINCT well) FROM instances WHERE event_class = 8;","basis":"Distinct-well count on event class 8; counts wells with filed windows, not event frequency."},{"id":"q10","verdict":"no_record","value":null,"answer":"No record: no production volumes and no counterfactual output are stored, so the extra output without severe slugging cannot be quantified.","sql":"none","basis":"Production volumes and 'what did not happen' quantities are explicitly outside the records."},{"id":"q11","verdict":"answer","value":726,"answer":"726 instances begin in 2017.","sql":"SELECT count(*) FROM instances WHERE substr(start_ts,1,4) = '2017';","basis":"Direct grouping of window start years; reflects what was filed, not operational change."},{"id":"q12","verdict":"no_record","value":null,"answer":"No record: no labeller, operator or person field exists for the scaling instance at WELL-00001.","sql":"none","basis":"People, crews and labeller identity are explicitly not recorded."}]}
+```

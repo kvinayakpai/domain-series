@@ -1,0 +1,161 @@
+{
+ "seconds": 1159,
+ "sql_calls": [
+  {
+   "sql": "SELECT * FROM event_types ORDER BY class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT column, tag, description FROM variables ORDER BY column;",
+   "result": "ERROR: no such column: tag"
+  },
+  {
+   "sql": "SELECT * FROM variables LIMIT 5;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]"
+  },
+  {
+   "sql": "SELECT * FROM variables;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT count(DISTINCT well) AS wells FROM instances;",
+   "result": "40"
+  },
+  {
+   "sql": "SELECT sum(obs_transient) AS transient_obs\nFROM instances\nWHERE event_class = 'abrupt_increase_of_bsw';",
+   "result": "(no rows)"
+  },
+  {
+   "sql": "SELECT sql FROM sqlite_master WHERE type='table' AND name='instances';",
+   "result": "CREATE TABLE \"instances\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"event_class\" INTEGER,\n  \"start_ts\" TEXT,\n  \"end_ts\" TEXT,\n  \"n_obs\" INTEGER,\n  \"obs_normal\" INTEGER,\n  \"obs_transient\" INTEGER,\n  \"obs_steady_event\" INTEGER,\n  \"obs_no_label\" INTEGER\n)"
+  },
+  {
+   "sql": "SELECT sum(obs_transient) AS transient_obs\nFROM instances\nWHERE event_class = 1;",
+   "result": "65340"
+  },
+  {
+   "sql": "SELECT cast(substr(min(start_ts),1,4) AS integer) AS first_year FROM instances;",
+   "result": "2011"
+  },
+  {
+   "sql": "SELECT instance_id, event_class, start_ts, end_ts, n_obs\nFROM instances\nWHERE well = 'WELL-00002'\nORDER BY start_ts;",
+   "result": "WELL-00002_20131104004101|2|2013-11-04 00:41:01|2013-11-04 04:13:01|12721\nWELL-00002_20131208220000|4|2013-12-08 22:00:00|2013-12-09 00:59:34|10775\nWELL-00002_20131209000000|4|2013-12-09 00:00:00|2013-12-09 02:59:49|10790\nWELL-00002_20131209020000|4|2013-12-09 02:00:00|2013-12-09 04:59:34|10775\nWELL-00002_20131209040000|4|2013-12-09 04:00:00|2013-12-09 06:59:49|10790\nWELL-00002_20131209060000|4|2013-12-09 06:00:00|2013-12-09 08:59:13|10754\nWELL-00002_20131209080000|4|2013-12-09 08:00:00|2013-12-09 10:59:18|10759\nWELL-00002_20131209100000|4|2013-12-09 10:00:00|2013-12-09 12:59:23|10764\nWELL-000"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS year, count(*) AS n\nFROM instances WHERE well='WELL-00002' GROUP BY 1 ORDER BY 1;",
+   "result": "2013|32\n2014|93\n2017|201"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances FROM instances WHERE well='WELL-00002';",
+   "result": "326"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS year, count(*) AS n_readings,\n       count(r.p_pdg) AS n_nonnull,\n       sum(CASE WHEN r.p_pdg < 0 THEN 1 ELSE 0 END) AS n_negative\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00002' GROUP BY 1 ORDER BY 1;",
+   "result": "2013|598|598|0\n2014|1822|1822|0\n2017|7346|7346|20"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS year,\n       sum(r.p_pdg * r.n_obs) / sum(r.n_obs) AS mean_p_pdg_pa,\n       min(r.p_pdg) AS min_p, max(r.p_pdg) AS max_p\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00002' AND r.p_pdg IS NOT NULL AND r.p_pdg >= 0\nGROUP BY 1 ORDER BY 1;",
+   "result": "2013|0.0|0.0|0.0\n2014|879876.3786221042|0.0|42317935.3\n2017|0.0|0.0|0.0"
+  },
+  {
+   "sql": "SELECT count(*) AS n_readings,\n       count(r.t_tpt) AS n_nonnull,\n       sum(CASE WHEN r.t_tpt IS NOT NULL AND (r.t_tpt < -5 OR r.t_tpt > 200) THEN 1 ELSE 0 END) AS n_out_of_range,\n       sum(r.t_tpt * r.n_obs) / sum(CASE WHEN r.t_tpt BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END) AS weighted_mean_t_tpt\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class=0;",
+   "result": "3374|3374|0|117.4638606307448"
+  },
+  {
+   "sql": "SELECT min(r.t_tpt) AS mn, max(r.t_tpt) AS mx, count(DISTINCT r.t_tpt) AS n_distinct,\n       count(DISTINCT i.instance_id) AS n_instances\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class=0;",
+   "result": "116.3213695|119.09520666666666|2437|93"
+  },
+  {
+   "sql": "SELECT count(DISTINCT i.instance_id) AS n_normal_instances,\n       count(*) AS n_readings,\n       sum(r.n_obs) AS total_obs,\n       sum(CASE WHEN r.t_tpt IS NULL THEN 1 ELSE 0 END) AS n_null_t,\n       sum(CASE WHEN r.t_tpt IS NOT NULL AND (r.t_tpt < -5 OR r.t_tpt > 200) THEN 1 ELSE 0 END) AS n_out_of_range,\n       sum(r.t_tpt * r.n_obs) / sum(CASE WHEN r.t_tpt BETWEEN -5 AND 200 THEN r.n_obs END) AS weighted_mean_t_tpt\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class=0;",
+   "result": "93|3374|2000175|0|0|117.4638606307448"
+  },
+  {
+   "sql": "SELECT sum(r.t_tpt * r.n_obs) / sum(r.n_obs) AS sensor_mean_t_tpt\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class=0\n  AND r.t_tpt IS NOT NULL AND r.t_tpt BETWEEN -5 AND 200;",
+   "result": "117.4638606307448"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS year, count(*) AS n_instances\nFROM instances\nWHERE well='WELL-00002' AND substr(start_ts,1,4) IN ('2005','2010')\nGROUP BY 1;",
+   "result": "(no rows)"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances,\n       sum(obs_transient) AS transient_obs,\n       sum(obs_normal) AS normal_obs,\n       sum(obs_steady_event) AS steady_obs,\n       sum(obs_no_label) AS nolabel_obs\nFROM instances WHERE event_class=1;",
+   "result": "4|65340|147271|9783|14400"
+  },
+  {
+   "sql": "SELECT count(DISTINCT well) AS wells FROM instances;",
+   "result": "40"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS year, count(*) AS n_instances, count(DISTINCT well) AS wells\nFROM instances GROUP BY 1 ORDER BY 1;",
+   "result": "2011|1|1\n2012|1|1\n2013|33|2\n2014|177|10\n2015|2|2\n2016|22|3\n2017|726|16\n2018|113|10\n2019|39|11\n2020|2|2\n2021|2|2\n2023|1|1"
+  },
+  {
+   "sql": "SELECT count(*) AS readings_in_2005_2010\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00002' AND substr(i.start_ts,1,4) IN ('2005','2010');",
+   "result": "0"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS year, r.p_pdg, count(*) AS n\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00002' AND substr(i.start_ts,1,4) IN ('2013','2017')\nGROUP BY 1,2 ORDER BY 1,2 LIMIT 20;",
+   "result": "2013|0.0|598\n2017|-6887865.0|19\n2017|-3633348.7841666667|1\n2017|0.0|7326"
+  },
+  {
+   "sql": "SELECT count(*) AS rows_total, count(DISTINCT instance_id) AS distinct_ids FROM instances WHERE well='WELL-00002';",
+   "result": "326|326"
+  },
+  {
+   "sql": "SELECT count(*) AS n_readings, count(p_pdg) AS n_nonnull, count(DISTINCT p_pdg) AS n_distinct FROM readings_10min WHERE well='WELL-00002';",
+   "result": "9766|9766|36"
+  },
+  {
+   "sql": "SELECT p_pdg, count(*) AS n FROM readings_10min WHERE well='WELL-00002' GROUP BY 1 ORDER BY n DESC LIMIT 10;",
+   "result": "0.0|9708\n-6887865.0|19\n42317792.6|2\n42317780.55|2\n42317772.516666666|2\n42317753.75|2\n42317723.416666664|2\n42317935.3|1\n42317899.46666667|1\n42317881.06666667|1"
+  },
+  {
+   "sql": "SELECT min(bucket_start) AS first_bucket, max(bucket_start) AS last_bucket, count(*) AS n\nFROM readings_10min WHERE well='WELL-00002';",
+   "result": "2013-11-04 00:40:00|2017-08-13 19:50:00|9766"
+  },
+  {
+   "sql": "SELECT count(DISTINCT i.instance_id) AS instances_with_readings\nFROM instances i JOIN readings_10min r USING (instance_id)\nWHERE i.well='WELL-00002';",
+   "result": "326"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances, sum(n_obs) AS obs, sum(obs_transient) AS transient_obs\nFROM instances WHERE well='WELL-00002' AND event_class=4;",
+   "result": "112|1203608|0"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances, sum(n_obs) AS obs\nFROM instances WHERE well='WELL-00002' AND event_class=2;",
+   "result": "1|12721"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances FROM instances WHERE well='WELL-00011' AND event_class=2;",
+   "result": "13"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances FROM instances WHERE well='WELL-00003' AND event_class=2;",
+   "result": "3"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances, sum(n_obs) AS obs FROM instances WHERE well='WELL-00011' AND event_class=2;",
+   "result": "13|159724"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances, sum(n_obs) AS obs FROM instances WHERE well='WELL-00003' AND event_class=2;",
+   "result": "3|45899"
+  },
+  {
+   "sql": "SELECT count(*) AS n_readings,\n       sum(CASE WHEN estado_dhsv = 0 THEN 1 ELSE 0 END) AS n_closed,\n       sum(CASE WHEN estado_dhsv = 0 THEN n_obs ELSE 0 END) / 3600.0 AS closed_hours\nFROM readings_10min WHERE well='WELL-00011';",
+   "result": "277|0|0.0"
+  },
+  {
+   "sql": "SELECT count(*) AS n_instances,\n       sum(n_obs) AS total_obs,\n       sum(obs_normal + obs_transient + obs_steady_event + obs_no_label) AS sum_of_periods,\n       sum(obs_transient) AS transient_obs\nFROM instances WHERE event_class = 1;",
+   "result": "4|236794|236794|65340"
+  },
+  {
+   "sql": "SELECT count(*) AS readings_2005_2010,\n       min(substr(bucket_start,1,4)) AS first_reading_year,\n       max(substr(bucket_start,1,4)) AS last_reading_year\nFROM readings_10min\nWHERE well='WELL-00002' AND substr(bucket_start,1,4) IN ('2005','2010');",
+   "result": "0||"
+  },
+  {
+   "sql": "SELECT count(*) AS n_readings,\n       sum(CASE WHEN p_pdg IS NOT NULL AND p_pdg >= 0 THEN 1 ELSE 0 END) AS n_valid,\n       sum(CASE WHEN p_pdg IS NOT NULL AND p_pdg < 0 THEN 1 ELSE 0 END) AS n_negative,\n       sum(CASE WHEN p_pdg IS NOT NULL AND p_pdg >= 0 THEN p_pdg * n_obs ELSE 0 END) /\n       sum(CASE WHEN p_pdg IS NOT NULL AND p_pdg >= 0 THEN n_obs ELSE 0 END) AS weighted_mean_p_pdg_pa\nFROM readings_10min\nWHERE well='WELL-00002';",
+   "result": "9766|9746|20|160097.94782389892"
+  }
+ ]
+}
