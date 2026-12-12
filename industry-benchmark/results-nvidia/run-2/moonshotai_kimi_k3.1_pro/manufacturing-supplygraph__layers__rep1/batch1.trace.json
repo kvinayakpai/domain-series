@@ -1,0 +1,41 @@
+{
+ "seconds": 2531,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;",
+   "result": "daily_flows|CREATE TABLE \"daily_flows\" (\n\"date\" TEXT,\n  \"product\" TEXT,\n  \"flow\" TEXT,\n  \"units\" REAL,\n  \"weight\" REAL\n)\nproduct_sites|CREATE TABLE \"product_sites\" (\n\"product\" TEXT,\n  \"plant\" INTEGER,\n  \"storage_location\" INTEGER\n)\nproducts|CREATE TABLE \"products\" (\n\"product\" TEXT,\n  \"group_code\" TEXT,\n  \"subgroup_code\" TEXT\n)"
+  },
+  {
+   "sql": "SELECT MIN(date) AS first_date, MAX(date) AS last_date, COUNT(DISTINCT date) AS days, COUNT(DISTINCT product) AS flow_product_codes, COUNT(*) AS rows FROM daily_flows;",
+   "result": "2023-01-01|2023-08-09|221|41|36244"
+  },
+  {
+   "sql": "SELECT product, group_code, subgroup_code, COUNT(*) AS listing_rows FROM products WHERE product = 'SOS001L12P' OR group_code = 'S' GROUP BY product, group_code, subgroup_code ORDER BY product;",
+   "result": "SE200G24P|S|SE|1\nSE500G24P|S|SE|1\nSO0001L12P|S|SO|1\nSO0002L09P|S|SO|1\nSO0005L04P|S|SO|1\nSO0500M24P|S|SO|1\nSOP001L12P|S|SOP|1\nSOS001L12P|S|SOS|1\nSOS002L09P|S|SOS|1\nSOS003L04P|S|SOS|1\nSOS005L04P|S|SOS|1\nSOS008L02P|S|SOS|1\nSOS250M48P|S|SOS|1\nSOS500M24P|S|SOS|1"
+  },
+  {
+   "sql": "SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS order_delivery_gap_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';",
+   "result": "24182.997400000226"
+  },
+  {
+   "sql": "SELECT SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units END) * 1.0 / SUM(CASE WHEN flow = 'sales_order' THEN units END) AS delivered_share, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';",
+   "result": "1.0541376561048938|162695.163|154339.5799"
+  },
+  {
+   "sql": "SELECT COUNT(DISTINCT product) AS products_in_group_s FROM products WHERE group_code = 'S';",
+   "result": "14"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS products_never_produced FROM (SELECT product FROM daily_flows WHERE flow = 'production' GROUP BY product HAVING SUM(units) = 0);",
+   "result": "10"
+  },
+  {
+   "sql": "SELECT SUM(units) AS june_sales_order_units FROM daily_flows WHERE flow = 'sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';",
+   "result": "863656.6653999999"
+  },
+  {
+   "sql": "SELECT product, SUM(units) AS production_units FROM daily_flows WHERE flow = 'production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(units) = 0 ORDER BY product;",
+   "result": "ATPA1K24P|0.0\nATPPCH5X5K|0.0\nEEA200G24P|0.0\nEEA500G12P|0.0\nMAPA1K24P|0.0\nPOP015K|0.0\nSO0001L12P|0.0\nSO0002L09P|0.0\nSO0005L04P|0.0\nSO0500M24P|0.0"
+  }
+ ]
+}
