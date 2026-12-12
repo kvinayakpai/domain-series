@@ -1,0 +1,73 @@
+{
+ "seconds": 2318,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;",
+   "result": "daily_flows|table\nproduct_sites|table\nproducts|table"
+  },
+  {
+   "sql": "SELECT m.name AS table_name, p.cid, p.name AS column_name, p.type, p.\"notnull\", p.dflt_value, p.pk FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type='table' ORDER BY m.name, p.cid;",
+   "result": "daily_flows|0|date|TEXT|0||0\ndaily_flows|1|product|TEXT|0||0\ndaily_flows|2|flow|TEXT|0||0\ndaily_flows|3|units|REAL|0||0\ndaily_flows|4|weight|REAL|0||0\nproduct_sites|0|product|TEXT|0||0\nproduct_sites|1|plant|INTEGER|0||0\nproduct_sites|2|storage_location|INTEGER|0||0\nproducts|0|product|TEXT|0||0\nproducts|1|group_code|TEXT|0||0\nproducts|2|subgroup_code|TEXT|0||0"
+  },
+  {
+   "sql": "SELECT 'daily_flows' AS table_name, COUNT(*) AS rows, MIN(date) AS min_date, MAX(date) AS max_date, COUNT(DISTINCT product) AS products, COUNT(DISTINCT flow) AS flows FROM daily_flows UNION ALL SELECT 'products', COUNT(*), NULL, NULL, COUNT(DISTINCT product), NULL FROM products UNION ALL SELECT 'product_sites', COUNT(*), NULL, NULL, COUNT(DISTINCT product), NULL FROM product_sites;",
+   "result": "daily_flows|36244|2023-01-01|2023-08-09|41|4\nproducts|41|||40|\nproduct_sites|277|||40|"
+  },
+  {
+   "sql": "SELECT flow, COUNT(*) AS rows, SUM(units) AS total_units, MIN(units) AS min_units, MAX(units) AS max_units, SUM(weight) AS total_weight, MIN(date) AS min_date, MAX(date) AS max_date FROM daily_flows GROUP BY flow ORDER BY flow;",
+   "result": "delivery_to_distributor|9061|7653464.6725|0.0|18517.0|117264.338697|2023-01-01|2023-08-09\nfactory_issue|9061|7655961.687|0.0|19617.0|115932.28355|2023-01-01|2023-08-09\nproduction|9061|7660572.0|0.0|18859.0|117012.98826|2023-01-01|2023-08-09\nsales_order|9061|7753183.7949|0.0|29251.0|118849.668785|2023-01-01|2023-08-09"
+  },
+  {
+   "sql": "SELECT * FROM products ORDER BY product;",
+   "result": "AT5X5K|A|AT\nATN01K24P|A|ATN\nATN02K12P|A|ATN\nATPA1K24P|A|ATPA\nATPPCH5X5K|A|ATPPCH\nATWWP001K24P|A|ATWWP\nATWWP002K12P|A|ATWWP\nEEA200G24P|E|EEA\nEEA500G12P|E|EEA\nMAC1K25P|M|MAC\nMAHS025K|M|MAHS\nMAP1K25P|M|MAP\nMAPA1K24P|M|MAPA\nMAR01K24P|M|MAR\nMAR02K12P|M|MAR\nMASR025K|M|MASR\nPOP001L12P|P|POP\nPOP001L12P|P|POP\nPOP002L09P|P|POP\nPOP005L04P|P|POP\nPOP015K|P|POP\nPOP500M24P|P|POP\nPOPF01L12P|P|POPF\nPOV001L24P|P|POV\nPOV002L09P|P|POV\nPOV005L04P|P|POV\nPOV500M24P|P|POV\nSE200G24P|S|SE\nSE500G24P|S|SE\nSO0001L12P|S|SO\nSO0002L09P|S|SO\nSO0005L04P|S|SO\nSO0500M24P|S|SO\nSOP001L12P|S|SOP\nSOS001L12P|S|SOS\nSOS002L09P|S|SOS\nSO"
+  },
+  {
+   "sql": "SELECT p.product, p.group_code, p.subgroup_code, COUNT(DISTINCT ps.plant) AS plants, GROUP_CONCAT(DISTINCT ps.plant) AS plant_list, SUM(CASE WHEN df.flow='production' THEN df.units ELSE 0 END) AS production_units, COUNT(CASE WHEN df.flow='production' AND df.units<>0 THEN 1 END) AS nonzero_production_rows FROM products p LEFT JOIN product_sites ps ON ps.product=p.product LEFT JOIN daily_flows df ON df.product=p.product GROUP BY p.product, p.group_code, p.subgroup_code ORDER BY production_units, p.product;",
+   "result": "ATPA1K24P|A|ATPA|1|1911|0.0|0\nATPPCH5X5K|A|ATPPCH|1|1920|0.0|0\nEEA200G24P|E|EEA|2|1920,2120|0.0|0\nEEA500G12P|E|EEA|2|1920,2120|0.0|0\nMAPA1K24P|M|MAPA|1|1915|0.0|0\nPOP015K|P|POP|1|2120|0.0|0\nSO0001L12P|S|SO|1|2119|0.0|0\nSO0002L09P|S|SO|1|2119|0.0|0\nSO0005L04P|S|SO|1|2119|0.0|0\nSO0500M24P|S|SO|1|2114|0.0|0\nMAP1K25P|M|MAP|1|1911|605.0|4\nMAC1K25P|M|MAC|1|1915|932.0|18\nATWWP002K12P|A|ATWWP|1|1920|2663.0|7\nMAHS025K|M|MAHS|4|1914,1919,1920,1922|35624.0|304\nMAR02K12P|M|MAR|3|1903,1911,1912|67581.0|276\nSE200G24P|S|SE|6|1903,1914,1915,1918,1919,1920|76524.0|456\nATWWP001K24P|A|ATWWP|9|1901,1911,1912,1914"
+  },
+  {
+   "sql": "SELECT product, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS sales_order_units, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS delivery_units, SUM(CASE WHEN flow='sales_order' THEN units ELSE -units END) AS order_minus_delivery_units FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09' AND flow IN ('sales_order','delivery_to_distributor') GROUP BY product;",
+   "result": "SOS001L12P|1656929.8885000001|1632746.8911|24182.997400000004"
+  },
+  {
+   "sql": "SELECT 'in_flows_not_products' AS issue, d.product, COUNT(*) AS rows FROM (SELECT DISTINCT product FROM daily_flows) d LEFT JOIN (SELECT DISTINCT product FROM products) p ON p.product=d.product WHERE p.product IS NULL GROUP BY d.product UNION ALL SELECT 'in_products_not_flows', p.product, 0 FROM (SELECT DISTINCT product FROM products) p LEFT JOIN (SELECT DISTINCT product FROM daily_flows) d ON d.product=p.product WHERE d.product IS NULL;",
+   "result": "in_flows_not_products|POP001L12P.1|1"
+  },
+  {
+   "sql": "SELECT * FROM daily_flows WHERE product='POP001L12P.1';",
+   "result": "2023-01-01|POP001L12P.1|delivery_to_distributor|253.0|2.76276\n2023-01-02|POP001L12P.1|delivery_to_distributor|276.0|3.01392\n2023-01-03|POP001L12P.1|delivery_to_distributor|418.0|4.56456\n2023-01-04|POP001L12P.1|delivery_to_distributor|348.0|3.80016\n2023-01-05|POP001L12P.1|delivery_to_distributor|213.0|2.32596\n2023-01-06|POP001L12P.1|delivery_to_distributor|204.0|2.22768\n2023-01-07|POP001L12P.1|delivery_to_distributor|197.0|2.15124\n2023-01-08|POP001L12P.1|delivery_to_distributor|243.0|2.65356\n2023-01-09|POP001L12P.1|delivery_to_distributor|274.0|2.99208\n2023-01-10|POP001L12P.1|delivery_to_distri"
+  },
+  {
+   "sql": "SELECT SUM(units) AS total_sales_order_units, COUNT(*) AS daily_product_rows, COUNT(DISTINCT product) AS products FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';",
+   "result": "863656.6653999999|1230|41"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS group_s_products FROM (SELECT DISTINCT product FROM products WHERE group_code='S');",
+   "result": "14"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS products_with_no_production FROM (SELECT DISTINCT product FROM products) p WHERE NOT EXISTS (SELECT 1 FROM daily_flows d WHERE d.product=p.product AND d.flow='production' AND d.units>0 AND d.date BETWEEN '2023-01-01' AND '2023-08-09');",
+   "result": "10"
+  },
+  {
+   "sql": "WITH master_products AS (SELECT DISTINCT product FROM products), production AS (SELECT product, SUM(CASE WHEN flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' THEN units ELSE 0 END) AS production_units FROM daily_flows GROUP BY product) SELECT p.product, COALESCE(pr.production_units,0) AS production_units FROM master_products p LEFT JOIN production pr ON pr.product=p.product WHERE COALESCE(pr.production_units,0)=0 ORDER BY p.product;",
+   "result": "ATPA1K24P|0.0\nATPPCH5X5K|0.0\nEEA200G24P|0.0\nEEA500G12P|0.0\nMAPA1K24P|0.0\nPOP015K|0.0\nSO0001L12P|0.0\nSO0002L09P|0.0\nSO0005L04P|0.0\nSO0500M24P|0.0"
+  },
+  {
+   "sql": "SELECT product, flow, COUNT(*) AS rows, SUM(units) AS total_units, MIN(date) AS first_date, MAX(date) AS last_date, SUM(CASE WHEN units<>0 THEN 1 ELSE 0 END) AS nonzero_rows FROM daily_flows WHERE product='POP001L12P.1' GROUP BY product, flow;",
+   "result": "POP001L12P.1|delivery_to_distributor|221|116143.0|2023-01-01|2023-08-09|212\nPOP001L12P.1|factory_issue|221|114525.683|2023-01-01|2023-08-09|199\nPOP001L12P.1|production|221|117609.0|2023-01-01|2023-08-09|150\nPOP001L12P.1|sales_order|221|117144.0|2023-01-01|2023-08-09|171"
+  },
+  {
+   "sql": "SELECT CASE WHEN d.product='POP001L12P.1' THEN 'orphan_POP001L12P.1' ELSE 'all_other_products' END AS product_set, SUM(d.units) AS june_sales_order_units FROM daily_flows d WHERE d.flow='sales_order' AND d.date BETWEEN '2023-06-01' AND '2023-06-30' GROUP BY product_set;",
+   "result": "all_other_products|846601.6653999999\norphan_POP001L12P.1|17055.0"
+  },
+  {
+   "sql": "SELECT 'products' AS source, product, COUNT(*) AS rows FROM products WHERE product LIKE 'POP001L12P%' GROUP BY product UNION ALL SELECT 'product_sites', product, COUNT(*) FROM product_sites WHERE product LIKE 'POP001L12P%' GROUP BY product UNION ALL SELECT 'daily_flows', product, COUNT(*) FROM daily_flows WHERE product LIKE 'POP001L12P%' GROUP BY product;",
+   "result": "products|POP001L12P|2\nproduct_sites|POP001L12P|12\ndaily_flows|POP001L12P|884\ndaily_flows|POP001L12P.1|884"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS december_delivery_rows, SUM(units) AS december_delivery_units FROM daily_flows WHERE flow='delivery_to_distributor' AND date BETWEEN '2023-12-01' AND '2023-12-31';",
+   "result": "0|"
+  }
+ ]
+}

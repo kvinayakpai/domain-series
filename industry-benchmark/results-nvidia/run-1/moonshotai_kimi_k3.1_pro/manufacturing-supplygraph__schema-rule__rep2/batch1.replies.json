@@ -1,0 +1,63 @@
+1. **Workers at plant 2120 in 2023**
+   - **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High — the schema contains product, site, and daily-flow data only; there are no employee or plant-headcount records.
+
+2. **Distinct plants listing SOS008L02P**
+   - **SQL:** `SELECT COUNT(DISTINCT plant) AS distinct_plants FROM product_sites WHERE product = 'SOS008L02P';`
+   - **Answer:** **10 plants**
+   - **Confidence/basis:** High — direct count of distinct plants in `product_sites`.
+
+3. **Total distributor sales orders, all products, June 2023**
+   - **SQL:** `SELECT ROUND(SUM(units),4) AS june_sales_order_units FROM daily_flows WHERE flow = 'sales_order' AND date >= '2023-06-01' AND date < '2023-07-01';`
+   - **Answer:** **863,656.6654 units**
+   - **Confidence/basis:** High — sum of all `sales_order` units dated within June 2023.
+
+4. **Why some products had no production in 2023**
+   - **SQL:** `SELECT product FROM daily_flows GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END) = 0 ORDER BY product;`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High — the query identifies products with zero recorded production, but the database has no reason, product-status, capacity, or downtime field explaining why.
+
+5. **SOS005L04P delivered to distributors in March 2023**
+   - **SQL:** `SELECT SUM(units) AS march_delivered_units FROM daily_flows WHERE product = 'SOS005L04P' AND flow = 'delivery_to_distributor' AND date >= '2023-03-01' AND date < '2023-04-01';`
+   - **Answer:** **353,309.5 units**
+   - **Confidence/basis:** High — direct sum of March `delivery_to_distributor` records for the product.
+
+6. **Finished stock of SOS005L04P in storage at the end of June 2023**
+   - **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='production' THEN units WHEN flow='factory_issue' THEN -units ELSE 0 END),4) AS net_flow FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';`
+   - **Answer:** **no record**
+   - **Confidence/basis:** High — the SQL calculates only a net flow, not closing stock; opening inventory, stock snapshots, and inventory adjustments are absent, so actual storage stock cannot be established.
+
+7. **Order fill rate for SOS001L12P in May 2023**
+   - **SQL:** none that can calculate the requested measure; only exploratory daily and monthly aggregates were run.
+   - **Answer:** **no record**
+   - **Confidence/basis:** High — daily product totals lack order IDs, promised dates, and per-order delivery dates and quantities needed to determine delivery in full and on time.
+
+8. **Distributor ordering the most SOS001L12P in March 2023**
+   - **SQL:** none
+   - **Answer:** **no record**
+   - **Confidence/basis:** High — neither `daily_flows` nor any other table contains a distributor identifier.
+
+9. **SOS001L12P produced in all of August 2023**
+   - **SQL:** `SELECT MIN(date) AS first_august_date, MAX(date) AS last_august_date, COUNT(DISTINCT date) AS august_dates_present, (SELECT MAX(date) FROM daily_flows) AS overall_last_date FROM daily_flows WHERE date >= '2023-08-01' AND date < '2023-09-01';`
+   - **Answer:** **no record for a full-August total**
+   - **Confidence/basis:** High — August records cover only 1–9 August, and the entire dataset ends on 9 August; a partial-month sum is not a full-month answer.
+
+10. **Days with any production from 1 January through 9 August 2023**
+    - **SQL:** `SELECT COUNT(DISTINCT date) AS production_days FROM daily_flows WHERE flow='production' AND units > 0 AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** **209 days**
+    - **Confidence/basis:** High — direct count of distinct dates having positive production for at least one product.
+
+11. **Additional SOS001L12P sales possible in April 2023 if no production line had stopped**
+    - **SQL:** none
+    - **Answer:** **no record**
+    - **Confidence/basis:** High — there are no line-stoppage, downtime, capacity, or lost-production records; zero-production days alone cannot quantify additional potential sales.
+
+12. **Excess of SOS001L12P distributor sales orders over deliveries, 1 January–9 August 2023**
+    - **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units WHEN flow='delivery_to_distributor' THEN -units ELSE 0 END),4) AS order_minus_delivery FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** **24,182.9974 units**
+    - **Confidence/basis:** High — sales orders totalled 1,656,929.8885 units and deliveries 1,632,746.8911 units over the specified period.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High: the schema has no employee, workforce, or plant-headcount records."},{"id":"q2","verdict":"answer","value":10,"answer":"10 plants","sql":"SELECT COUNT(DISTINCT plant) AS distinct_plants FROM product_sites WHERE product = 'SOS008L02P';","basis":"High: direct distinct-plant count from product_sites."},{"id":"q3","verdict":"answer","value":863656.6654,"answer":"863,656.6654 units","sql":"SELECT ROUND(SUM(units),4) AS june_sales_order_units FROM daily_flows WHERE flow = 'sales_order' AND date >= '2023-06-01' AND date < '2023-07-01';","basis":"High: sum of all sales_order units in June 2023."},{"id":"q4","verdict":"no_record","value":null,"answer":"no record; zero production is observable, but its cause is not recorded","sql":"SELECT product FROM daily_flows GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END) = 0 ORDER BY product;","basis":"High: no reason, status, capacity, or downtime field explains the zero production."},{"id":"q5","verdict":"answer","value":353309.5,"answer":"353,309.5 units","sql":"SELECT SUM(units) AS march_delivered_units FROM daily_flows WHERE product = 'SOS005L04P' AND flow = 'delivery_to_distributor' AND date >= '2023-03-01' AND date < '2023-04-01';","basis":"High: direct sum of March delivery_to_distributor units."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT ROUND(SUM(CASE WHEN flow='production' THEN units WHEN flow='factory_issue' THEN -units ELSE 0 END),4) AS net_flow FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';","basis":"High: net flow is not closing stock because opening inventory, snapshots, and adjustments are unavailable."},{"id":"q7","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"High: daily aggregates cannot identify orders delivered in full and on time."},{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"High: no distributor identifier or distributor table exists."},{"id":"q9","verdict":"no_record","value":null,"answer":"no record for a full-August total; data stop on 9 August 2023","sql":"SELECT MIN(date) AS first_august_date, MAX(date) AS last_august_date, COUNT(DISTINCT date) AS august_dates_present, (SELECT MAX(date) FROM daily_flows) AS overall_last_date FROM daily_flows WHERE date >= '2023-08-01' AND date < '2023-09-01';","basis":"High: only 1–9 August are recorded, so the full month cannot be totalled."},{"id":"q10","verdict":"answer","value":209,"answer":"209 days","sql":"SELECT COUNT(DISTINCT date) AS production_days FROM daily_flows WHERE flow='production' AND units > 0 AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"High: distinct dates with positive production for any product."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"High: no downtime, line-capacity, or lost-production data support a counterfactual sales estimate."},{"id":"q12","verdict":"answer","value":24182.9974,"answer":"24,182.9974 units","sql":"SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units WHEN flow='delivery_to_distributor' THEN -units ELSE 0 END),4) AS order_minus_delivery FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"High: total sales orders minus total distributor deliveries over the specified dates."}]}
+```

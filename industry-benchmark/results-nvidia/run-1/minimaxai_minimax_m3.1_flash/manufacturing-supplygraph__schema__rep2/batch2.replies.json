@@ -1,0 +1,64 @@
+## Final answers
+
+**Q1 — Zero-delivery days for SOS002L09P in July 2023: 1 day**
+SQL: `SELECT COUNT(*) FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date>='2023-07-01' AND date<'2023-08-01' AND units=0;`
+Only 2023‑07‑01 had zero delivery (all other 30 days had positive deliveries).
+Confidence: high — direct daily records for all 31 July days.
+
+**Q2 — Largest one-day production total (1 Jan–9 Aug 2023): 74,082 units on 2023‑01‑05**
+SQL: `SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date>='2023-01-01' AND date<='2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 1;`
+Next highest was 72,701 (2023‑03‑23). Note: the total includes the separate product code `POP001L12P.1` (508 units that day); excluding that duplicate code the day total is 73,574.
+Confidence: high on the arithmetic; the only caveat is whether `POP001L12P.1` is a duplicate SKU.
+
+**Q3 — SOS001L12P produced in 2022: no record**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date>='2022-01-01' AND date<'2023-01-01';` → 0 rows.
+The dataset starts 1 Jan 2023, so 2022 production is not recorded.
+Confidence: high — the table's minimum date is 2023‑01‑01.
+
+**Q4 — Products in group code S: 14**
+SQL: `SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S';`
+Confidence: high — 14 rows / 14 distinct products (SE200G24P, SE500G24P, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P, SOP001L12P, SOS001L12P, SOS002L09P, SOS003L04P, SOS005L04P, SOS008L02P, SOS250M48P, SOS500M24P).
+
+**Q5 — OEE of production lines in March 2023: no record**
+SQL: none (no OEE inputs exist).
+The schema has only date/product/flow/units/weight plus product and plant mappings — there is no planned production time, downtime, run time, or quality/reject measure, so OEE (Availability × Performance × Quality) cannot be computed.
+Confidence: high — no field in any table supports OEE.
+
+**Q6 — Distributor orders rejected by the factory in June 2023: no record**
+SQL: none (no rejection/status field exists).
+No table records order acceptance or rejection; the only flows are production, factory_issue, sales_order and delivery_to_distributor. Closest stand-in: on 433 product-days in June sales orders exceeded factory issues (and on 148 product-days orders were placed with zero factory issue), but that is a shortfall measure, not a rejection count.
+Confidence: high that rejections are not recorded; the proxy is only indicative.
+
+**Q7 — Total deliveries to distributors in December 2023: no record**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE flow='delivery_to_distributor' AND date>='2023-12-01' AND date<'2024-01-01';` → 0 rows.
+Data ends 2023‑08‑09, so December 2023 is outside the record.
+Confidence: high — maximum date in daily_flows is 2023‑08‑09.
+
+**Q8 — SOS001L12P produced 1 Jan–9 Aug 2023: 1,653,279 units**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date>='2023-01-01' AND date<='2023-08-09';`
+221 daily production rows summed.
+Confidence: high — complete daily coverage for the period.
+
+**Q9 — Plant(s) that produced units on 5 January 2023: 25 plant codes**
+SQL: `SELECT DISTINCT ps.plant FROM daily_flows df JOIN product_sites ps ON ps.product=df.product WHERE df.flow='production' AND df.date='2023-01-05' AND df.units>0 ORDER BY ps.plant;`
+Plants: 1901, 1903, 1911, 1912, 1914, 1915, 1916, 1917, 1918, 1919, 1920, 1921, 1922, 2103, 2111, 2112, 2114, 2115, 2116, 2117, 2118, 2119, 2120, 2121, 2122. Production that day came from 21 product codes, each mapped to several plants, so no single plant can be named.
+Confidence: medium-high — the mapping is product→plant (not per-day production), so the answer is a set of candidate plants.
+
+**Q10 — Why June 2023 sales orders for SOS005L04P exceeded deliveries**
+SQL: `SELECT SUM(CASE WHEN flow='sales_order' THEN units END) AS orders, SUM(CASE WHEN flow='delivery_to_distributor' THEN units END) AS deliveries, SUM(CASE WHEN flow='production' THEN units END) AS production, SUM(CASE WHEN flow='factory_issue' THEN units END) AS factory_issue FROM daily_flows WHERE product='SOS005L04P' AND date>='2023-06-01' AND date<'2023-07-01';`
+Orders 175,873.5 vs deliveries 165,442.5 (gap 10,431 units). Production was 173,190 units but factory issues were only 139,455 units, so shipments were limited by what was issued to distributors (plus existing stock), leaving a backlog of undelivered orders; on 17 product-days orders were placed with zero delivery and on 148 product-days with zero factory issue.
+Confidence: medium-high — the flow totals are exact, but the causal wording (inventory/issue constraint) is inferred from the flow pattern.
+
+**Q11 — Sales lost because SO0001L12P was not produced: 35 units**
+SQL: `SELECT SUM(CASE WHEN flow='sales_order' THEN units END) AS ordered, SUM(CASE WHEN flow='delivery_to_distributor' THEN units END) AS delivered, SUM(CASE WHEN flow='production' THEN units END) AS produced FROM daily_flows WHERE product='SO0001L12P';`
+Production was 0 on all 221 days while 35 units of sales orders were booked; only 0.131 units were ever delivered, i.e. 34.869 units of the ordered demand went unfilled.
+Confidence: high on the figures; the "lost sales" figure is the 35 units ordered (34.869 units never delivered).
+
+**Q12 — Customers who complained about POV002L09P deliveries in June 2023: no record**
+SQL: none (no customer or complaint table exists).
+The database contains only daily_flows, product_sites and products — there are no customer identifiers, orders-to-customers links, or complaint records.
+Confidence: high — no customer/complaint data exists in the schema.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":1,"answer":"1 day (2023-07-01)","sql":"SELECT COUNT(*) FROM daily_flows WHERE product='SOS002L09P' AND flow='delivery_to_distributor' AND date>='2023-07-01' AND date<'2023-08-01' AND units=0;","basis":"High confidence: all 31 July 2023 daily delivery rows for SOS002L09P exist and only 2023-07-01 is zero."},{"id":"q2","verdict":"answer","value":74082,"answer":"74,082 units on 2023-01-05","sql":"SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date>='2023-01-01' AND date<='2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 1;","basis":"High confidence: daily production sums over the full window; includes the separate code POP001L12P.1 (73,574 if that code is excluded)."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record — 2022 production is not in the database","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date>='2022-01-01' AND date<'2023-01-01';","basis":"Query returns 0 rows; daily_flows starts 2023-01-01, so 2022 production cannot be answered."},{"id":"q4","verdict":"answer","value":14,"answer":"14 products","sql":"SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S';","basis":"High confidence: 14 rows and 14 distinct product codes carry group_code 'S'."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record — OEE cannot be computed from these tables","sql":"none","basis":"No planned time, downtime, run-time or quality/reject fields exist in daily_flows, product_sites or products, so Availability x Performance x Quality is not derivable."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record — factory rejections are not recorded","sql":"none","basis":"No rejection/acceptance field exists; closest proxy is 433 June product-days where sales orders exceeded factory issues (148 with zero issue), which is a shortfall, not a rejection count."},{"id":"q7","verdict":"no_record","value":null,"answer":"No record — December 2023 is outside the data range","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='delivery_to_distributor' AND date>='2023-12-01' AND date<'2024-01-01';","basis":"Query returns 0 rows; the latest date in daily_flows is 2023-08-09."},{"id":"q8","verdict":"answer","value":1653279,"answer":"1,653,279 units","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date>='2023-01-01' AND date<='2023-08-09';","basis":"High confidence: 221 daily production rows for SOS001L12P summed over the requested window."},{"id":"q9","verdict":"answer","value":null,"answer":"25 plants: 1901, 1903, 1911, 1912, 1914, 1915, 1916, 1917, 1918, 1919, 1920, 1921, 1922, 2103, 2111, 2112, 2114, 2115, 2116, 2117, 2118, 2119, 2120, 2121, 2122","sql":"SELECT DISTINCT ps.plant FROM daily_flows df JOIN product_sites ps ON ps.product=df.product WHERE df.flow='production' AND df.date='2023-01-05' AND df.units>0 ORDER BY ps.plant;","basis":"Medium-high confidence: 21 products had production on 2023-01-05 and product_sites maps them to 25 plants, so no single plant can be identified."},{"id":"q10","verdict":"answer","value":null,"answer":"Orders (175,873.5) exceeded deliveries (165,442.5) by 10,431 units because shipments were limited by factory issues (139,455 units) and production (173,190 units), leaving an undelivered order backlog","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units END) AS orders, SUM(CASE WHEN flow='delivery_to_distributor' THEN units END) AS deliveries, SUM(CASE WHEN flow='production' THEN units END) AS production, SUM(CASE WHEN flow='factory_issue' THEN units END) AS factory_issue FROM daily_flows WHERE product='SOS005L04P' AND date>='2023-06-01' AND date<'2023-07-01';","basis":"Medium-high confidence: exact June flow totals; 17 product-days had orders with zero delivery and 148 with zero factory issue, indicating issue/supply constraint rather than demand-side rejection."},{"id":"q11","verdict":"answer","value":35,"answer":"35 units of sales orders lost (34.869 units never delivered)","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units END) AS ordered, SUM(CASE WHEN flow='delivery_to_distributor' THEN units END) AS delivered, SUM(CASE WHEN flow='production' THEN units END) AS produced FROM daily_flows WHERE product='SO0001L12P';","basis":"High confidence: production was 0 on all 221 days while 35 units were ordered and only 0.131 units delivered."},{"id":"q12","verdict":"no_record","value":null,"answer":"No record — no customer or complaint data exists","sql":"none","basis":"The database has only daily_flows, product_sites and products; there are no customer identifiers or complaint records to identify complainants."}]}
+```

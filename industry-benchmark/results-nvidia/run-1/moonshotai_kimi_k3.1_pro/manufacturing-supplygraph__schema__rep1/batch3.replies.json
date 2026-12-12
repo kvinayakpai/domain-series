@@ -1,0 +1,150 @@
+1. **Q1 — 10 distinct plants.**  
+   SQL: `SELECT COUNT(DISTINCT plant) AS plants FROM product_sites WHERE product = 'SOS008L02P';`  
+   Basis/confidence: High; this directly counts the distinct plant IDs listed for SOS008L02P.
+
+2. **Q2 — Cannot be determined from the records.**  
+   SQL: `SELECT d.date, d.product, d.flow, d.units, d.weight, GROUP_CONCAT(DISTINCT s.plant) AS listed_plants FROM daily_flows d LEFT JOIN product_sites s ON s.product = d.product WHERE d.date = '2023-01-05' AND d.flow = 'production' AND d.units <> 0 GROUP BY d.date, d.product, d.flow, d.units, d.weight ORDER BY d.product;`  
+   Basis/confidence: High that the records are insufficient; production flows have no plant field, while `product_sites` only lists possible plants, often several per product.
+
+3. **Q3 — Cannot be determined; no quality-check or production-batch results are recorded.**  
+   SQL: none beyond schema inspection.  
+   Basis/confidence: High; the database contains no batch status, inspection, or quality-failure fields.
+
+4. **Q4 — 1 day, namely 1 July 2023.**  
+   SQL: `SELECT SUM(CASE WHEN units = 0 THEN 1 ELSE 0 END) AS zero_delivery_days, COUNT(*) AS days_with_rows, SUM(CASE WHEN units > 0 THEN 1 ELSE 0 END) AS positive_delivery_days FROM daily_flows WHERE product = 'SOS002L09P' AND flow = 'delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31';`  
+   Basis/confidence: High; all 31 July dates have rows, with one zero-unit delivery row and 30 positive rows.
+
+5. **Q5 — 74,082 units, on 5 January 2023.**  
+   SQL: `SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow = 'production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC, date LIMIT 5;`  
+   Basis/confidence: High; production units were summed across all products for each day and the daily totals ranked.
+
+6. **Q6 — Year-on-year growth cannot be calculated because July 2022 is absent.**  
+   SQL: `SELECT SUM(CASE WHEN date BETWEEN '2023-07-01' AND '2023-07-31' THEN units ELSE 0 END) AS july_2023_production, SUM(CASE WHEN date BETWEEN '2022-07-01' AND '2022-07-31' THEN units ELSE 0 END) AS july_2022_production, MIN(date) AS earliest_record, MAX(date) AS latest_record FROM daily_flows WHERE product = 'SOS005L04P' AND flow = 'production';`  
+   Basis/confidence: High; July 2023 production was 150,338 units, but records begin on 1 January 2023, so the zero returned for 2022 means no rows, not observed zero production.
+
+7. **Q7 — 1,653,279 units.**  
+   SQL: `SELECT SUM(units) AS units FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date BETWEEN '2023-01-01' AND '2023-08-09';`  
+   Basis/confidence: High; this is the direct production sum over the fully covered requested period.
+
+8. **Q8 — Cannot be determined; no customer complaints are recorded.**  
+   SQL: none beyond schema inspection.  
+   Basis/confidence: High; there are no customer, complaint, or delivery-complaint tables or fields.
+
+9. **Q9 — Cannot be determined; competitor sales are not recorded.**  
+   SQL: none beyond schema inspection.  
+   Basis/confidence: High; the database only contains the manufacturer’s product, site, and daily-flow data, with no competitor or Bangladesh market-sales records.
+
+10. **Q10 — Actual lost sales are not recorded; 35 units of sales orders are a proxy.**  
+    SQL: `SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS sales_order_units, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS production_units, SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) AS factory_issue_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SO0001L12P';`  
+    Basis/confidence: High in the proxy, low as actual lost sales; SO0001L12P has 35 sales-order units and zero production, but no explicit lost-sales measure or causal attribution.
+
+11. **Q11 — Full-August production cannot be determined; 27,383 units were recorded for 1–9 August only.**  
+    SQL: `SELECT SUM(units) AS recorded_august_units, MIN(date) AS first_date, MAX(date) AS last_date FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date BETWEEN '2023-08-01' AND '2023-08-31';`  
+    Basis/confidence: High for the partial-month figure; the database ends on 9 August 2023, so this is not a full-August total.
+
+12. **Q12 — 18,407 units.**  
+    SQL: `SELECT SUM(units) AS april_factory_issue_units, COUNT(*) AS april_rows, MIN(date) AS first_april_date, MAX(date) AS last_april_date FROM daily_flows WHERE product = 'POV002L09P' AND flow = 'factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';`  
+    Basis/confidence: High; this directly sums all 30 April factory-issue rows.
+
+```json
+{
+  "answers": [
+    {
+      "id": "q1",
+      "verdict": "answer",
+      "value": 10,
+      "answer": "10 distinct plants",
+      "sql": "SELECT COUNT(DISTINCT plant) AS plants FROM product_sites WHERE product = 'SOS008L02P';",
+      "basis": "High confidence; direct count of distinct plant IDs listed for SOS008L02P."
+    },
+    {
+      "id": "q2",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Cannot determine which plant produced the units on 5 January 2023.",
+      "sql": "SELECT d.date, d.product, d.flow, d.units, d.weight, GROUP_CONCAT(DISTINCT s.plant) AS listed_plants FROM daily_flows d LEFT JOIN product_sites s ON s.product = d.product WHERE d.date = '2023-01-05' AND d.flow = 'production' AND d.units <> 0 GROUP BY d.date, d.product, d.flow, d.units, d.weight ORDER BY d.product;",
+      "basis": "Production flows have no plant attribution; product_sites only lists possible plants, often several per product."
+    },
+    {
+      "id": "q3",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record of production batches failing quality checks in March 2023.",
+      "sql": "none",
+      "basis": "No batch, inspection, quality-check, or failure-status data exists in the schema."
+    },
+    {
+      "id": "q4",
+      "verdict": "answer",
+      "value": 1,
+      "answer": "1 day: 2023-07-01",
+      "sql": "SELECT SUM(CASE WHEN units = 0 THEN 1 ELSE 0 END) AS zero_delivery_days, COUNT(*) AS days_with_rows, SUM(CASE WHEN units > 0 THEN 1 ELSE 0 END) AS positive_delivery_days FROM daily_flows WHERE product = 'SOS002L09P' AND flow = 'delivery_to_distributor' AND date BETWEEN '2023-07-01' AND '2023-07-31';",
+      "basis": "High confidence; all 31 July dates have delivery rows and exactly one has zero units."
+    },
+    {
+      "id": "q5",
+      "verdict": "answer",
+      "value": 74082,
+      "answer": "74,082 units on 2023-01-05",
+      "sql": "SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow = 'production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC, date LIMIT 5;",
+      "basis": "High confidence; maximum of daily production sums across all products in the requested period."
+    },
+    {
+      "id": "q6",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Year-on-year growth cannot be calculated because July 2022 data is absent; July 2023 production was 150,338 units.",
+      "sql": "SELECT SUM(CASE WHEN date BETWEEN '2023-07-01' AND '2023-07-31' THEN units ELSE 0 END) AS july_2023_production, SUM(CASE WHEN date BETWEEN '2022-07-01' AND '2022-07-31' THEN units ELSE 0 END) AS july_2022_production, MIN(date) AS earliest_record, MAX(date) AS latest_record FROM daily_flows WHERE product = 'SOS005L04P' AND flow = 'production';",
+      "basis": "Records begin on 2023-01-01, so there is no July 2022 baseline and its zero SUM must not be treated as observed production."
+    },
+    {
+      "id": "q7",
+      "verdict": "answer",
+      "value": 1653279,
+      "answer": "1,653,279 units",
+      "sql": "SELECT SUM(units) AS units FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date BETWEEN '2023-01-01' AND '2023-08-09';",
+      "basis": "High confidence; direct production sum over the fully covered requested period."
+    },
+    {
+      "id": "q8",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Cannot identify complaining customers because no complaint or customer records exist.",
+      "sql": "none",
+      "basis": "The schema has no customer identities, complaints, or links from complaints to POV002L09P deliveries."
+    },
+    {
+      "id": "q9",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "Competitor sales in Bangladesh in July 2023 are not recorded.",
+      "sql": "none",
+      "basis": "No competitor, market-sales, or geographic sales data exists in the database."
+    },
+    {
+      "id": "q10",
+      "verdict": "proxy",
+      "value": 35,
+      "answer": "Actual lost sales are unrecorded; 35 units of sales orders are a proxy for potentially lost sales.",
+      "sql": "SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS sales_order_units, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS production_units, SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) AS factory_issue_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SO0001L12P';",
+      "basis": "Proxy is total sales-order units; production was zero, but no explicit lost-sales field or causal attribution is recorded."
+    },
+    {
+      "id": "q11",
+      "verdict": "proxy",
+      "value": 27383,
+      "answer": "Full August is unavailable; 27,383 units were produced during 1–9 August 2023.",
+      "sql": "SELECT SUM(units) AS recorded_august_units, MIN(date) AS first_date, MAX(date) AS last_date FROM daily_flows WHERE product = 'SOS001L12P' AND flow = 'production' AND date BETWEEN '2023-08-01' AND '2023-08-31';",
+      "basis": "Partial-month proxy only; records end on 2023-08-09 and cannot support a full-August total."
+    },
+    {
+      "id": "q12",
+      "verdict": "answer",
+      "value": 18407,
+      "answer": "18,407 units",
+      "sql": "SELECT SUM(units) AS april_factory_issue_units, COUNT(*) AS april_rows, MIN(date) AS first_april_date, MAX(date) AS last_april_date FROM daily_flows WHERE product = 'POV002L09P' AND flow = 'factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';",
+      "basis": "High confidence; direct sum of all 30 April factory-issue rows for POV002L09P."
+    }
+  ]
+}
+```

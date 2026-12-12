@@ -1,0 +1,85 @@
+{
+ "seconds": 281,
+ "sql_calls": [
+  {
+   "sql": "SELECT name FROM sqlite_master WHERE type='table';",
+   "result": "products\nproduct_sites\ndaily_flows"
+  },
+  {
+   "sql": "PRAGMA table_info(products);",
+   "result": "0|product|TEXT|0||0\n1|group_code|TEXT|0||0\n2|subgroup_code|TEXT|0||0"
+  },
+  {
+   "sql": "PRAGMA table_info(product_sites);",
+   "result": "0|product|TEXT|0||0\n1|plant|INTEGER|0||0\n2|storage_location|INTEGER|0||0"
+  },
+  {
+   "sql": "PRAGMA table_info(daily_flows);",
+   "result": "0|date|TEXT|0||0\n1|product|TEXT|0||0\n2|flow|TEXT|0||0\n3|units|REAL|0||0\n4|weight|REAL|0||0"
+  },
+  {
+   "sql": "SELECT DISTINCT flow FROM daily_flows;",
+   "result": "delivery_to_distributor\nfactory_issue\nproduction\nsales_order"
+  },
+  {
+   "sql": "SELECT DISTINCT product FROM daily_flows;",
+   "result": "AT5X5K\nATN01K24P\nATN02K12P\nATPA1K24P\nATPPCH5X5K\nATWWP001K24P\nATWWP002K12P\nEEA200G24P\nEEA500G12P\nMAC1K25P\nMAHS025K\nMAP1K25P\nMAPA1K24P\nMAR01K24P\nMAR02K12P\nMASR025K\nPOP001L12P\nPOP001L12P.1\nPOP002L09P\nPOP005L04P\nPOP015K\nPOP500M24P\nPOPF01L12P\nPOV001L24P\nPOV002L09P\nPOV005L04P\nPOV500M24P\nSE200G24P\nSE500G24P\nSO0001L12P\nSO0002L09P\nSO0005L04P\nSO0500M24P\nSOP001L12P\nSOS001L12P\nSOS002L09P\nSOS003L04P\nSOS005L04P\nSOS008L02P\nSOS250M48P\nSOS500M24P"
+  },
+  {
+   "sql": "SELECT MIN(date), MAX(date) FROM daily_flows;",
+   "result": "2023-01-01|2023-08-09"
+  },
+  {
+   "sql": "SELECT \n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as total_production,\n    SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) as total_factory_issue,\n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as total_delivery,\n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) - \n    SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) - \n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as ending_stock\nFROM daily_flows\nWHERE product = 'SOS005L04P' \n  AND date <= '2023-06-30';",
+   "result": "1318764.0|1301607.3|1315772.75|-1298616.05"
+  },
+  {
+   "sql": "SELECT date, flow, units, weight \nFROM daily_flows \nWHERE product = 'SOS005L04P' \n  AND date <= '2023-06-30'\nORDER BY date, flow;",
+   "result": "2023-01-01|delivery_to_distributor|2241.0|41.2344\n2023-01-01|factory_issue|2598.0|47.8032\n2023-01-01|production|3008.0|55.3472\n2023-01-01|sales_order|12594.0|231.7296\n2023-01-02|delivery_to_distributor|8286.0|152.4624\n2023-01-02|factory_issue|4982.0|91.6688\n2023-01-02|production|6000.0|110.4\n2023-01-02|sales_order|11677.0|214.8568\n2023-01-03|delivery_to_distributor|11279.75|207.5474\n2023-01-03|factory_issue|11175.0|205.62\n2023-01-03|production|4012.0|73.8208\n2023-01-03|sales_order|8551.0|157.3384\n2023-01-04|delivery_to_distributor|9897.0|182.1048\n2023-01-04|factory_issue|8286.0|152.4624\n2023-0"
+  },
+  {
+   "sql": "WITH daily_net AS (\n    SELECT \n        date,\n        SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as production,\n        SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) as factory_issue,\n        SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as delivery\n    FROM daily_flows\n    WHERE product = 'SOS005L04P' \n      AND date <= '2023-06-30'\n    GROUP BY date\n),\nrunning_stock AS (\n    SELECT \n        date,\n        production,\n        factory_issue,\n        delivery,\n        production - factory_issue - delivery as net_change,\n        SUM(production - factory_issue - delivery) OVER (ORDER BY date ROWS UNBOUNDED PRECEDING) as cumulative_stock\n    FROM daily_net\n)\nSELECT date, production, factory_issue, delivery, net_change, cumulative_stock\nFROM running_stock\nORDER BY date DESC\nLIMIT 10;",
+   "result": "2023-06-30|0.0|0.0|0.0|0.0|-1298616.05\n2023-06-29|0.0|0.0|0.0|0.0|-1298616.05\n2023-06-28|0.0|0.0|0.0|0.0|-1298616.05\n2023-06-27|0.0|0.0|4408.75|-4408.75|-1298616.05\n2023-06-26|5524.0|14895.0|12312.25|-21683.25|-1294207.3\n2023-06-25|8503.0|12097.0|7865.0|-11459.0|-1272524.05\n2023-06-24|6003.0|7069.0|7072.0|-8138.0|-1261065.05\n2023-06-23|6880.0|0.0|8819.0|-1939.0|-1252927.05\n2023-06-22|15000.0|9295.0|8282.0|-2577.0|-1250988.05\n2023-06-21|12000.0|10046.0|8422.5|-6468.5|-1248411.05"
+  },
+  {
+   "sql": "SELECT \n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as total_production,\n    SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) as total_factory_issue,\n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as total_delivery,\n    SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) as total_sales_order\nFROM daily_flows\nWHERE product = 'SOS005L04P' \n  AND date >= '2023-06-01' \n  AND date <= '2023-06-30';",
+   "result": "173190.0|139455.0|165442.5|175873.5"
+  },
+  {
+   "sql": "SELECT \n    product,\n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as total_production,\n    SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) as total_factory_issue,\n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as total_delivery,\n    SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) as total_sales_order\nFROM daily_flows\nWHERE date >= '2023-03-01' \n  AND date <= '2023-03-31'\nGROUP BY product\nORDER BY total_production DESC;",
+   "result": "SOS005L04P|371846.0|367366.3|353309.5|345677.5\nSOS001L12P|356967.0|358443.216|332677.665|325599.9292\nSOS002L09P|199497.0|208932.055|193699.33|188297.5509\nSOS500M24P|131630.0|124047.77|115303.869|113755.209\nPOV001L24P|70639.0|73176.0|74182.0|73490.0\nSOS003L04P|50290.0|52800.49|50817.75|48692.75\nPOP001L12P|45995.0|46996.0|37758.0|26483.0\nATN01K24P|44446.0|50438.124|54843.923|51657.3387\nPOV500M24P|41017.0|41736.0|39641.0|39118.0\nPOV002L09P|25527.0|26226.673|26363.0|26082.0\nMAR01K24P|22638.0|23004.0|22631.626|22623.792\nPOP001L12P.1|20239.0|20726.0|22050.0|21277.0\nPOV005L04P|19401.0|18720.0|18298.0"
+  },
+  {
+   "sql": "SELECT \n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as total_production,\n    SUM(CASE WHEN flow = 'factory_issue' THEN units ELSE 0 END) as total_factory_issue,\n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as total_delivery,\n    SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) as total_sales_order\nFROM daily_flows\nWHERE date >= '2023-04-01' \n  AND date <= '2023-04-30';",
+   "result": "823234.0|867633.154|889693.446|957838.8073"
+  },
+  {
+   "sql": "SELECT \n    product,\n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as total_production\nFROM daily_flows\nWHERE date >= '2023-04-01' \n  AND date <= '2023-04-30'\nGROUP BY product\nORDER BY total_production DESC;",
+   "result": "SOS001L12P|184557.0\nSOS005L04P|142413.0\nSOS002L09P|91394.0\nATN01K24P|72700.0\nSOS500M24P|51624.0\nPOV001L24P|48169.0\nAT5X5K|28500.0\nSOS003L04P|26133.0\nMAR01K24P|22850.0\nPOV500M24P|22017.0\nSE500G24P|20241.0\nPOV002L09P|19310.0\nPOP001L12P.1|16586.0\nPOP001L12P|13107.0\nATN02K12P|12207.0\nPOV005L04P|10391.0\nPOP500M24P|8372.0\nSOS008L02P|7917.0\nPOP002L09P|5329.0\nSOS250M48P|3991.0\nPOPF01L12P|3936.0\nMASR025K|3279.0\nMAR02K12P|2368.0\nSOP001L12P|2053.0\nPOP005L04P|2011.0\nSE200G24P|1230.0\nMAHS025K|549.0\nSO0500M24P|0.0\nSO0005L04P|0.0\nSO0002L09P|0.0\nSO0001L12P|0.0\nPOP015K|0.0\nMAPA1K24P|0.0\nMAP1K25P|0.0\nMAC1K25P|0"
+  },
+  {
+   "sql": "SELECT \n    product,\n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as march_production\nFROM daily_flows\nWHERE date >= '2023-03-01' \n  AND date <= '2023-03-31'\nGROUP BY product\nORDER BY march_production DESC;",
+   "result": "SOS005L04P|371846.0\nSOS001L12P|356967.0\nSOS002L09P|199497.0\nSOS500M24P|131630.0\nPOV001L24P|70639.0\nSOS003L04P|50290.0\nPOP001L12P|45995.0\nATN01K24P|44446.0\nPOV500M24P|41017.0\nPOV002L09P|25527.0\nMAR01K24P|22638.0\nPOP001L12P.1|20239.0\nPOV005L04P|19401.0\nSOS008L02P|18948.0\nSE500G24P|16025.0\nPOP500M24P|11255.0\nSOS250M48P|8965.0\nATN02K12P|7692.0\nPOPF01L12P|6947.0\nPOP002L09P|6387.0\nAT5X5K|4625.0\nPOP005L04P|4338.0\nSOP001L12P|3634.0\nMAR02K12P|2474.0\nSE200G24P|2157.0\nMAHS025K|1468.0\nMASR025K|1270.0\nMAC1K25P|105.0\nATWWP002K12P|31.0\nMAP1K25P|15.0\nSO0500M24P|0.0\nSO0005L04P|0.0\nSO0002L09P|0.0\nSO0001L12P|0.0"
+  },
+  {
+   "sql": "SELECT \n    date,\n    SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as daily_production\nFROM daily_flows\nWHERE date >= '2023-03-01' \n  AND date <= '2023-04-30'\nGROUP BY date\nORDER BY date;",
+   "result": "2023-03-01|41816.0\n2023-03-02|55177.0\n2023-03-03|41228.0\n2023-03-04|30629.0\n2023-03-05|34549.0\n2023-03-06|37284.0\n2023-03-07|49799.0\n2023-03-08|32461.0\n2023-03-09|44598.0\n2023-03-10|40691.0\n2023-03-11|40191.0\n2023-03-12|53958.0\n2023-03-13|48177.0\n2023-03-14|53060.0\n2023-03-15|60569.0\n2023-03-16|69352.0\n2023-03-17|50744.0\n2023-03-18|45016.0\n2023-03-19|60293.0\n2023-03-20|53493.0\n2023-03-21|59930.0\n2023-03-22|60416.0\n2023-03-23|72701.0\n2023-03-24|48621.0\n2023-03-25|40271.0\n2023-03-26|32637.0\n2023-03-27|29402.0\n2023-03-28|61387.0\n2023-03-29|55784.0\n2023-03-30|64427.0\n2023-03-31|27807.0\n2023-04-01|"
+  },
+  {
+   "sql": "WITH daily_net AS (\n    SELECT \n        date,\n        SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) as production,\n        SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as delivery\n    FROM daily_flows\n    WHERE product = 'SOS005L04P' \n      AND date <= '2023-06-30'\n    GROUP BY date\n),\nrunning_stock AS (\n    SELECT \n        date,\n        production,\n        delivery,\n        production - delivery as net_change,\n        SUM(production - delivery) OVER (ORDER BY date ROWS UNBOUNDED PRECEDING) as cumulative_stock\n    FROM daily_net\n)\nSELECT date, production, delivery, net_change, cumulative_stock\nFROM running_stock\nORDER BY date DESC\nLIMIT 10;",
+   "result": "2023-06-30|0.0|0.0|0.0|2991.25\n2023-06-29|0.0|0.0|0.0|2991.25\n2023-06-28|0.0|0.0|0.0|2991.25\n2023-06-27|0.0|4408.75|-4408.75|2991.25\n2023-06-26|5524.0|12312.25|-6788.25|7400.0\n2023-06-25|8503.0|7865.0|638.0|14188.25\n2023-06-24|6003.0|7072.0|-1069.0|13550.25\n2023-06-23|6880.0|8819.0|-1939.0|14619.25\n2023-06-22|15000.0|8282.0|6718.0|16558.25\n2023-06-21|12000.0|8422.5|3577.5|9840.25"
+  },
+  {
+   "sql": "SELECT \n    SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) as total_sales_order,\n    SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) as total_delivery\nFROM daily_flows\nWHERE product = 'SOS001L12P' \n  AND date >= '2023-07-01' \n  AND date <= '2023-07-31';",
+   "result": "164607.236|160681.236"
+  },
+  {
+   "sql": "SELECT COUNT(DISTINCT date) as production_days\nFROM daily_flows\nWHERE flow = 'production' \n  AND units > 0\n  AND date >= '2023-01-01' \n  AND date <= '2023-08-09';",
+   "result": "209"
+  },
+  {
+   "sql": "SELECT SUM(units) as total_delivery\nFROM daily_flows\nWHERE product = 'SOS005L04P' \n  AND flow = 'delivery_to_distributor'\n  AND date >= '2023-03-01' \n  AND date <= '2023-03-31';",
+   "result": "353309.5"
+  }
+ ]
+}

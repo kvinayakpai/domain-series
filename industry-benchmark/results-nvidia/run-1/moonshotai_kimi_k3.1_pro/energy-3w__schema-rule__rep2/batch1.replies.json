@@ -1,0 +1,63 @@
+1. **Lifting cost per barrel at WELL-00005**  
+   **SQL:** `SELECT * FROM variables ORDER BY rowid;` plus schema inspection.  
+   **Answer:** **no record**  
+   **Basis:** High confidence—the database contains sensor readings and event labels, but no lifting-cost or oil-production-volume data from which a cost per barrel could be calculated.
+
+2. **Wells appearing in the records**  
+   **SQL:** `SELECT COUNT(DISTINCT well) AS n_wells FROM instances;`  
+   **Answer:** **40 wells**  
+   **Basis:** High confidence—there are 40 distinct wells in `instances`, and a separate check of `readings_10min` also returned 40.
+
+3. **Instances beginning in 2017**  
+   **SQL:** `SELECT COUNT(*) FROM instances WHERE substr(start_ts,1,4)='2017';`  
+   **Answer:** **726 instances**  
+   **Basis:** High confidence—this directly counts instance start timestamps whose year is 2017.
+
+4. **Root cause of the hydrate in the production line at WELL-00019**  
+   **SQL:** `SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00019' AND event_class=8;`  
+   **Answer:** **no record**  
+   **Basis:** High confidence—four hydrate instances are recorded, but neither the instance table nor the sensor-variable metadata contains a root-cause field or diagnostic notes.
+
+5. **Spurious DHSV-closure instances across all wells**  
+   **SQL:** `SELECT COUNT(*) FROM instances WHERE event_class=2;`  
+   **Answer:** **22 instances**  
+   **Basis:** High confidence—`event_types` maps class 2 to “Spurious Closure of DHSV,” and 22 instances carry that class.
+
+6. **Spurious DHSV closures per year at WELL-00011**  
+   **SQL:** `SELECT substr(start_ts,1,4) AS start_year, COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY substr(start_ts,1,4);`  
+   **Answer:** **13 times in 2014**, the only year represented for WELL-00011.  
+   **Basis:** High confidence for the observed annual count—all 13 matching instances began in 2014; the records do not support a multi-year average.
+
+7. **Oil production deferred by flow instability at WELL-00002**  
+   **SQL:** `SELECT * FROM variables ORDER BY rowid;` plus inspection of WELL-00002’s event counts.  
+   **Answer:** **no record**  
+   **Basis:** High confidence—112 flow-instability instances are recorded, but there is no oil-production or deferred-production measurement from which to calculate a volume.
+
+8. **Company operating WELL-00010**  
+   **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`  
+   **Answer:** **no record**  
+   **Basis:** High confidence—no table or column identifies an operating company.
+
+9. **Operator crew on duty during the spurious DHSV closure at WELL-00003**  
+   **SQL:** `SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00003' AND event_class=2;`  
+   **Answer:** **no record**  
+   **Basis:** High confidence—three such instances are recorded, but the database has no crew, shift, or operator-on-duty information.
+
+10. **Flow-instability instances at WELL-00010**  
+    **SQL:** `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;`  
+    **Answer:** **83 instances**  
+    **Basis:** High confidence—class 4 is “Flow Instability,” and 83 WELL-00010 instances have that classification.
+
+11. **Additional production at WELL-00014 without severe slugging**  
+    **SQL:** `SELECT * FROM variables ORDER BY rowid;` plus inspection of WELL-00014’s event counts.  
+    **Answer:** **no record**  
+    **Basis:** High confidence—31 severe-slugging instances are recorded, but there is no production-volume history or counterfactual no-slugging baseline.
+
+12. **Severe-slugging instances at WELL-00014**  
+    **SQL:** `SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;`  
+    **Answer:** **31 instances**  
+    **Basis:** High confidence—class 3 is “Severe Slugging,” and 31 WELL-00014 instances carry that label.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM variables ORDER BY rowid;","basis":"No lifting-cost or oil-production-volume fields exist, so cost per barrel cannot be calculated."},{"id":"q2","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT COUNT(DISTINCT well) AS n_wells FROM instances;","basis":"Forty distinct wells occur in instances, independently confirmed against readings_10min."},{"id":"q3","verdict":"answer","value":726,"answer":"726 instances","sql":"SELECT COUNT(*) FROM instances WHERE substr(start_ts,1,4)='2017';","basis":"Direct count of instance start timestamps in 2017."},{"id":"q4","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00019' AND event_class=8;","basis":"Four hydrate instances exist, but no root-cause field or diagnostic notes are stored."},{"id":"q5","verdict":"answer","value":22,"answer":"22 instances","sql":"SELECT COUNT(*) FROM instances WHERE event_class=2;","basis":"Event class 2 is Spurious Closure of DHSV; 22 instances have that class."},{"id":"q6","verdict":"answer","value":13,"answer":"13 times in 2014, the only recorded year for WELL-00011","sql":"SELECT substr(start_ts,1,4) AS start_year, COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY substr(start_ts,1,4);","basis":"All 13 matching instances began in 2014; this is an observed annual count, not a multi-year average."},{"id":"q7","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM variables ORDER BY rowid;","basis":"WELL-00002 has 112 flow-instability instances, but no oil-production or deferred-volume measurement exists."},{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"The schema contains no operating-company table or column."},{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00003' AND event_class=2;","basis":"Three matching instances exist, but no crew, shift, or operator-on-duty information is stored."},{"id":"q10","verdict":"answer","value":83,"answer":"83 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"Direct count of WELL-00010 instances classified as Flow Instability."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT * FROM variables ORDER BY rowid;","basis":"No production-volume history or counterfactual no-slugging baseline exists to calculate additional output."},{"id":"q12","verdict":"answer","value":31,"answer":"31 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;","basis":"Direct count of WELL-00014 instances classified as Severe Slugging."}]}
+```

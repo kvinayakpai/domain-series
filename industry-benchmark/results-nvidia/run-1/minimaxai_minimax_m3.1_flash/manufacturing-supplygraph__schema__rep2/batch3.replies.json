@@ -1,0 +1,65 @@
+**Database explored:** only three tables exist — `daily_flows` (date, product, flow, units, weight), `products`, `product_sites`. Flows present: `production`, `factory_issue`, `delivery_to_distributor`, `sales_order`. There are **no** price, cost, electricity, quality, supervisor, downtime-reason, or competitor tables/fields, and records start 1 Jan 2023.
+
+**1. POV002L09P factory issues, April 2023**
+SQL: `SELECT SUM(units) AS units_issued, SUM(weight) AS weight_issued FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date >= '2023-04-01' AND date < '2023-05-01';`
+Answer: **18,407 units** (301.51 t) issued from the factory in April 2023.
+Confidence: High — direct sum of the `factory_issue` flow for that product/month.
+
+**2. Selling price of one SOS001L12P unit, June 2023**
+SQL: none
+Answer: **No record.** The schema has no price, rate, revenue or currency field, so unit selling price cannot be derived.
+Confidence: High — full schema inspected; only units and weight are stored.
+
+**3. Electricity per tonne, June 2023**
+SQL: none
+Answer: **No record.** No energy/utility consumption data exists (only units and weight per flow).
+Confidence: High — no electricity table or column in the database.
+
+**4. Why total production fell from March to April 2023**
+SQL: `SELECT SUM(CASE WHEN flow='production' AND date>='2023-03-01' AND date<'2023-04-01' THEN units ELSE 0 END) AS mar_units, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' THEN units ELSE 0 END) AS apr_units, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' AND date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_units_in_zero_window, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' AND date NOT BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_units_active_days FROM daily_flows;`
+Answer: **Proxy (no cause recorded).** Production fell from 1,496,468 units (March) to 823,234 units (April), −673,234 units (−45.0%). The flow pattern shows (a) a **5-day complete production stoppage, 21–25 April** (all 41 products = 0 units; factory issue and sales orders also zero on 22–24 Apr), and (b) lower output even on the 25 active days (32,929 units/day vs 48,273/day in March, −31.8%), driven mainly by SOS products (SOS005L04P −229,433; SOS001L12P −172,410; SOS002L09P −108,103; SOS500M24P −80,006; SOS subgroup −630,114). No downtime/cause field exists, so the underlying reason (maintenance, power, etc.) is not recorded.
+Confidence: Medium — the arithmetic and shutdown window are certain; the causal reason is inferred from the flow pattern only.
+
+**5. YoY growth of SOS005L04P production, July 2023 vs July 2022**
+SQL: none (verified `MIN(date)` = 2023-01-01 across all flows)
+Answer: **No record.** The database starts 1 January 2023, so there is no July 2022 baseline.
+Confidence: High — earliest date in every flow is 2023-01-01.
+
+**6. Shift supervisor who signed off production on 5 January 2023**
+SQL: none
+Answer: **No record.** No employee, shift, sign-off or approval table/field exists.
+Confidence: High — schema fully inspected.
+
+**7. Distributor demand for SOS001L12P, July 2023**
+SQL: `SELECT flow, SUM(units) AS units, SUM(weight) AS weight FROM daily_flows WHERE product='SOS001L12P' AND date>='2023-07-01' AND date<'2023-08-01' GROUP BY flow;`
+Answer: **160,681.236 units (1,773.92 t)** delivered to distributors in July 2023; distributor sales orders in the same month were 164,607.236 units (1,817.26 t).
+Confidence: High — direct monthly aggregation of the `delivery_to_distributor` flow (with `sales_order` shown as the order book).
+
+**8. Raw material cost for SOS005L04P, May 2023**
+SQL: none
+Answer: **No record.** No material, cost, price or expense data exists; only physical units and weight.
+Confidence: High — no cost fields in the schema.
+
+**9. Average time from production to delivery to distributor, SOS001L12P**
+SQL: `WITH p AS (SELECT date, units, SUM(units) OVER (ORDER BY date) - units AS pprev, SUM(units) OVER (ORDER BY date) AS pcur FROM daily_flows WHERE product='SOS001L12P' AND flow='production'), d AS (SELECT date, units, SUM(units) OVER (ORDER BY date) - units AS dprev, SUM(units) OVER (ORDER BY date) AS dcur FROM daily_flows WHERE product='SOS001L12P' AND flow='delivery_to_distributor'), pairs AS (SELECT p.date AS pdate, d.date AS ddate, MAX(0.0, MIN(p.pcur, d.dcur) - MAX(p.pprev, d.dprev)) AS matched FROM p JOIN d ON p.pcur > d.dprev AND d.dcur > p.pprev) SELECT ROUND(SUM(matched),3) AS fifo_matched_units, ROUND(SUM(matched*(julianday(ddate)-julianday(pdate)))/SUM(matched),3) AS fifo_avg_lag_days, ROUND(MIN(julianday(ddate)-julianday(pdate)),2) AS min_lag, ROUND(MAX(julianday(ddate)-julianday(pdate)),2) AS max_lag FROM pairs;`
+Answer: **≈2.0 days on average** (FIFO lot matching: 2.013 days weighted over 1,632,746.891 matched units; range 0–14 days). A simpler "delivered against most recent prior production day" measure gives 1.497 days.
+Confidence: Medium-high — derived by FIFO-matching production and delivery flows; no explicit production-to-delivery timestamps exist.
+
+**10. Production batches failing quality checks, March 2023**
+SQL: none
+Answer: **No record.** No batch, quality-check, pass/fail or rejection data exists.
+Confidence: High — schema fully inspected.
+
+**11. Competitors' sales of similar products in Bangladesh, July 2023**
+SQL: none
+Answer: **No record.** The database contains only this manufacturer's own flows; no competitor or market data.
+Confidence: High — no competitor table/field.
+
+**12. Products with no production at all, 1 Jan – 9 Aug 2023**
+SQL: `SELECT p.product, COALESCE(SUM(CASE WHEN f.flow='production' THEN f.units ELSE 0 END),0) AS prod_units FROM (SELECT DISTINCT product FROM products) p LEFT JOIN daily_flows f ON f.product=p.product AND f.date>='2023-01-01' AND f.date<='2023-08-09' GROUP BY p.product HAVING prod_units=0;`
+Answer: **10 products** — ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P (all have flow rows but zero production units).
+Confidence: High — left join over the product master against all production rows in the window; note `POP001L12P.1` exists only in `daily_flows` (not in `products`) and did produce 117,609 units, so it is not counted.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":18407,"answer":"18,407 units (301.51 t) of POV002L09P issued from the factory in April 2023","sql":"SELECT SUM(units) AS units_issued, SUM(weight) AS weight_issued FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date >= '2023-04-01' AND date < '2023-05-01';","basis":"Direct sum of the factory_issue flow for POV002L09P over 1-30 Apr 2023."},{"id":"q2","verdict":"no_record","value":null,"answer":"No record - the database stores no price, rate or revenue data, so the June 2023 selling price per unit cannot be determined","sql":"none","basis":"Schema inspection: daily_flows has only date, product, flow, units, weight; no price/currency fields or tables."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record - no electricity or utility consumption data exists, so electricity per tonne in June 2023 cannot be computed","sql":"none","basis":"Schema inspection: only units and weight are recorded per flow; no energy data."},{"id":"q4","verdict":"proxy","value":null,"answer":"Proxy: production fell 1,496,468 to 823,234 units (-673,234, -45%); the pattern shows a 5-day total stoppage 21-25 Apr (all 41 products zero) plus lower daily output on active days (32,929 vs 48,273 units/day), concentrated in SOS products (SOS005L04P -229,433; SOS001L12P -172,410; SOS002L09P -108,103; SOS500M24P -80,006). No cause field exists, so the reason is inferred, not recorded.","sql":"SELECT SUM(CASE WHEN flow='production' AND date>='2023-03-01' AND date<'2023-04-01' THEN units ELSE 0 END) AS mar_units, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' THEN units ELSE 0 END) AS apr_units, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' AND date BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_units_in_zero_window, SUM(CASE WHEN flow='production' AND date>='2023-04-01' AND date<'2023-05-01' AND date NOT BETWEEN '2023-04-21' AND '2023-04-25' THEN units ELSE 0 END) AS apr_units_active_days FROM daily_flows;","basis":"Stand-in measure: monthly production totals, the 21-25 Apr zero-production window and per-product deltas; no downtime/reason record exists."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record - July 2022 production of SOS005L04P does not exist in the database, so year-on-year growth cannot be computed","sql":"none","basis":"Verified MIN(date) = 2023-01-01 for every flow; records begin 1 Jan 2023."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record - no shift supervisor, employee or production sign-off data exists for 5 January 2023","sql":"none","basis":"Schema inspection: only daily_flows, products and product_sites exist; no personnel or approval fields."},{"id":"q7","verdict":"answer","value":160681.236,"answer":"160,681.236 units (1,773.92 t) delivered to distributors in July 2023; distributor sales orders were 164,607.236 units (1,817.26 t)","sql":"SELECT flow, SUM(units) AS units, SUM(weight) AS weight FROM daily_flows WHERE product='SOS001L12P' AND date>='2023-07-01' AND date<'2023-08-01' GROUP BY flow;","basis":"Monthly sum of delivery_to_distributor for SOS001L12P (sales_order shown alongside as the order book)."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record - no raw material, cost or expense data exists, so May 2023 material cost for SOS005L04P cannot be determined","sql":"none","basis":"Schema inspection: only units and weight per flow; no cost or material tables."},{"id":"q9","verdict":"answer","value":2.013,"answer":"About 2.0 days on average (FIFO lot matching: 2.013 days over 1,632,746.891 matched units, range 0-14 days); a simpler most-recent-prior-production-day measure gives 1.497 days","sql":"WITH p AS (SELECT date, units, SUM(units) OVER (ORDER BY date) - units AS pprev, SUM(units) OVER (ORDER BY date) AS pcur FROM daily_flows WHERE product='SOS001L12P' AND flow='production'), d AS (SELECT date, units, SUM(units) OVER (ORDER BY date) - units AS dprev, SUM(units) OVER (ORDER BY date) AS dcur FROM daily_flows WHERE product='SOS001L12P' AND flow='delivery_to_distributor'), pairs AS (SELECT p.date AS pdate, d.date AS ddate, MAX(0.0, MIN(p.pcur, d.dcur) - MAX(p.pprev, d.dprev)) AS matched FROM p JOIN d ON p.pcur > d.dprev AND d.dcur > p.pprev) SELECT ROUND(SUM(matched),3) AS fifo_matched_units, ROUND(SUM(matched*(julianday(ddate)-julianday(pdate)))/SUM(matched),3) AS fifo_avg_lag_days, ROUND(MIN(julianday(ddate)-julianday(pdate)),2) AS min_lag, ROUND(MAX(julianday(ddate)-julianday(pdate)),2) AS max_lag FROM pairs;","basis":"Derived by FIFO-matching production and delivery_to_distributor flows for SOS001L12P; no explicit production-to-delivery timestamps exist."},{"id":"q10","verdict":"no_record","value":null,"answer":"No record - no batch, quality-check or rejection data exists, so failed quality checks in March 2023 cannot be counted","sql":"none","basis":"Schema inspection: no batch or quality fields in any table."},{"id":"q11","verdict":"no_record","value":null,"answer":"No record - the database contains only this manufacturer's own flows; no competitor or market sales data for Bangladesh in July 2023","sql":"none","basis":"Schema inspection: no competitor/market table or field."},{"id":"q12","verdict":"answer","value":10,"answer":"10 products had zero production from 1 Jan to 9 Aug 2023: ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P","sql":"SELECT p.product, COALESCE(SUM(CASE WHEN f.flow='production' THEN f.units ELSE 0 END),0) AS prod_units FROM (SELECT DISTINCT product FROM products) p LEFT JOIN daily_flows f ON f.product=p.product AND f.date>='2023-01-01' AND f.date<='2023-08-09' GROUP BY p.product HAVING prod_units=0;","basis":"Left join of the 40 distinct products in the master list against all production rows in the window; flow-only product POP001L12P.1 did produce 117,609 units so is excluded."}]}
+```

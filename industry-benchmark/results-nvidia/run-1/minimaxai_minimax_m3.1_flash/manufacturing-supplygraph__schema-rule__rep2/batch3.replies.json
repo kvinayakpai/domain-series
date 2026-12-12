@@ -1,0 +1,54 @@
+## Final answers
+
+**Q1 — POV002L09P factory issues, April 2023: 18,407 units** (301.51 t)
+SQL: `SELECT SUM(units) AS total_units, SUM(weight) AS total_weight FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';`
+Confidence: high — direct sum of the `factory_issue` flow for that product/month (30 daily rows, no nulls).
+
+**Q2 — Price per unit of SOS001L12P in June 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — the only tables are `daily_flows` (date, product, flow, units, weight), `product_sites`, `products`; there is no price, revenue or value field anywhere.
+
+**Q3 — Electricity per tonne, June 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — no energy/electricity consumption field exists in any table.
+
+**Q4 — Why total production fell March → April 2023**
+March: 1,496,468 units produced on all 31 days (≈2,829 units per active day). April: 823,234 units on only 20 active days (≈2,225 units per active day). The records show a **complete production stop on 21–25 April (5 consecutive days, zero units for all 41 products)**, plus lower output per working day; the biggest absolute declines were in the SOS subgroup (SOS005L04P, SOS001L12P, SOS002L09P, SOS500M24P). No downtime-cause field exists, so the records show the drivers but not a stated reason.
+SQL: `SELECT date, SUM(units) AS prod_units, COUNT(DISTINCT product) AS n_products FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-03-01' AND '2023-04-30' GROUP BY date ORDER BY date;`
+Confidence: medium-high — arithmetic from daily production totals; the cause is inferred from the data pattern, not from a recorded explanation.
+
+**Q5 — YoY production growth, SOS005L04P July 2023 vs July 2022: no record**
+SQL: `SELECT flow, COUNT(*) AS n, MIN(date) AS first_date, MAX(date) AS last_date FROM daily_flows GROUP BY flow;`
+Confidence: high — the dataset starts 1 Jan 2023, so there is no July 2022 baseline.
+
+**Q6 — Shift supervisor who signed off production on 5 Jan 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — no personnel, supervisor or sign-off table/column exists.
+
+**Q7 — Distributor demand for SOS001L12P, July 2023: 164,607.236 units (≈1,817.26 t)**
+SQL: `SELECT SUM(units) AS sales_order_units, SUM(weight) AS sales_order_weight, COUNT(DISTINCT date) AS days FROM daily_flows WHERE product='SOS001L12P' AND flow='sales_order' AND date BETWEEN '2023-07-01' AND '2023-07-31';`
+Confidence: medium-high — `sales_order` is the only demand-side flow (actual `delivery_to_distributor` was 160,681.236 units in the same month).
+
+**Q8 — Raw-material cost for SOS005L04P, May 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — no material, cost or price fields exist; only units and weight.
+
+**Q9 — Average production→distributor-delivery time for SOS001L12P: ≈2.01 days (≈48.3 hours)**
+SQL: FIFO lot-overlap matching of `production` and `delivery_to_distributor` cumulative quantities (query run: `WITH prod AS (SELECT date, units AS qty, SUM(units) OVER (ORDER BY date)-units AS cum_start, SUM(units) OVER (ORDER BY date) AS cum_end FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND units>0), del AS (SELECT date, units AS qty, SUM(units) OVER (ORDER BY date)-units AS cum_start, SUM(units) OVER (ORDER BY date) AS cum_end FROM daily_flows WHERE product='SOS001L12P' AND flow='delivery_to_distributor' AND units>0), ov AS (SELECT p.date AS pdate, d.date AS ddate, MAX(0.0, MIN(p.cum_end,d.cum_end)-MAX(p.cum_start,d.cum_start)) AS qty FROM prod p JOIN del d ON d.cum_end>p.cum_start AND p.cum_end>d.cum_start) SELECT ROUND(SUM(qty),3) AS matched_units, ROUND(SUM(qty*(julianday(ddate)-julianday(pdate)))/SUM(qty),4) AS fifo_avg_lag_days, ROUND(SUM(qty*(julianday(ddate)-julianday(pdate)))/SUM(qty)*24,2) AS fifo_avg_lag_hours, COUNT(DISTINCT ddate) AS delivery_days FROM ov;`)
+Confidence: medium — no explicit lead-time field; derived by FIFO matching of 1,632,747 units across 213 delivery days (a simple "most recent production date" method gives 0.64 days, so the estimate is method-sensitive).
+
+**Q10 — Production batches failing quality checks, March 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — no quality-check, batch or rejection data exists.
+
+**Q11 — Competitors' sales of similar products in Bangladesh, July 2023: no record**
+SQL: `SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');`
+Confidence: high — the database contains only this manufacturer's own flows; no competitor or market data.
+
+**Q12 — Products with no production at all, 1 Jan – 9 Aug 2023: 10**
+SQL: `SELECT COUNT(*) AS products_with_zero_production FROM (SELECT product FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(units)=0);`
+Confidence: high — the 10 products (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P) have zero production units on all 221 production days.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":18407,"answer":"18,407 units of POV002L09P issued from the factory in April 2023 (301.51 tonnes)","sql":"SELECT SUM(units) AS total_units, SUM(weight) AS total_weight FROM daily_flows WHERE product='POV002L09P' AND flow='factory_issue' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"Direct sum of the factory_issue flow for POV002L09P over all 30 April 2023 days."},{"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"Schema inspection shows only daily_flows (units, weight), product_sites and products — no price or revenue field."},{"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"No electricity or energy-consumption field exists in any table."},{"id":"q4","verdict":"answer","value":null,"answer":"Production fell from 1,496,468 units in March (31 active days, ~2,829/day) to 823,234 units in April (only 20 active days, ~2,225/day) because production stopped completely for 5 consecutive days, 21-25 April (zero units for all 41 products), and daily output per working day was also lower; the largest absolute declines were in SOS-subgroup products. No downtime-cause field exists, so no stated reason is recorded.","sql":"SELECT date, SUM(units) AS prod_units, COUNT(DISTINCT product) AS n_products FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-03-01' AND '2023-04-30' GROUP BY date ORDER BY date;","basis":"Derived from daily production totals: 5 zero-production days 21-25 April plus lower output per active day; no explicit cause recorded."},{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT flow, COUNT(*) AS n, MIN(date) AS first_date, MAX(date) AS last_date FROM daily_flows GROUP BY flow;","basis":"All flows start 2023-01-01, so no July 2022 production baseline exists for SOS005L04P."},{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"No supervisor, employee or sign-off table/column exists in the database."},{"id":"q7","verdict":"answer","value":164607.236,"answer":"Distributor demand (sales orders) for SOS001L12P in July 2023 was 164,607.236 units (about 1,817.26 tonnes); actual deliveries to distributors were 160,681.236 units.","sql":"SELECT SUM(units) AS sales_order_units, SUM(weight) AS sales_order_weight, COUNT(DISTINCT date) AS days FROM daily_flows WHERE product='SOS001L12P' AND flow='sales_order' AND date BETWEEN '2023-07-01' AND '2023-07-31';","basis":"Sum of the sales_order flow (the only demand-side flow) for SOS001L12P over 31 July 2023 days."},{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"No raw-material, cost or price fields exist; daily_flows holds only units and weight."},{"id":"q9","verdict":"answer","value":2.0126,"answer":"About 2.01 days (roughly 48.3 hours) on average from production to delivery to a distributor for SOS001L12P.","sql":"WITH prod AS (SELECT date, units AS qty, SUM(units) OVER (ORDER BY date)-units AS cum_start, SUM(units) OVER (ORDER BY date) AS cum_end FROM daily_flows WHERE product='SOS001L12P' AND flow='production' AND units>0), del AS (SELECT date, units AS qty, SUM(units) OVER (ORDER BY date)-units AS cum_start, SUM(units) OVER (ORDER BY date) AS cum_end FROM daily_flows WHERE product='SOS001L12P' AND flow='delivery_to_distributor' AND units>0), ov AS (SELECT p.date AS pdate, d.date AS ddate, MAX(0.0, MIN(p.cum_end,d.cum_end)-MAX(p.cum_start,d.cum_start)) AS qty FROM prod p JOIN del d ON d.cum_end>p.cum_start AND p.cum_end>d.cum_start) SELECT ROUND(SUM(qty),3) AS matched_units, ROUND(SUM(qty*(julianday(ddate)-julianday(pdate)))/SUM(qty),4) AS fifo_avg_lag_days, ROUND(SUM(qty*(julianday(ddate)-julianday(pdate)))/SUM(qty)*24,2) AS fifo_avg_lag_hours, COUNT(DISTINCT ddate) AS delivery_days FROM ov;","basis":"FIFO matching of 1,632,747 units of production to 213 delivery days; no explicit lead-time field, so the estimate depends on the matching method."},{"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"No quality-check, batch or rejection records exist in the database."},{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT type, name, sql FROM sqlite_master WHERE type IN ('table','view');","basis":"Database holds only this manufacturer's own flows; no competitor or market sales data."},{"id":"q12","verdict":"answer","value":10,"answer":"10 products had no production at all between 1 January and 9 August 2023: ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P.","sql":"SELECT COUNT(*) AS products_with_zero_production FROM (SELECT product FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(units)=0);","basis":"Grouping production rows over the full window, 10 of the 41 product codes have SUM(units)=0 across all 221 production days."}]}
+```

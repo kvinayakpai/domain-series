@@ -1,0 +1,35 @@
+I've explored the database: it contains only three tables — `products` (41 products), `product_sites`, and `daily_flows` (36,244 rows, 2023-01-01 to 2023-08-09, with four flow types: `production`, `factory_issue`, `delivery_to_distributor`, `sales_order`, each with `units` and `weight`). There are no price, cost, electricity, quality-check, supervisor, competitor, or 2022 records, and no batch-level timestamps, so several questions cannot be answered from these records.
+
+**Final answers:**
+
+1. **Q1 — POV002L09P factory issues, April 2023:** 18,407 units (`factory_issue`, 2023-04-01..2023-04-30). High confidence — direct sum from `daily_flows`.
+2. **Q2 — Price of one unit of SOS001L12P in June 2023:** no record — the database has no price/value fields, only units and weight.
+3. **Q3 — Electricity per tonne in June 2023:** no record — no electricity/utility data exists.
+4. **Q4 — Why production fell March→April 2023:** total production fell from 1,496,468 units (March) to 823,234 (April). No reason codes are recorded, but the fall is fully accounted for by a few SKUs: SOS005L04P (−229,433), SOS001L12P (−172,410), SOS002L09P (−108,103), SOS500M24P (−80,006). Proxy answer: the drop was concentrated in those large SOS/POP lines; the underlying cause is not recorded.
+5. **Q5 — YoY growth of SOS005L04P July 2023 vs July 2022:** no record — all records start 2023-01-01; there is no July 2022 data.
+6. **Q6 — Shift supervisor sign-off on 5 Jan 2023:** no record — no personnel/sign-off fields exist.
+7. **Q7 — Distributor demand for SOS001L12P in July 2023:** 164,607.236 units of `sales_order` in July 2023 (weight 1,817.26 kg). High confidence as the demand measure available.
+8. **Q8 — Raw material cost of SOS005L04P in May 2023:** no record — no cost data exists.
+9. **Q9 — Average production-to-delivery lead time for SOS001L12P:** no record — data is daily aggregated per flow, with no batch IDs or timestamps to link production to delivery.
+10. **Q10 — Failed quality-check batches in March 2023:** no record — no quality-check data exists.
+11. **Q11 — Competitors' sales of similar products in Bangladesh, July 2023:** no record — the database contains only this company's flows.
+12. **Q12 — Products with no production 1 Jan–9 Aug 2023:** 10 products (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P). High confidence — left join against `products` with zero `production` units.
+
+```json
+{
+  "answers": [
+    {"id":"q1","verdict":"answer","value":18407,"answer":"18,407 units of POV002L09P issued from the factory in April 2023","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='factory_issue' AND product='POV002L09P' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"Direct sum of factory_issue units for POV002L09P in April 2023; high confidence."},
+    {"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"daily_flows has only units and weight; no price or revenue fields exist anywhere in the database."},
+    {"id":"q3","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No electricity or utility-consumption table/field exists; only production flows with units/weight are recorded."},
+    {"id":"q4","verdict":"proxy","value":null,"answer":"No cause is recorded; production fell from 1,496,468 units in March to 823,234 in April, driven mainly by SOS005L04P (-229,433), SOS001L12P (-172,410), SOS002L09P (-108,103) and SOS500M24P (-80,006)","sql":"SELECT product, SUM(CASE WHEN substr(date,1,7)='2023-03' THEN units ELSE 0 END) AS mar, SUM(CASE WHEN substr(date,1,7)='2023-04' THEN units ELSE 0 END) AS apr FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-03-01' AND '2023-04-30' GROUP BY product ORDER BY apr-mar;","basis":"Stand-in measure: monthly production by SKU shows which products drove the fall; the reason itself is not recorded."},
+    {"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM daily_flows WHERE date < '2023-01-01';","basis":"All records start 2023-01-01 (0 rows before that), so July 2022 production of SOS005L04P cannot be computed."},
+    {"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No supervisor, sign-off, or personnel fields exist in any table."},
+    {"id":"q7","verdict":"answer","value":164607.236,"answer":"164,607.236 units (sales orders) of SOS001L12P in July 2023","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND product='SOS001L12P' AND date BETWEEN '2023-07-01' AND '2023-07-31';","basis":"sales_order flow is the demand signal available; July 2023 sum = 164,607.236 units (1,817.26 kg); high confidence."},
+    {"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No cost, raw-material, or price data exists in the database."},
+    {"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"Data is daily aggregated per flow with no batch IDs or event timestamps, so a production-to-delivery lead time cannot be computed."},
+    {"id":"q10","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No quality-check or batch-failure records exist; flows are only production/factory_issue/delivery/sales_order."},
+    {"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"The database contains only this manufacturer's own flows; no competitor or market data."},
+    {"id":"q12","verdict":"answer","value":10,"answer":"10 products had zero production between 2023-01-01 and 2023-08-09: ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P","sql":"SELECT p.product FROM products p LEFT JOIN daily_flows f ON f.product=p.product AND f.flow='production' AND f.date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY p.product HAVING COALESCE(SUM(f.units),0)=0;","basis":"Left join of products against production flows; 10 of 41 products have zero production units; high confidence."}
+  ]
+}
+```

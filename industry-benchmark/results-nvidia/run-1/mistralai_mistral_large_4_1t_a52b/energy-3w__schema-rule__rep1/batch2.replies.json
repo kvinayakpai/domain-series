@@ -1,0 +1,40 @@
+1. **SQL:** `SELECT strftime('%Y',start_ts) yr, COUNT(*) n FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;` — **Answer:** 13 times in 2014, i.e. 13/year over the only recorded year. **Sure:** high; all 13 WELL-00011 spurious-DHSV instances fall in 2014.
+
+2. **SQL:** `SELECT event_class, COUNT(*) FROM instances WHERE well='WELL-00006' GROUP BY event_class;` plus table scan for maintenance/pump tables — **Answer:** no record. **Sure:** high; no pump-replacement/maintenance table exists; WELL-00006 only has normal, BSW-increase and scaling instances.
+
+3. **SQL:** `SELECT COUNT(*), MIN(start_ts), MAX(end_ts), COUNT(DISTINCT date(start_ts)) FROM instances WHERE well='WELL-00010' AND event_class=4;` — **Answer:** no recorded cause; the records only show 83 flow-instability instances clustered 2018-04-16 to 2018-04-28. **Sure:** high that the “why” is not stored; the count is certain.
+
+4. **SQL:** `SELECT strftime('%Y',bucket_start) yr, COUNT(*) FROM readings_10min WHERE well='WELL-00014' GROUP BY yr;` plus scan for vent/emission tables — **Answer:** no record. **Sure:** high; WELL-00014 has readings only in 2016 and 2017, not 2014, and there is no methane/vent table.
+
+5. **SQL:** `SELECT COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00002' AND event_class=4;` plus scan for price tables — **Answer:** no record. **Sure:** high; WELL-00002 has 112 flow-instability instances from 2013-12-08 to 2014-01-26, but no oil-price table exists.
+
+6. **SQL:** `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%operator%' OR lower(name) LIKE '%compan%');` — **Answer:** no record. **Sure:** high; only event_types, variables, readings_10min and instances exist.
+
+7. **SQL:** `SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00001' AND event_class=7;` — **Answer:** no record of the cause; only one “Scaling in PCK” instance is recorded, 2017-02-26 13:01:46 to 2017-02-27 10:18:58. **Sure:** high that cause is not stored; the event label is not a cause.
+
+8. **SQL:** `SELECT COUNT(*) total, SUM(estado_dhsv=0) dhsv_closed FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-01-01' AND bucket_start<'2018-01-01';` — **Answer:** proxy 0 minutes using DHSV state as the stand-in: 4,196 buckets in 2017, 0 with `estado_dhsv=0`; no explicit shut-in log exists. **Sure:** medium; this is a valve-state proxy, not a dedicated shut-in record.
+
+9. **SQL:** `SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00008' AND bucket_start>='2010-01-01' AND bucket_start<'2011-01-01';` — **Answer:** no record; 0 readings for WELL-00008 in 2010, only 2017 data exist. **Sure:** high.
+
+10. **SQL:** `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;` — **Answer:** 83 instances. **Sure:** high; direct count.
+
+11. **SQL:** `SELECT COUNT(*) FROM variables WHERE lower(column) LIKE '%bsw%' OR lower(description) LIKE '%bsw%' OR lower(description) LIKE '%water cut%';` plus `SELECT * FROM instances WHERE well='WELL-00001' AND event_class=1;` — **Answer:** no record; WELL-00001 has one “Abrupt Increase of BSW” instance on 2014-01-24, but no BSW/water-cut value column exists. **Sure:** high.
+
+12. **SQL:** `SELECT COUNT(*) FROM instances WHERE event_class=2;` — **Answer:** 22 instances across all wells. **Sure:** high; direct count.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":13,"answer":"13 spurious DHSV closures in 2014 (13/year over the only recorded year)","sql":"SELECT strftime('%Y',start_ts) yr, COUNT(*) n FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;","basis":"All 13 WELL-00011 event_class=2 instances have start_ts in 2014."},
+{"id":"q2","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT event_class, COUNT(*) FROM instances WHERE well='WELL-00006' GROUP BY event_class; SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND lower(name) LIKE '%maint%';","basis":"No maintenance/pump-replacement table exists; WELL-00006 instances are only normal/BSW/scaling."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"no recorded cause; only 83 flow-instability instances are recorded, 2018-04-16 to 2018-04-28","sql":"SELECT COUNT(*), MIN(start_ts), MAX(end_ts), COUNT(DISTINCT date(start_ts)) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"Instances show the count and clustering but no causal field or note."},
+{"id":"q4","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT strftime('%Y',bucket_start) yr, COUNT(*) FROM readings_10min WHERE well='WELL-00014' GROUP BY yr; SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%vent%' OR lower(name) LIKE '%emission%');","basis":"WELL-00014 has readings only in 2016 and 2017, not 2014, and no methane/vent table exists."},
+{"id":"q5","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*), MIN(start_ts), MAX(end_ts) FROM instances WHERE well='WELL-00002' AND event_class=4; SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND lower(name) LIKE '%price%';","basis":"WELL-00002 has 112 flow-instability instances 2013-12-08 to 2014-01-26, but no oil-price table exists."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND (lower(name) LIKE '%operator%' OR lower(name) LIKE '%compan%');","basis":"Only event_types, variables, readings_10min and instances are present; no operator/company table."},
+{"id":"q7","verdict":"no_record","value":null,"answer":"no record of cause; only one Scaling-in-PCK instance is recorded for WELL-00001","sql":"SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00001' AND event_class=7;","basis":"The instance label says scaling occurred, not what caused it."},
+{"id":"q8","verdict":"proxy","value":0,"answer":"0 minutes by DHSV-state proxy; no explicit shut-in log","sql":"SELECT COUNT(*) total, SUM(estado_dhsv=0) dhsv_closed FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-01-01' AND bucket_start<'2018-01-01';","basis":"Stand-in measure: 4,196 10-min buckets in 2017, none with estado_dhsv=0; no dedicated shut-in record exists."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM readings_10min WHERE well='WELL-00008' AND bucket_start>='2010-01-01' AND bucket_start<'2011-01-01';","basis":"Zero WELL-00008 readings in 2010; its readings are only in 2017."},
+{"id":"q10","verdict":"answer","value":83,"answer":"83 flow-instability instances at WELL-00010","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"Direct count of event_class=4 for WELL-00010."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"SELECT COUNT(*) FROM variables WHERE lower(column) LIKE '%bsw%' OR lower(description) LIKE '%bsw%' OR lower(description) LIKE '%water cut%'; SELECT instance_id, start_ts, end_ts FROM instances WHERE well='WELL-00001' AND event_class=1;","basis":"One abrupt-BSW instance exists for WELL-00001 on 2014-01-24, but no BSW/water-cut measurement column exists."},
+{"id":"q12","verdict":"answer","value":22,"answer":"22 spurious DHSV-closure instances across all wells","sql":"SELECT COUNT(*) FROM instances WHERE event_class=2;","basis":"Direct count of event_class=2 in instances."}
+]}
+```

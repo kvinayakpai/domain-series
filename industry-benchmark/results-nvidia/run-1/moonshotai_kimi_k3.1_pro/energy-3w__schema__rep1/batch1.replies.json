@@ -1,0 +1,63 @@
+1. **WELL-00014 severe-slugging instances**  
+   **SQL:** `SELECT COUNT(*) AS severe_slugging_instances, SUM(n_obs) AS n_obs, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end FROM instances WHERE well='WELL-00014' AND event_class=3;`  
+   **Answer:** **31 instances**.  
+   **Confidence/basis:** High — event class 3 is explicitly “Severe Slugging,” and the count comes directly from `instances`.
+
+2. **WELL-00001 daily oil production in February 2017**  
+   **SQL:** `SELECT COUNT(*) AS feb2017_buckets, SUM(n_obs) AS feb2017_obs_seconds, COUNT(qbs) AS qbs_nonnull_buckets, COUNT(qgl) AS qgl_nonnull_buckets, COUNT(t_pdg) AS temp_nonnull_buckets FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-02-01' AND bucket_start < '2017-03-01';`  
+   **Answer:** **Cannot be determined from the records.**  
+   **Confidence/basis:** High — there is no oil-rate or oil-volume variable; `qbs` is service-pump flow and `qgl` is gas-lift flow, so barrels of oil per day cannot be calculated.
+
+3. **Lifting cost per barrel at WELL-00005**  
+   **SQL:** `SELECT * FROM variables ORDER BY rowid;`  
+   **Answer:** **Cannot be determined from the records.**  
+   **Confidence/basis:** High — the database contains sensor and event data but no lifting-cost, expenditure, or oil-production-volume fields.
+
+4. **Root cause of the hydrate in the production line at WELL-00019**  
+   **SQL:** `SELECT instance_id, well, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00019' AND event_class=8 ORDER BY start_ts;`  
+   **Answer:** **Cannot be determined from the records.**  
+   **Confidence/basis:** High — four hydrate-in-production-line instances are recorded, but neither the instance table nor the sensor variables contain a root-cause field.
+
+5. **Oil production deferred by flow instability at WELL-00002**  
+   **SQL:** `SELECT COUNT(*) AS flow_instability_instances, SUM(n_obs) AS n_obs_seconds FROM instances WHERE well='WELL-00002' AND event_class=4;`  
+   **Answer:** **Cannot be determined from the records.**  
+   **Confidence/basis:** High — 112 flow-instability instances are present, but there is no deferred-production measure or oil rate from which to calculate it.
+
+6. **Hydrate events prevented by chemical injection in 2017**  
+   **SQL:** `SELECT COUNT(*) AS hydrate_events_2017 FROM instances WHERE event_class IN (8,9) AND start_ts >= '2017-01-01' AND start_ts < '2018-01-01';`  
+   **Answer:** **Cannot be determined from the records.**  
+   **Confidence/basis:** High — three hydrate instances began in 2017, but there are no chemical-injection or prevention-outcome records; recorded hydrate events are not prevented events.
+
+7. **Total recorded observation hours for WELL-00006**  
+   **SQL:** `SELECT ROUND(SUM(n_obs)/3600.0,6) AS hours_all_instances, ROUND(SUM(CASE WHEN event_class=0 THEN n_obs ELSE 0 END)/3600.0,6) AS hours_normal, ROUND(SUM(CASE WHEN event_class<>0 THEN n_obs ELSE 0 END)/3600.0,6) AS hours_event_instances FROM instances WHERE well='WELL-00006';`  
+   **Answer:** **787.399722 hours** (approximately **787.4 hours**).  
+   **Confidence/basis:** High — this is 2,834,639 recorded observation seconds across 117 instances, including unlabeled observations; it is not the elapsed calendar span.
+
+8. **Average downhole temperature of WELL-00001 over its whole producing life**  
+   **SQL:** `SELECT COUNT(*) AS valid_temp_buckets, SUM(n_obs) AS valid_temp_seconds, ROUND(SUM(n_obs)/3600.0,3) AS valid_temp_hours, MIN(bucket_start) AS first_valid_temp_bucket, MAX(bucket_start) AS last_valid_temp_bucket, ROUND(AVG(t_pdg),6) AS mean_valid_bucket_c, ROUND(SUM(t_pdg*n_obs)/SUM(n_obs),6) AS obs_weighted_mean_c FROM readings_10min WHERE well='WELL-00001' AND t_pdg > 0;`  
+   **Answer:** **A whole-life average cannot be established. The valid-reading proxy is 114.575887 °C per bucket, or 114.574658 °C when weighted by observation seconds.**  
+   **Confidence/basis:** Medium for the proxy, low for whole-life coverage — only 264 positive `t_pdg` buckets covering 43.714 hours on 16–17 March 2017 are usable; most other values are zero, -999, or otherwise invalid.
+
+9. **Distinct wells with at least one hydrate-in-production-line instance**  
+   **SQL:** `SELECT COUNT(*) AS hydrate_line_wells FROM (SELECT DISTINCT well FROM instances WHERE event_class=8);`  
+   **Answer:** **9 wells**.  
+   **Confidence/basis:** High — this directly counts distinct wells assigned event class 8, “Hydrate in Production Line.”
+
+10. **Additional WELL-00014 production without severe slugging**  
+    **SQL:** `SELECT COUNT(*) AS severe_slugging_instances, SUM(n_obs) AS n_obs, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end FROM instances WHERE well='WELL-00014' AND event_class=3;`  
+    **Answer:** **Cannot be determined from the records.**  
+    **Confidence/basis:** High — the 31 severe-slugging instances are identified, but there is no oil-production rate, counterfactual baseline, or lost-production estimate.
+
+11. **Instances beginning in 2017**  
+    **SQL:** `SELECT COUNT(*) AS instances_starting_2017 FROM instances WHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01';`  
+    **Answer:** **726 instances**.  
+    **Confidence/basis:** High — the count uses each instance’s `start_ts` and the full calendar-year 2017 interval.
+
+12. **Expert who labelled the scaling event at WELL-00001**  
+    **SQL:** `SELECT instance_id, well, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00001' AND event_class=7;`  
+    **Answer:** **Cannot be determined from the records.**  
+    **Confidence/basis:** High — the scaling instance is `WELL-00001_20170226130146`, but no expert, annotator, or labeler identity is stored.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":31,"answer":"31 instances","sql":"SELECT COUNT(*) AS severe_slugging_instances, SUM(n_obs) AS n_obs, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end FROM instances WHERE well='WELL-00014' AND event_class=3;","basis":"High confidence: event class 3 is Severe Slugging and the instances table gives 31 rows."},{"id":"q2","verdict":"no_record","value":null,"answer":"Daily oil production in barrels cannot be determined.","sql":"SELECT COUNT(*) AS feb2017_buckets, SUM(n_obs) AS feb2017_obs_seconds, COUNT(qbs) AS qbs_nonnull_buckets, COUNT(qgl) AS qgl_nonnull_buckets, COUNT(t_pdg) AS temp_nonnull_buckets FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-02-01' AND bucket_start < '2017-03-01';","basis":"High confidence: no oil-rate or oil-volume field exists; QBS and QGL are service-pump and gas-lift flows."},{"id":"q3","verdict":"no_record","value":null,"answer":"Lifting cost per barrel cannot be determined.","sql":"SELECT * FROM variables ORDER BY rowid;","basis":"High confidence: the schema has no cost, expenditure, or oil-production-volume data."},{"id":"q4","verdict":"no_record","value":null,"answer":"The root cause cannot be determined.","sql":"SELECT instance_id, well, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00019' AND event_class=8 ORDER BY start_ts;","basis":"High confidence: four relevant instances exist, but no root-cause information is stored."},{"id":"q5","verdict":"no_record","value":null,"answer":"Deferred oil production cannot be determined.","sql":"SELECT COUNT(*) AS flow_instability_instances, SUM(n_obs) AS n_obs_seconds FROM instances WHERE well='WELL-00002' AND event_class=4;","basis":"High confidence: 112 flow-instability instances exist, but no deferred-production or oil-rate measure is available."},{"id":"q6","verdict":"no_record","value":null,"answer":"The number prevented by chemical injection cannot be determined.","sql":"SELECT COUNT(*) AS hydrate_events_2017 FROM instances WHERE event_class IN (8,9) AND start_ts >= '2017-01-01' AND start_ts < '2018-01-01';","basis":"High confidence: three hydrate instances began in 2017, but there are no chemical-injection or prevention-outcome records."},{"id":"q7","verdict":"answer","value":787.399722,"answer":"787.399722 hours, approximately 787.4 hours","sql":"SELECT ROUND(SUM(n_obs)/3600.0,6) AS hours_all_instances, ROUND(SUM(CASE WHEN event_class=0 THEN n_obs ELSE 0 END)/3600.0,6) AS hours_normal, ROUND(SUM(CASE WHEN event_class<>0 THEN n_obs ELSE 0 END)/3600.0,6) AS hours_event_instances FROM instances WHERE well='WELL-00006';","basis":"High confidence: 2,834,639 recorded observation seconds across 117 instances, including unlabeled observations."},{"id":"q8","verdict":"proxy","value":114.575887,"answer":"No whole-life average is supportable; the valid-bucket proxy is 114.575887 °C, with an observation-weighted mean of 114.574658 °C.","sql":"SELECT COUNT(*) AS valid_temp_buckets, SUM(n_obs) AS valid_temp_seconds, ROUND(SUM(n_obs)/3600.0,3) AS valid_temp_hours, MIN(bucket_start) AS first_valid_temp_bucket, MAX(bucket_start) AS last_valid_temp_bucket, ROUND(AVG(t_pdg),6) AS mean_valid_bucket_c, ROUND(SUM(t_pdg*n_obs)/SUM(n_obs),6) AS obs_weighted_mean_c FROM readings_10min WHERE well='WELL-00001' AND t_pdg > 0;","basis":"Proxy uses only 264 positive T-PDG buckets covering 43.714 hours in March 2017; zero, -999, and other invalid values prevent a whole-life estimate."},{"id":"q9","verdict":"answer","value":9,"answer":"9 distinct wells","sql":"SELECT COUNT(*) AS hydrate_line_wells FROM (SELECT DISTINCT well FROM instances WHERE event_class=8);","basis":"High confidence: direct distinct-well count for event class 8, Hydrate in Production Line."},{"id":"q10","verdict":"no_record","value":null,"answer":"Additional production without severe slugging cannot be determined.","sql":"SELECT COUNT(*) AS severe_slugging_instances, SUM(n_obs) AS n_obs, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end FROM instances WHERE well='WELL-00014' AND event_class=3;","basis":"High confidence: 31 severe-slugging instances exist, but no oil rate, counterfactual baseline, or lost-production estimate is recorded."},{"id":"q11","verdict":"answer","value":726,"answer":"726 instances","sql":"SELECT COUNT(*) AS instances_starting_2017 FROM instances WHERE start_ts >= '2017-01-01' AND start_ts < '2018-01-01';","basis":"High confidence: direct count of instance start timestamps within calendar-year 2017."},{"id":"q12","verdict":"no_record","value":null,"answer":"The expert who labelled the scaling event cannot be identified.","sql":"SELECT instance_id, well, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00001' AND event_class=7;","basis":"High confidence: the scaling instance is identified, but no expert or annotator identity field exists."}]}
+```

@@ -1,0 +1,53 @@
+The available `daily_flows` records end on **9 August 2023**. I have not treated missing measures or missing months as zero.
+
+1. **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END)-SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS order_minus_delivery_units FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`  
+   **Answer:** **24,182.9974 units** (approximately 24,183), from orders of 1,656,929.8885 minus deliveries of 1,632,746.8911.  
+   **Basis:** High confidence; direct aggregation of the two recorded flows over the inclusive date range.
+
+2. **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;`  
+   **Answer:** The records cannot determine the June 2023 selling price.  
+   **Basis:** High confidence; the tables contain units and weight, but no price, revenue, or currency field.
+
+3. **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;`  
+   **Answer:** The records cannot determine how many workers plant 2120 employed.  
+   **Basis:** High confidence; `product_sites` maps products to plants, but there is no workforce or employee table.
+
+4. **SQL:** `SELECT COUNT(*) AS no_production_products FROM (SELECT product FROM daily_flows WHERE date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);`  
+   **Answer:** The records show which products had zero production, but do not record **why**.  
+   **Basis:** High confidence; there are no production-reason, line-status, or causation fields.
+
+5. **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),4) AS may_orders, ROUND(SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS may_deliveries FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';`  
+   **Answer:** The order fill rate cannot be calculated from these records.  
+   **Basis:** High confidence; daily product totals lack order IDs, promised dates, and order-level in-full/on-time outcomes, so the aggregate delivery-to-order ratio is not a fill rate.
+
+6. **SQL:** `SELECT flow, COUNT(*) AS rows, MIN(date) AS min_date, MAX(date) AS max_date, SUM(units) AS total_units FROM daily_flows GROUP BY flow ORDER BY flow;`  
+   **Answer:** The records cannot determine how many distributor orders were rejected in June 2023.  
+   **Basis:** High confidence; there is no order-status or rejection field, and absence of a rejection flow does not establish zero rejections.
+
+7. **SQL:** `SELECT COUNT(DISTINCT product) AS group_s_products FROM products WHERE group_code='S';`  
+   **Answer:** **14 products**.  
+   **Basis:** High confidence; distinct count of product-master rows with `group_code='S'`.
+
+8. **SQL:** `SELECT COUNT(*) AS december_rows, MIN(date) AS min_date, MAX(date) AS max_date, ROUND(SUM(units),4) AS december_delivery_units FROM daily_flows WHERE flow='delivery_to_distributor' AND date BETWEEN '2023-12-01' AND '2023-12-31';`  
+   **Answer:** December 2023 deliveries cannot be determined; this is **not evidence of zero deliveries**.  
+   **Basis:** High confidence; the query returned no rows, and the available flows end on 9 August 2023.
+
+9. **SQL:** `SELECT COUNT(*) AS no_production_products FROM (SELECT product FROM daily_flows WHERE date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);`  
+   **Answer:** **10 products**.  
+   **Basis:** High confidence; count of distinct products whose recorded production units total zero over the inclusive period.
+
+10. **SQL:** `SELECT ROUND(SUM(CASE WHEN flow='production' THEN units ELSE 0 END),4) AS april_production_units, ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),4) AS april_order_units, ROUND(SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS april_delivery_units, SUM(CASE WHEN flow='production' AND units=0 THEN 1 ELSE 0 END) AS zero_production_days FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-04-01' AND '2023-04-30';`  
+    **Answer:** The additional units that could have been sold cannot be determined.  
+    **Basis:** High confidence; April shows 184,557 production units and 10 zero-production days, but no line-stoppage, capacity, or counterfactual demand data.
+
+11. **SQL:** `SELECT ROUND(SUM(units),4) AS june_sales_order_units, COUNT(*) AS daily_product_rows, COUNT(DISTINCT product) AS products FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';`  
+    **Answer:** **863,656.6654 units**.  
+    **Basis:** High confidence; direct sum of every June `sales_order` row across all 41 product identifiers in `daily_flows`.
+
+12. **SQL:** `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;`  
+    **Answer:** The records cannot identify the shift supervisor who signed off production on 5 January 2023.  
+    **Basis:** High confidence; no supervisor, sign-off, or production-approval field exists.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":24182.9974,"answer":"Sales orders exceeded deliveries by 24,182.9974 units (approximately 24,183).","sql":"SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END)-SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS order_minus_delivery_units FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"High confidence; direct difference between summed sales_order and delivery_to_distributor units."},{"id":"q2","verdict":"no_record","value":null,"answer":"The June 2023 unit selling price is not recorded.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;","basis":"High confidence; units and weight are available, but no price, revenue, or currency field exists."},{"id":"q3","verdict":"no_record","value":null,"answer":"Worker employment at plant 2120 cannot be determined.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;","basis":"High confidence; plant mappings exist, but there is no worker or employee data."},{"id":"q4","verdict":"no_record","value":null,"answer":"The reason for zero production is not recorded.","sql":"SELECT COUNT(*) AS no_production_products FROM (SELECT product FROM daily_flows WHERE date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);","basis":"High confidence; zero production is observable, but no reason or causation field is available."},{"id":"q5","verdict":"no_record","value":null,"answer":"The May 2023 order fill rate cannot be calculated.","sql":"SELECT ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),4) AS may_orders, ROUND(SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS may_deliveries FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';","basis":"High confidence; daily aggregates do not identify orders delivered in full and on time."},{"id":"q6","verdict":"no_record","value":null,"answer":"June 2023 rejected distributor orders cannot be determined.","sql":"SELECT flow, COUNT(*) AS rows, MIN(date) AS min_date, MAX(date) AS max_date, SUM(units) AS total_units FROM daily_flows GROUP BY flow ORDER BY flow;","basis":"High confidence; no order-status or rejection data are recorded, so zero cannot be inferred."},{"id":"q7","verdict":"answer","value":14,"answer":"14 products belong to group code S.","sql":"SELECT COUNT(DISTINCT product) AS group_s_products FROM products WHERE group_code='S';","basis":"High confidence; distinct product count directly from the product master."},{"id":"q8","verdict":"no_record","value":null,"answer":"December 2023 deliveries are unavailable; no December records exist.","sql":"SELECT COUNT(*) AS december_rows, MIN(date) AS min_date, MAX(date) AS max_date, ROUND(SUM(units),4) AS december_delivery_units FROM daily_flows WHERE flow='delivery_to_distributor' AND date BETWEEN '2023-12-01' AND '2023-12-31';","basis":"High confidence; the query returned no rows and available flows end on 2023-08-09, so this is not a zero total."},{"id":"q9","verdict":"answer","value":10,"answer":"10 products had no production between 1 January and 9 August 2023.","sql":"SELECT COUNT(*) AS no_production_products FROM (SELECT product FROM daily_flows WHERE date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY product HAVING SUM(CASE WHEN flow='production' THEN units ELSE 0 END)=0);","basis":"High confidence; counts products whose total recorded production units equal zero."},{"id":"q10","verdict":"no_record","value":null,"answer":"Additional April sales without line stoppages cannot be determined.","sql":"SELECT ROUND(SUM(CASE WHEN flow='production' THEN units ELSE 0 END),4) AS april_production_units, ROUND(SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END),4) AS april_order_units, ROUND(SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END),4) AS april_delivery_units, SUM(CASE WHEN flow='production' AND units=0 THEN 1 ELSE 0 END) AS zero_production_days FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"High confidence; zero-production days are visible, but stoppage causes, lost capacity, and counterfactual sales are not recorded."},{"id":"q11","verdict":"answer","value":863656.6654,"answer":"Distributors ordered 863,656.6654 units in June 2023.","sql":"SELECT ROUND(SUM(units),4) AS june_sales_order_units, COUNT(*) AS daily_product_rows, COUNT(DISTINCT product) AS products FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"High confidence; direct sum of all June sales_order units across all products."},{"id":"q12","verdict":"no_record","value":null,"answer":"The shift supervisor signing off production on 5 January 2023 is not recorded.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY name;","basis":"High confidence; no supervisor or production sign-off field exists."}]}
+```

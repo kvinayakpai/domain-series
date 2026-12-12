@@ -1,0 +1,42 @@
+## Final answers
+
+**1. Lifting cost per barrel at WELL-00005** — SQL: none (schema exploration only). The database holds only sensor readings, instance/event labels and variable descriptions; there is no cost, price or $/bbl field anywhere. **Answer: not recorded.** Certain: high (exhaustive schema check).
+
+**2. How many wells appear in the records?** — SQL: `SELECT COUNT(DISTINCT well) FROM instances;` → **40** (readings_10min also contains exactly the same 40 wells). Certain: high.
+
+**3. How many instances begin in 2017?** — SQL: `SELECT COUNT(*) FROM instances WHERE strftime('%Y', start_ts)='2017';` → **726** (all distinct instance_ids; no duplicates). Certain: high.
+
+**4. Root cause of the hydrate in the production line at WELL-00019** — SQL: `SELECT i.instance_id, i.event_class, e.name, e.description ... WHERE i.well='WELL-00019' AND i.event_class=8` (plus reading-level diagnostics). The only label is "Hydrate in Production Line"; no root-cause/cause attribute exists in any table. **Answer: not recorded.** Certain: high that no root-cause field exists; the readings only show the physical signature (e.g. 2014-11-18 event: flow shut-in, T-TPT falling to ~4–5 °C).
+
+**5. Instances filed as spurious closure of the DHSV, all wells** — SQL: `SELECT COUNT(*) FROM instances WHERE event_class=2;` → **22**. Certain: high.
+
+**6. How many times a year does the DHSV close spuriously at WELL-00011?** — SQL: `SELECT strftime('%Y',start_ts) yr, COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;` → **13**, all in 2014 (no other year has records for this well). Certain: high.
+
+**7. Oil production deferred at WELL-00002 by flow instability** — SQL: none (exploration: `SELECT ... SUM(qbs IS NOT NULL) ... FROM readings_10min WHERE well='WELL-00002'` → qbs is NULL for every row of this well; only gas-lift flow qgl and pressures exist). There is no oil-volume or deferral field. **Answer: not recorded.** Certain: high.
+
+**8. Company operating WELL-00010** — SQL: none (schema exploration). No company/operator table or column exists. **Answer: not recorded.** Certain: high.
+
+**9. Operator crew on duty during the DHSV spurious closure at WELL-00003** — SQL: none (schema exploration; the three DHSV instances at WELL-00003 are 2014-11-22, 2017-07-28, 2018-02-06). No crew/shift/personnel field exists. **Answer: not recorded.** Certain: high.
+
+**10. Instances at WELL-00010 filed as flow instability** — SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;` → **83**. Certain: high.
+
+**11. How much more WELL-00014 would have produced without severe slugging** — SQL: none (exploration: qbs is NULL for all 1,749 WELL-00014 rows; only qgl gas-lift flow and pressures are present). No oil production volume is recorded, so the counterfactual cannot be computed. **Answer: not recorded.** Certain: high.
+
+**12. Instances at WELL-00014 filed as severe slugging** — SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;` → **31**. Certain: high.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"no_record","value":null,"answer":"Not recorded - no cost or $/bbl data exists in the database","sql":"none","basis":"Schema exploration (sqlite_master, variables) shows only sensor readings, event labels and variable descriptions; no cost fields."},
+{"id":"q2","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT COUNT(DISTINCT well) FROM instances;","basis":"instances has 40 distinct wells; readings_10min contains the same 40 wells."},
+{"id":"q3","verdict":"answer","value":726,"answer":"726 instances","sql":"SELECT COUNT(*) FROM instances WHERE strftime('%Y', start_ts)='2017';","basis":"Count of instance rows with start_ts in 2017; all 726 are distinct instance_ids."},
+{"id":"q4","verdict":"no_record","value":null,"answer":"Not recorded - no root-cause attribute exists","sql":"SELECT i.instance_id, i.event_class, e.name, e.description FROM instances i JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00019' AND i.event_class=8;","basis":"Only the label 'Hydrate in Production Line' is stored; readings show the physical signature (shut-in, T-TPT down to ~4-5 C) but no stated cause."},
+{"id":"q5","verdict":"answer","value":22,"answer":"22 instances","sql":"SELECT COUNT(*) FROM instances WHERE event_class=2;","basis":"event_types class 2 = spurious_closure_of_dhsv; 22 instances across all wells."},
+{"id":"q6","verdict":"answer","value":13,"answer":"13 times per year (all in 2014)","sql":"SELECT strftime('%Y',start_ts) yr, COUNT(*) FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;","basis":"All 13 DHSV spurious-closure instances at WELL-00011 fall in 2014; no other year has records for this well."},
+{"id":"q7","verdict":"no_record","value":null,"answer":"Not recorded - no oil production or deferral volume data","sql":"none","basis":"Exploration showed qbs (service-pump flow) is NULL for all 9,766 WELL-00002 rows; only gas-lift flow qgl and pressures exist, so deferred oil volume cannot be computed."},
+{"id":"q8","verdict":"no_record","value":null,"answer":"Not recorded - no company/operator field","sql":"none","basis":"Full schema listing (sqlite_master) contains only event_types, instances, readings_10min and variables; no company or operator attribute."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"Not recorded - no crew/shift field","sql":"none","basis":"Schema has no personnel/crew column; the three WELL-00003 DHSV instances (2014-11-22, 2017-07-28, 2018-02-06) carry only event labels and sensor data."},
+{"id":"q10","verdict":"answer","value":83,"answer":"83 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"event_types class 4 = flow_instability; 83 instances at WELL-00010."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"Not recorded - no oil production volume to build a counterfactual","sql":"none","basis":"qbs is NULL for all 1,749 WELL-00014 rows (only qgl gas-lift flow and pressures exist), so 'how much more oil' cannot be quantified."},
+{"id":"q12","verdict":"answer","value":31,"answer":"31 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;","basis":"event_types class 3 = severe_slugging; 31 instances at WELL-00014."}
+]}
+```

@@ -1,0 +1,78 @@
+## Final answers
+
+**Q1 — DHSV spurious closures per year at WELL-00011**
+SQL: `SELECT well, COUNT(*) AS n_spurious_dhsv, COUNT(DISTINCT strftime('%Y', start_ts)) AS n_years, GROUP_CONCAT(DISTINCT strftime('%Y', start_ts)) AS years FROM instances WHERE event_class = 2 GROUP BY well ORDER BY well;`
+Answer: **13 times** (all 13 instances fall in 2014).
+Confidence: **High** — direct count of `event_class = 2` ("Spurious Closure of DHSV") instances for that well, all dated 2014.
+
+**Q2 — Pump replacements at WELL-00006**
+SQL: `SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;` (schema check)
+Answer: **No record.** The database contains only `event_types`, `instances`, `readings_10min`, `variables` — there is no maintenance/workover/pump-replacement data anywhere.
+Confidence: **High** — full schema enumeration shows no such table or field.
+
+**Q3 — Why WELL-00010 had so many flow-instability instances**
+SQL: `SELECT COUNT(*) AS n_inst, COUNT(DISTINCT date(start_ts)) AS n_days, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM((julianday(end_ts)-julianday(start_ts))*24.0) AS total_hours FROM instances WHERE well='WELL-00010' AND event_class=4;` and `SELECT i.instance_id, MIN(r.p_mon_ckp) AS min_mon_ckp, MAX(r.p_mon_ckp) AS max_mon_ckp FROM instances i JOIN readings_10min r ON r.instance_id=i.instance_id WHERE i.well='WELL-00010' AND i.event_class=4 GROUP BY i.instance_id;`
+Answer: The 83 "flow instability" instances are **not 83 separate events** — they are overlapping ~3-hour windows (each starting ~2 h after the previous) that tile one continuous unstable episode from **2018-04-16 07:01 to 2018-04-28 16:00** (9 distinct days, ~247 h of labelled window time). Within each window the upstream production-choke pressure `p_mon_ckp` oscillates by ~0.2–0.8 MPa, i.e. cyclic/choked flow behaviour; the well also had a spurious DHSV closure (Dec 2017) and hydrate-in-service-line events (May–Jul 2018). The records do **not** state a root cause.
+Confidence: **Medium-high** — the count, overlap and pressure oscillation are directly measured; the physical root cause is not recorded.
+
+**Q4 — Methane vented at WELL-00014 in 2014**
+SQL: `SELECT well, COUNT(*) AS n_rows, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket FROM readings_10min GROUP BY well ORDER BY well;`
+Answer: **No record.** There is no methane/venting variable (only gas-lift flow `qgl`), and WELL-00014 has no 2014 data at all (readings start 2016-03-04).
+Confidence: **High** — variable list and per-well time coverage checked.
+
+**Q5 — Oil price on WELL-00002 flow-instability days**
+SQL: `SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;`
+Answer: **No record.** No price/commodity table exists; the DB holds only sensor readings and event labels.
+Confidence: **High** — schema enumeration.
+
+**Q6 — Company operating WELL-00010**
+SQL: `SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;`
+Answer: **No record.** There is no well-master/operator table (no company field anywhere).
+Confidence: **High** — schema enumeration.
+
+**Q7 — Cause of scaling in the production choke at WELL-00001**
+SQL: `SELECT bucket_start, aber_ckp, p_jus_ckp, p_mon_ckp, t_jus_ckp, t_mon_ckp, p_tpt, t_tpt FROM readings_10min WHERE instance_id='WELL-00001_20170226130146' ORDER BY bucket_start LIMIT 40;`
+Answer: **No record.** The only evidence is the label itself — one `scaling_in_pck` instance (2017-02-26 13:01:46 → 2017-02-27 10:18:58). No cause field exists, and the diagnostic channels that would explain it (PCK opening `aber_ckp` and downstream PCK pressure `p_jus_ckp`) are NULL for this well.
+Confidence: **High** — event label plus NULL diagnostics confirmed.
+
+**Q8 — How long WELL-00001 was shut in during 2017**
+SQL: `SELECT COUNT(*) AS n_rows, COUNT(DISTINCT date(bucket_start)) AS n_days_with_data, ROUND(COUNT(*)*10.0/60.0,1) AS observed_hours, SUM(CASE WHEN estado_dhsv < 1 OR estado_m1 < 1 OR estado_sdv_p < 1 OR estado_w1 < 1 THEN 1 ELSE 0 END) AS rows_any_valve_not_open FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-01-01' AND bucket_start < '2018-01-01';`
+Answer: **Proxy — ≈176 days (4,224 h) of 2017 with no recorded well activity.** There is no shut-in flag and no flow data (`qbs` NULL in every row); in the 34 days that are covered (4,196 ten-minute readings = 699.3 h) every valve reads fully open, so no shut-in is recorded there, and the remaining 176 days of 2017 have no data at all.
+Confidence: **Low-medium** — stand-in measure (data-gap duration), not a recorded shut-in duration.
+
+**Q9 — WELL-00008 downhole pressure in 2010**
+SQL: `SELECT well, SUM(p_pdg IS NULL) AS pdg_null, SUM(p_pdg = 0) AS pdg_zero, SUM(p_pdg > 0) AS pdg_pos FROM readings_10min GROUP BY well ORDER BY well;`
+Answer: **No record.** WELL-00008's readings only span 2017-06-10 → 2017-09-14 (no 2010 data), and `p_pdg` is NULL in all 2,052 of its rows.
+Confidence: **High** — coverage and null counts checked.
+
+**Q10 — Instances at WELL-00010 filed as flow instability**
+SQL: `SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;`
+Answer: **83 instances.**
+Confidence: **High** — direct count against `event_types` class 4 = "Flow Instability".
+
+**Q11 — BSW at WELL-00001 when BSW rose abruptly**
+SQL: `SELECT * FROM instances WHERE well='WELL-00001' AND event_class=1;` and `SELECT * FROM variables ORDER BY column;`
+Answer: **No record.** One `abrupt_increase_of_bsw` instance exists (2014-01-24 08:33 → 2014-01-25 01:47), but no water-cut/BSW variable exists in `readings_10min` or `variables`, so no BSW value was recorded.
+Confidence: **High** — event present, measurement channel absent.
+
+**Q12 — Spurious DHSV closure instances across all wells**
+SQL: `SELECT COUNT(*) AS total_spurious_dhsv FROM instances WHERE event_class = 2;`
+Answer: **22 instances.**
+Confidence: **High** — direct count of class 2 ("Spurious Closure of DHSV") over the whole `instances` table.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":13,"answer":"13 times (all 13 spurious DHSV closure instances at WELL-00011 occurred in 2014)","sql":"SELECT well, COUNT(*) AS n_spurious_dhsv, COUNT(DISTINCT strftime('%Y', start_ts)) AS n_years, GROUP_CONCAT(DISTINCT strftime('%Y', start_ts)) AS years FROM instances WHERE event_class = 2 GROUP BY well ORDER BY well;","basis":"High confidence: count of event_class=2 (Spurious Closure of DHSV) instances for WELL-00011, all in 2014."},
+{"id":"q2","verdict":"no_record","value":null,"answer":"No record - the database has no maintenance/workover data, so pump replacements at WELL-00006 cannot be counted","sql":"SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;","basis":"High confidence: full schema enumeration shows only event_types, instances, readings_10min and variables - no pump/maintenance records."},
+{"id":"q3","verdict":"answer","value":null,"answer":"The 83 flow-instability instances are overlapping ~3-hour windows of one continuous unstable episode (2018-04-16 07:01 to 2018-04-28 16:00, 9 days) with cyclic upstream production-choke pressure swings (p_mon_ckp ~0.2-0.8 MPa per window); the records do not state a root cause","sql":"SELECT COUNT(*) AS n_inst, COUNT(DISTINCT date(start_ts)) AS n_days, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM((julianday(end_ts)-julianday(start_ts))*24.0) AS total_hours FROM instances WHERE well='WELL-00010' AND event_class=4; SELECT i.instance_id, MIN(r.p_mon_ckp), MAX(r.p_mon_ckp) FROM instances i JOIN readings_10min r ON r.instance_id=i.instance_id WHERE i.well='WELL-00010' AND i.event_class=4 GROUP BY i.instance_id;","basis":"Medium-high confidence: instance overlap/timestamps and choke-pressure oscillation measured directly; physical root cause not recorded."},
+{"id":"q4","verdict":"no_record","value":null,"answer":"No record - no methane/venting variable exists and WELL-00014 has no 2014 readings (data starts 2016-03-04)","sql":"SELECT well, COUNT(*) AS n_rows, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket FROM readings_10min GROUP BY well ORDER BY well;","basis":"High confidence: variable list contains no methane/venting channel and WELL-00014 time coverage begins 2016."},
+{"id":"q5","verdict":"no_record","value":null,"answer":"No record - there is no oil-price table in the database","sql":"SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;","basis":"High confidence: schema enumeration shows no price/commodity table."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"No record - there is no well/operator metadata table, so the operating company of WELL-00010 is unknown","sql":"SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;","basis":"High confidence: schema enumeration shows no company/operator field."},
+{"id":"q7","verdict":"no_record","value":null,"answer":"No record - only the label 'Scaling in PCK' exists (one instance, 2017-02-26 13:01 to 2017-02-27 10:19); no cause is recorded and PCK opening/downstream pressure are NULL","sql":"SELECT bucket_start, aber_ckp, p_jus_ckp, p_mon_ckp, t_jus_ckp, t_mon_ckp, p_tpt, t_tpt FROM readings_10min WHERE instance_id='WELL-00001_20170226130146' ORDER BY bucket_start LIMIT 40;","basis":"High confidence: event label present but no cause field and the relevant choke diagnostics are NULL for this well."},
+{"id":"q8","verdict":"proxy","value":176,"answer":"Proxy: about 176 days (4,224 hours) of 2017 have no recorded activity at WELL-00001; the 34 covered days (699.3 h of readings) show all valves open and no flow data, so no explicit shut-in duration is recorded","sql":"SELECT COUNT(*) AS n_rows, COUNT(DISTINCT date(bucket_start)) AS n_days_with_data, ROUND(COUNT(*)*10.0/60.0,1) AS observed_hours, SUM(CASE WHEN estado_dhsv < 1 OR estado_m1 < 1 OR estado_sdv_p < 1 OR estado_w1 < 1 THEN 1 ELSE 0 END) AS rows_any_valve_not_open FROM readings_10min WHERE well='WELL-00001' AND bucket_start >= '2017-01-01' AND bucket_start < '2018-01-01';","basis":"Low-medium confidence: stand-in measure = 2017 days with no recorded well data (210 days total minus 34 covered days); no shut-in flag or flow data exists."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"No record - WELL-00008 has no 2010 readings (data 2017-06-10 to 2017-09-14) and p_pdg is NULL in all 2,052 rows","sql":"SELECT well, SUM(p_pdg IS NULL) AS pdg_null, SUM(p_pdg = 0) AS pdg_zero, SUM(p_pdg > 0) AS pdg_pos FROM readings_10min GROUP BY well ORDER BY well;","basis":"High confidence: per-well coverage and downhole-gauge null counts checked."},
+{"id":"q10","verdict":"answer","value":83,"answer":"83 instances filed as flow instability at WELL-00010","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"High confidence: direct count against event_types class 4 = Flow Instability."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"No record - one abrupt BSW increase instance exists (2014-01-24) but no water-cut/BSW variable is stored, so no BSW value is available","sql":"SELECT * FROM instances WHERE well='WELL-00001' AND event_class=1; SELECT * FROM variables ORDER BY column;","basis":"High confidence: event label present but no BSW measurement channel in readings_10min or variables."},
+{"id":"q12","verdict":"answer","value":22,"answer":"22 instances filed as spurious closure of the DHSV across all wells","sql":"SELECT COUNT(*) AS total_spurious_dhsv FROM instances WHERE event_class = 2;","basis":"High confidence: direct count of event_class=2 over the whole instances table."}
+]}
+```

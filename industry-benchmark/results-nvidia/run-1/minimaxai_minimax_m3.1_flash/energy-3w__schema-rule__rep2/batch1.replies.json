@@ -1,0 +1,42 @@
+## Final answers
+
+**1. Lifting cost per barrel at WELL-00005 — no record.** The schema (`instances`, `readings_10min`, `variables`, `event_types`) contains only sensor channels, event labels and timestamps; there is no cost, tariff or lifting-cost field anywhere.
+
+**2. 40 wells.** `COUNT(DISTINCT well)` = 40 in `instances` and also 40 in `readings_10min` (identical well sets).
+
+**3. 726 instances begin in 2017** (`strftime('%Y', start_ts) = '2017'`; no NULL start timestamps).
+
+**4. Root cause of the hydrate at WELL-00019 — no record.** WELL-00019 has 4 instances labelled class 8 ("Hydrate in Production Line"), but no root-cause attribute exists; the readings only show process conditions (e.g. the 2021 event has T‑TPT ≈ −24.9 °C, and the 2017 *normal* instance shows the same temperature), so no cause can be attributed from the records.
+
+**5. 22 instances** were filed as spurious closure of the DHSV across all wells (event_class = 2).
+
+**6. 13 times a year** at WELL-00011 — all 13 spurious-DHSV instances fall in 2014 (13 in 2014, 0 in any other year).
+
+**7. Deferred oil production at WELL-00002 by flow instability — no record.** No deferred-production/volume field exists, and the oil-flow channel `qbs` is NULL in every one of the 55,635 reading rows (WELL-00002 has 0 non-NULL `qbs` values), so no oil volume can be quantified.
+
+**8. Company operating WELL-00010 — no record.** No company/operator field exists in any table.
+
+**9. Operator crew on duty at WELL-00003 — no record.** No crew/shift/personnel field exists; only the 3 spurious-DHSV instance timestamps are stored.
+
+**10. 83 instances** at WELL-00010 were filed as flow instability (event_class = 4).
+
+**11. Additional production at WELL-00014 without severe slugging — no record.** No production/deferred-volume field exists (`qbs` is entirely NULL) and the counterfactual is not stored; only gas-lift flow (`qgl`) is available, which is not oil production.
+
+**12. 31 instances** at WELL-00014 were filed as severe slugging (event_class = 3).
+
+```json
+{"answers":[
+{"id":"q1","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"Schema exploration (sqlite_master, variables, readings_10min) shows no cost/lifting-cost field for any well."},
+{"id":"q2","verdict":"answer","value":40,"answer":"40 wells","sql":"SELECT COUNT(DISTINCT well) FROM instances;","basis":"Distinct well count in instances is 40 and readings_10min contains the same 40 wells."},
+{"id":"q3","verdict":"answer","value":726,"answer":"726 instances","sql":"SELECT COUNT(*) FROM instances WHERE strftime('%Y', start_ts) = '2017';","basis":"Count of instance start timestamps in calendar year 2017 (no NULL start_ts)."},
+{"id":"q4","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"WELL-00019 has 4 class-8 'Hydrate in Production Line' instances but no root-cause field; readings show only process conditions (e.g. T-TPT ~ -24.9 C also in the 2017 normal instance)."},
+{"id":"q5","verdict":"answer","value":22,"answer":"22 instances","sql":"SELECT COUNT(*) FROM instances WHERE event_class = 2;","basis":"event_types maps class 2 to 'Spurious Closure of DHSV'; 22 instances carry that class across all wells."},
+{"id":"q6","verdict":"answer","value":13,"answer":"13 times a year (all in 2014)","sql":"SELECT strftime('%Y', start_ts) AS yr, COUNT(*) AS n FROM instances WHERE well='WELL-00011' AND event_class=2 GROUP BY yr;","basis":"All 13 spurious-DHSV instances at WELL-00011 start in 2014 and none in any other year."},
+{"id":"q7","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No deferred-production field exists and the oil-flow channel qbs is NULL in all 55,635 reading rows (0 non-NULL qbs for WELL-00002)."},
+{"id":"q8","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No company/operator attribute exists in instances, readings_10min, variables or event_types."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No crew/shift/personnel field exists; only the 3 spurious-DHSV instance timestamps for WELL-00003 are stored."},
+{"id":"q10","verdict":"answer","value":83,"answer":"83 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00010' AND event_class=4;","basis":"event_types maps class 4 to 'Flow Instability'; 83 WELL-00010 instances carry it."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"no record","sql":"none","basis":"No oil-production or deferred-volume field exists (qbs entirely NULL) and the counterfactual is not recorded; only gas-lift flow qgl is available."},
+{"id":"q12","verdict":"answer","value":31,"answer":"31 instances","sql":"SELECT COUNT(*) FROM instances WHERE well='WELL-00014' AND event_class=3;","basis":"event_types maps class 3 to 'Severe Slugging'; 31 WELL-00014 instances carry it."}
+]}
+```

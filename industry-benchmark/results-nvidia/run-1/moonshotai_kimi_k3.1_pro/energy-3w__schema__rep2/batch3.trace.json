@@ -1,0 +1,133 @@
+{
+ "sql_calls": [
+  {
+   "sql": "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;",
+   "result": "event_types|table|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\ninstances|table|CREATE TABLE \"instances\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"event_class\" INTEGER,\n  \"start_ts\" TEXT,\n  \"end_ts\" TEXT,\n  \"n_obs\" INTEGER,\n  \"obs_normal\" INTEGER,\n  \"obs_transient\" INTEGER,\n  \"obs_steady_event\" INTEGER,\n  \"obs_no_label\" INTEGER\n)\nreadings_10min|table|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,"
+  },
+  {
+   "sql": "SELECT * FROM event_types ORDER BY class;\nSELECT * FROM variables ORDER BY rowid;",
+   "result": "ERROR: You can only execute one statement at a time."
+  },
+  {
+   "sql": "SELECT * FROM event_types ORDER BY class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT * FROM variables ORDER BY rowid;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT well, COUNT(*) AS instances, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM(n_obs) AS total_obs FROM instances GROUP BY well ORDER BY well;",
+   "result": "WELL-00001|132|2014-01-24 08:33:03|2017-08-28 14:56:17|2551509\nWELL-00002|326|2013-11-04 00:41:01|2017-08-13 19:58:47|5686528\nWELL-00003|29|2014-11-22 19:00:00|2018-02-06 20:15:36|603042\nWELL-00004|58|2014-08-04 19:00:12|2017-10-31 20:28:56|609987\nWELL-00005|119|2017-03-31 05:00:14|2017-09-10 14:57:47|1679536\nWELL-00006|117|2017-02-06 21:00:31|2018-06-21 23:56:30|2834639\nWELL-00007|12|2017-05-17 20:00:12|2017-08-01 21:59:44|129221\nWELL-00008|57|2017-06-10 21:02:46|2017-09-14 16:56:38|1213322\nWELL-00009|1|2017-03-13 15:08:04|2017-03-13 18:00:21|10338\nWELL-00010|89|2017-12-18 18:01:31|2018-07-24"
+  },
+  {
+   "sql": "SELECT i.event_class, e.name, COUNT(*) AS n_instances, SUM(i.n_obs) AS instance_obs, MIN(i.start_ts) AS first_start, MAX(i.end_ts) AS last_end FROM instances i LEFT JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00001' GROUP BY i.event_class,e.name ORDER BY i.event_class;",
+   "result": "0|normal|93|2000175|2017-02-01 01:02:07|2017-08-28 14:56:17\n1|abrupt_increase_of_bsw|1|62068|2014-01-24 08:33:03|2014-01-25 01:47:30\n3|severe_slugging|1|21576|2017-03-20 12:00:25|2017-03-20 18:00:00\n4|flow_instability|36|391057|2017-03-16 11:02:03|2017-06-26 09:59:34\n7|scaling_in_pck|1|76633|2017-02-26 13:01:46|2017-02-27 10:18:58"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS buckets, SUM(r.n_obs) AS observations, AVG(r.t_tpt) AS mean_bucket_tpt_c, SUM(r.t_tpt*r.n_obs)/SUM(r.n_obs) AS mean_observation_weighted_tpt_c, MIN(r.t_tpt) AS min_tpt_c, MAX(r.t_tpt) AS max_tpt_c FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id AND i.well=r.well WHERE r.well='WELL-00001' AND i.event_class=0 AND r.t_tpt IS NOT NULL;",
+   "result": "3374|2000175|117.46627752006079|117.4638606307448|116.3213695|119.09520666666666"
+  },
+  {
+   "sql": "SELECT COUNT(DISTINCT i.well) AS distinct_wells, GROUP_CONCAT(DISTINCT i.well) AS wells FROM instances i WHERE i.event_class=8;",
+   "result": "9|WELL-00019,WELL-00025,WELL-00026,WELL-00027,WELL-00028,WELL-00029,WELL-00030,WELL-00031,WELL-00032"
+  },
+  {
+   "sql": "SELECT i.instance_id, i.event_class, e.name, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label FROM instances i LEFT JOIN event_types e ON e.class=i.event_class WHERE i.well IN ('WELL-00001','WELL-00002') AND i.event_class<>0 ORDER BY i.well, i.start_ts LIMIT 80;",
+   "result": "WELL-00001_20140124083303|1|abrupt_increase_of_bsw|2014-01-24 08:33:03|2014-01-25 01:47:30|62068|44016|9812|4640|3600\nWELL-00001_20170226130146|7|scaling_in_pck|2017-02-26 13:01:46|2017-02-27 10:18:58|76633|33750|38335|948|3600\nWELL-00001_20170316110203|4|flow_instability|2017-03-16 11:02:03|2017-03-16 14:00:00|10678|0|0|7078|3600\nWELL-00001_20170316130000|4|flow_instability|2017-03-16 13:00:00|2017-03-16 15:59:08|10749|0|0|7149|3600\nWELL-00001_20170316150005|4|flow_instability|2017-03-16 15:00:05|2017-03-16 17:59:34|10770|0|0|7170|3600\nWELL-00001_20170316170000|4|flow_instability|2017-03-16 1"
+  },
+  {
+   "sql": "SELECT i.event_class, e.name, COUNT(*) AS n_instances, SUM(i.n_obs) AS n_obs, SUM(i.obs_normal) AS obs_normal, SUM(i.obs_transient) AS obs_transient, SUM(i.obs_steady_event) AS obs_steady_event, SUM(i.obs_no_label) AS obs_no_label, MIN(i.start_ts) AS first_start, MAX(i.end_ts) AS last_end FROM instances i LEFT JOIN event_types e ON e.class=i.event_class WHERE i.well='WELL-00002' GROUP BY i.event_class,e.name ORDER BY i.event_class;",
+   "result": "0|normal|209|4393559|3641159|0|0|752400|2013-12-11 22:00:15|2017-08-13 19:58:47\n1|abrupt_increase_of_bsw|1|17971|4754|6615|3002|3600|2014-01-26 18:00:30|2014-01-26 23:00:00\n2|spurious_closure_of_dhsv|1|12721|3755|5149|217|3600|2013-11-04 00:41:01|2013-11-04 04:13:01\n4|flow_instability|112|1203608|0|0|800408|403200|2013-12-08 22:00:00|2014-01-26 16:00:00\n6|quick_restriction_in_pck|3|58669|30495|4667|12707|10800|2014-02-12 16:03:33|2014-03-25 20:23:24"
+  },
+  {
+   "sql": "SELECT estado_dhsv, COUNT(*) AS buckets, SUM(n_obs) AS observations, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-01-01' AND bucket_start<'2018-01-01' GROUP BY estado_dhsv ORDER BY estado_dhsv;",
+   "result": "1.0|4196|2489441|2017-02-01 01:00:00|2017-08-28 14:50:00"
+  },
+  {
+   "sql": "SELECT MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, COUNT(*) AS buckets, SUM(n_obs) AS observations, MIN(estado_dhsv) AS dhsv_min, MAX(estado_dhsv) AS dhsv_max, MIN(estado_m1) AS m1_min, MAX(estado_m1) AS m1_max, MIN(estado_sdv_p) AS sdv_p_min, MAX(estado_sdv_p) AS sdv_p_max, MIN(estado_w1) AS w1_min, MAX(estado_w1) AS w1_max, MIN(aber_ckp) AS ckp_min, MAX(aber_ckp) AS ckp_max, MIN(p_tpt) AS p_tpt_min, MAX(p_tpt) AS p_tpt_max FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-01-01' AND bucket_start<'2018-01-01';",
+   "result": "2017-02-01 01:00:00|2017-08-28 14:50:00|4196|2489441|1.0|1.0|1.0|1.0|1.0|1.0|1.0|1.0|||9411725.746666666|14962901.9"
+  },
+  {
+   "sql": "SELECT i.instance_id, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label, COUNT(r.bucket_start) AS buckets, SUM(r.n_obs) AS reading_obs, MIN(r.bucket_start) AS first_bucket, MAX(r.bucket_start) AS last_bucket, MIN(r.aber_ckp) AS ckp_min, MAX(r.aber_ckp) AS ckp_max, AVG(r.aber_ckp) AS ckp_avg, MIN(r.p_mon_ckp) AS p_mon_min, MAX(r.p_mon_ckp) AS p_mon_max, MIN(r.p_jus_ckp) AS p_jus_min, MAX(r.p_jus_ckp) AS p_jus_max, MIN(r.t_mon_ckp) AS t_mon_min, MAX(r.t_mon_ckp) AS t_mon_max, MIN(r.t_jus_ckp) AS t_jus_min, MAX(r.t_jus_ckp) AS t_jus_max FROM instances i LEFT JOIN readings_10min r ON r.instance_id=i.instance_id AND r.well=i.well WHERE i.well='WELL-00001' AND i.event_class=7 GROUP BY i.instance_id,i.start_ts,i.end_ts,i.n_obs,i.obs_normal,i.obs_transient,i.obs_steady_event,i.obs_no_label;",
+   "result": "WELL-00001_20170226130146|2017-02-26 13:01:46|2017-02-27 10:18:58|76633|33750|38335|948|3600|128|76633|2017-02-26 13:00:00|2017-02-27 10:10:00||||5325426.781376518|5706400.236666666|||||70.85329961038961|74.30432133603239"
+  },
+  {
+   "sql": "SELECT r.bucket_start, r.n_obs, r.aber_ckp, r.p_mon_ckp, r.p_jus_ckp, r.p_tpt, r.t_tpt, r.t_mon_ckp, r.t_jus_ckp, r.qgl, r.qbs FROM readings_10min r WHERE r.instance_id='WELL-00001_20170226130146' ORDER BY r.bucket_start LIMIT 40;",
+   "result": "2017-02-26 13:00:00|494||5325426.781376518||13315812.327935223|118.14308117408906||74.30432133603239|0.0|\n2017-02-26 13:10:00|600||5326653.731666666||13307539.316666666|118.14005483333334||74.25540463333333|0.0|\n2017-02-26 13:20:00|600||5348865.635||13289863.983333332|118.13673533333335||74.23196991666667|0.0|\n2017-02-26 13:30:00|600||5353486.695||13286420.0|118.13341533333332||74.17995355000001|0.0|\n2017-02-26 13:40:00|600||5335821.3||13294180.65|118.1300955||74.1287218|0.0|\n2017-02-26 13:50:00|600||5339649.463333333||13310230.316666666|118.126776||74.15870491666668|0.0|\n2017-02-26 14:00:00|6"
+  },
+  {
+   "sql": "SELECT r.bucket_start, r.n_obs, r.aber_ckp, r.p_mon_ckp, r.p_jus_ckp, r.p_tpt, r.t_tpt, r.t_mon_ckp, r.t_jus_ckp, r.qgl, r.qbs FROM readings_10min r WHERE r.instance_id='WELL-00001_20170226130146' ORDER BY r.bucket_start DESC LIMIT 40;",
+   "result": "2017-02-27 10:10:00|539||5680190.3747680895||13578541.057513915|117.68583228200372||70.85329961038961|0.0|\n2017-02-27 10:00:00|600||5699057.775||13646220.666666666|117.61495216666667||70.99551008333333|0.0|\n2017-02-27 09:50:00|600||5706400.236666666||13678589.216666667|117.61400000000002||70.96536758333333|0.0|\n2017-02-27 09:40:00|600||5689008.115||13672940.35|117.62520099999999||71.04263503333333|0.0|\n2017-02-27 09:30:00|600||5691836.841666667||13684939.783333333|117.68861266666667||71.08872041666667|0.0|\n2017-02-27 09:20:00|600||5676578.351666667||13660620.266666668|117.75233349999999||71.09"
+  },
+  {
+   "sql": "SELECT \"column\", original_name, description FROM variables WHERE lower(\"column\"||' '||original_name||' '||description) GLOB '*oil*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*bsw*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*water cut*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*methane*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*vent*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*price*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*depth*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*expert*' OR lower(\"column\"||' '||original_name||' '||description) GLOB '*production rate*' ORDER BY rowid;",
+   "result": "(no rows)"
+  },
+  {
+   "sql": "SELECT i.instance_id, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label, COUNT(r.bucket_start) AS buckets, SUM(r.n_obs) AS reading_obs, MIN(r.bucket_start) AS first_bucket, MAX(r.bucket_start) AS last_bucket, MIN(r.p_pdg) AS pdg_min_pa, MAX(r.p_pdg) AS pdg_max_pa, AVG(r.p_pdg) AS pdg_avg_pa, MIN(r.t_pdg) AS pdg_t_min_c, MAX(r.t_pdg) AS pdg_t_max_c, MIN(r.p_tpt) AS tpt_p_min_pa, MAX(r.p_tpt) AS tpt_p_max_pa, MIN(r.t_tpt) AS tpt_t_min_c, MAX(r.t_tpt) AS tpt_t_max_c FROM instances i LEFT JOIN readings_10min r ON r.instance_id=i.instance_id AND r.well=i.well WHERE i.well='WELL-00001' AND i.event_class=1 GROUP BY i.instance_id,i.start_ts,i.end_ts,i.n_obs,i.obs_normal,i.obs_transient,i.obs_steady_event,i.obs_no_label;",
+   "result": "WELL-00001_20140124083303|2014-01-24 08:33:03|2014-01-25 01:47:30|62068|44016|9812|4640|3600|104|62068|2014-01-24 08:30:00|2014-01-25 01:40:00|0.0|0.0|0.0|0.0|0.0|17437660.554323725|18453360.0|116.87180000000001|117.6172825"
+  },
+  {
+   "sql": "SELECT r.bucket_start, r.n_obs, r.p_tpt, r.t_tpt, r.p_mon_ckp, r.p_jus_ckp, r.t_mon_ckp, r.t_jus_ckp, r.qbs, r.qgl, r.aber_ckp, r.aber_ckgl FROM readings_10min r WHERE r.instance_id='WELL-00001_20140124083303' ORDER BY r.bucket_start LIMIT 30;",
+   "result": "2014-01-24 08:30:00|417|18433410.0|116.89148465227818|9395061.043165468|||74.80209992805756||0.0||\n2014-01-24 08:40:00|600|18431310.666666668|116.89166283333334|9395356.333333334|||74.80183148333333||0.0||\n2014-01-24 08:50:00|600|18422207.65|116.91856483333335|9395704.763333334|||74.80151488333333||0.0||\n2014-01-24 09:00:00|600|18433410.0|116.89501333333334|9396053.188333333|||74.80119801666666||0.0||\n2014-01-24 09:10:00|600|18433410.0|116.88816633333333|9396401.616666667|||74.80088115||0.0||\n2014-01-24 09:20:00|600|18433410.0|116.88939833333333|9396750.045|||74.80056428333333||0.0||\n2014-01-2"
+  },
+  {
+   "sql": "SELECT r.bucket_start, r.n_obs, r.p_tpt, r.t_tpt, r.p_mon_ckp, r.p_jus_ckp, r.t_mon_ckp, r.t_jus_ckp, r.qbs, r.qgl, r.aber_ckp, r.aber_ckgl FROM readings_10min r WHERE r.instance_id='WELL-00001_20140124083303' ORDER BY r.bucket_start DESC LIMIT 30;",
+   "result": "2014-01-25 01:40:00|451|17437660.554323725|117.60699002217295|7951056.796008869|||79.2449068292683||0.0||\n2014-01-25 01:30:00|600|17455860.016666666|117.61684666666666|7950987.931666667|||79.21906961666666||0.0||\n2014-01-25 01:20:00|600|17447768.783333335|117.59644783333334|7950909.32|||79.18956973333334||0.0||\n2014-01-25 01:10:00|600|17453151.233333334|117.6172825|7950830.706666667|||79.16006998333333||0.0||\n2014-01-25 01:00:00|600|17449113.95|117.59763966666665|7950752.081666667|||79.13056995000001||0.0||\n2014-01-25 00:50:00|600|17455880.0|117.60069566666668|7950673.47|||79.10107001666667||0"
+  },
+  {
+   "sql": "SELECT substr(r.bucket_start,1,4) AS year, COUNT(*) AS buckets, SUM(r.n_obs) AS observations, COUNT(r.p_pdg) AS buckets_with_downhole_pressure, MIN(r.p_pdg) AS min_p_pdg_pa, MAX(r.p_pdg) AS max_p_pdg_pa FROM readings_10min r WHERE r.well='WELL-00002' GROUP BY substr(r.bucket_start,1,4) ORDER BY year;",
+   "result": "2013|598|346363|598|0.0|0.0\n2014|1822|1032618|1822|0.0|42317935.3\n2017|7346|4307547|7346|-6887865.0|0.0"
+  },
+  {
+   "sql": "SELECT i.instance_id, i.start_ts, i.end_ts, i.n_obs, i.obs_normal, i.obs_transient, i.obs_steady_event, i.obs_no_label, COUNT(r.bucket_start) AS buckets, SUM(r.n_obs) AS reading_obs, MIN(r.bucket_start) AS first_bucket, MAX(r.bucket_start) AS last_bucket, MIN(r.p_pdg) AS pdg_min_pa, MAX(r.p_pdg) AS pdg_max_pa, AVG(r.p_pdg) AS pdg_avg_pa, MIN(r.p_tpt) AS tpt_min_pa, MAX(r.p_tpt) AS tpt_max_pa, MIN(r.t_tpt) AS tpt_t_min_c, MAX(r.t_tpt) AS tpt_t_max_c FROM instances i LEFT JOIN readings_10min r ON r.instance_id=i.instance_id AND r.well=i.well WHERE i.well='WELL-00014' GROUP BY i.instance_id,i.start_ts,i.end_ts,i.n_obs,i.obs_normal,i.obs_transient,i.obs_steady_event,i.obs_no_label ORDER BY i.start_ts LIMIT 12;",
+   "result": "WELL-00014_20160304155906|2016-03-04 15:59:06|2016-03-05 11:41:29|70944|18183|49161|0|3600|120|70944|2016-03-04 15:50:00|2016-03-05 11:40:00|22294196.466666665|22391048.633333333|22342457.88808642|13964958.816666666|13998672.05|51.247188333333334|51.31546006666667\nWELL-00014_20160306070000|2016-03-06 07:00:00|2016-03-06 17:22:48|37369|14511|19258|0|3600|63|37369|2016-03-06 07:00:00|2016-03-06 17:20:00|22242291.833333332|22648446.633333333|22332869.441741023|13819286.508875739|14071931.866666667|50.796104|51.355021124260354\nWELL-00014_20170214190000|2017-02-14 19:00:00|2017-02-15 01:00:00|21601"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS normal_buckets, COUNT(r.t_tpt) AS buckets_with_tpt, COUNT(DISTINCT r.instance_id) AS normal_instances_with_readings, AVG(r.t_tpt) AS mean_of_10min_bucket_means_c, SUM(r.t_tpt*r.n_obs)/SUM(r.n_obs) AS observation_weighted_mean_c FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id AND i.well=r.well WHERE r.well='WELL-00001' AND i.event_class=0;",
+   "result": "3374|3374|93|117.46627752006079|117.4638606307448"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS instances_2017, MIN(start_ts) AS first_instance_start, MAX(end_ts) AS last_instance_end, SUM(CASE WHEN event_class=0 THEN 1 ELSE 0 END) AS normal_instances, SUM(CASE WHEN event_class<>0 THEN 1 ELSE 0 END) AS event_instances FROM instances WHERE well='WELL-00001' AND start_ts<'2018-01-01' AND end_ts>='2017-01-01';",
+   "result": "131|2017-02-01 01:02:07|2017-08-28 14:56:17|93|38"
+  },
+  {
+   "sql": "SELECT DISTINCT substr(start_ts,1,10) AS event_day FROM instances WHERE well='WELL-00002' AND event_class=4 ORDER BY event_day;",
+   "result": "2013-12-08\n2013-12-09\n2013-12-12\n2013-12-14\n2013-12-15\n2014-01-09\n2014-01-15\n2014-01-18\n2014-01-19\n2014-01-20\n2014-01-21\n2014-01-22\n2014-01-23\n2014-01-24\n2014-01-25\n2014-01-26"
+  },
+  {
+   "sql": "WITH per_instance AS (SELECT r.instance_id, AVG(r.t_tpt) AS avg_tpt_c, SUM(r.n_obs) AS n_obs FROM readings_10min r JOIN instances i ON i.instance_id=r.instance_id AND i.well=r.well WHERE r.well='WELL-00001' AND i.event_class=0 GROUP BY r.instance_id) SELECT COUNT(*) AS normal_instances, AVG(avg_tpt_c) AS unweighted_mean_of_instance_averages_c, SUM(avg_tpt_c*n_obs)/SUM(n_obs) AS observation_weighted_mean_of_instance_averages_c, MIN(avg_tpt_c) AS min_instance_avg_c, MAX(avg_tpt_c) AS max_instance_avg_c FROM per_instance;",
+   "result": "93|117.469650182626|117.46392619738037|116.48750225277502|119.04203377522238"
+  },
+  {
+   "sql": "SELECT MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, COUNT(*) AS instances FROM instances WHERE well='WELL-00014';",
+   "result": "2016-03-04 15:59:06|2017-10-28 22:58:42|55"
+  },
+  {
+   "sql": "SELECT MIN(estado_dhsv) AS dhsv_min, MAX(estado_dhsv) AS dhsv_max, MIN(estado_m1) AS m1_min, MAX(estado_m1) AS m1_max, MIN(estado_m2) AS m2_min, MAX(estado_m2) AS m2_max, MIN(estado_sdv_p) AS sdv_p_min, MAX(estado_sdv_p) AS sdv_p_max, MIN(estado_w1) AS w1_min, MAX(estado_w1) AS w1_max, MIN(estado_w2) AS w2_min, MAX(estado_w2) AS w2_max, MIN(estado_xo) AS xo_min, MAX(estado_xo) AS xo_max, SUM(CASE WHEN estado_dhsv=0 OR estado_m1=0 OR estado_sdv_p=0 OR estado_w1=0 THEN 1 ELSE 0 END) AS buckets_with_any_key_valve_closed FROM readings_10min WHERE well='WELL-00001';",
+   "result": "1.0|1.0|1.0|1.0|0.0|0.0|1.0|1.0|1.0|1.0|0.0|0.0|0.0|0.0|0"
+  },
+  {
+   "sql": "SELECT event_class, COUNT(*) AS instances, SUM(n_obs) AS n_obs, SUM(obs_normal) AS obs_normal, SUM(obs_transient) AS obs_transient, SUM(obs_steady_event) AS obs_steady_event, SUM(obs_no_label) AS obs_no_label FROM instances WHERE well='WELL-00001' GROUP BY event_class ORDER BY event_class;",
+   "result": "0|93|2000175|1665375|0|0|334800\n1|1|62068|44016|9812|4640|3600\n3|1|21576|0|0|17976|3600\n4|36|391057|0|0|261457|129600\n7|1|76633|33750|38335|948|3600"
+  },
+  {
+   "sql": "SELECT instance_id, event_class, start_ts, end_ts, n_obs, obs_normal, obs_transient, obs_steady_event, obs_no_label FROM instances WHERE well='WELL-00001' ORDER BY start_ts;",
+   "result": "WELL-00001_20140124083303|1|2014-01-24 08:33:03|2014-01-25 01:47:30|62068|44016|9812|4640|3600\nWELL-00001_20170201010207|0|2017-02-01 01:02:07|2017-02-01 07:00:00|21474|17874|0|0|3600\nWELL-00001_20170201060114|0|2017-02-01 06:01:14|2017-02-01 12:00:00|21527|17927|0|0|3600\nWELL-00001_20170201110124|0|2017-02-01 11:01:24|2017-02-01 17:00:00|21517|17917|0|0|3600\nWELL-00001_20170201160311|0|2017-02-01 16:03:11|2017-02-01 22:00:00|21410|17810|0|0|3600\nWELL-00001_20170201210228|0|2017-02-01 21:02:28|2017-02-02 03:00:00|21453|17853|0|0|3600\nWELL-00001_20170202020343|0|2017-02-02 02:03:43|2017-02-02 0"
+  },
+  {
+   "sql": "SELECT substr(bucket_start,1,10) AS day, COUNT(*) AS buckets, SUM(n_obs) AS observations, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket, SUM(CASE WHEN qgl=0 THEN 1 ELSE 0 END) AS qgl_zero_buckets, SUM(CASE WHEN qbs=0 THEN 1 ELSE 0 END) AS qbs_zero_buckets, MIN(p_tpt) AS min_p_tpt, MAX(p_tpt) AS max_p_tpt FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-01-01' AND bucket_start<'2018-01-01' GROUP BY day ORDER BY day;",
+   "result": "2017-02-01|166|96580|2017-02-01 01:00:00|2017-02-01 23:50:00|166|0|9866334.54|10095935.55\n2017-02-02|93|53621|2017-02-02 00:00:00|2017-02-02 13:00:00|93|0|9857772.0|9950642.97\n2017-02-18|148|85927|2017-02-18 00:00:00|2017-02-18 21:00:00|148|0|13745550.7|13925490.95\n2017-02-19|166|96845|2017-02-19 01:00:00|2017-02-19 23:50:00|166|0|13805110.0|13938430.75\n2017-02-20|19|10801|2017-02-20 00:00:00|2017-02-20 03:00:00|19|0|13826957.35|13943808.666666666\n2017-02-26|66|39494|2017-02-26 13:00:00|2017-02-26 23:50:00|66|0|13266721.266666668|13346270.0\n2017-02-27|62|37139|2017-02-27 00:00:00|2017-02-27 10"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS feb_buckets, SUM(n_obs) AS feb_observations, COUNT(qbs) AS qbs_values, COUNT(qgl) AS qgl_values, COUNT(p_tpt) AS pressure_values, COUNT(t_tpt) AS temperature_values, MIN(bucket_start) AS first_bucket, MAX(bucket_start) AS last_bucket FROM readings_10min WHERE well='WELL-00001' AND bucket_start>='2017-02-01' AND bucket_start<'2017-03-01';",
+   "result": "720|420407|0|720|720|720|2017-02-01 01:00:00|2017-02-27 10:10:00"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS well2_buckets, COUNT(qbs) AS qbs_values, COUNT(qgl) AS qgl_values, COUNT(p_pdg) AS pdg_values, COUNT(p_tpt) AS tpt_pressure_values, COUNT(t_tpt) AS tpt_temperature_values FROM readings_10min WHERE well='WELL-00002';",
+   "result": "9766|0|0|9766|9766|9766"
+  }
+ ],
+ "error": "batch 3: run deadline reached"
+}

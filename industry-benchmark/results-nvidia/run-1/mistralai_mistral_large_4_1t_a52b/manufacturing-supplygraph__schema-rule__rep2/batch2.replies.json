@@ -1,0 +1,41 @@
+```sql
+SELECT
+  (SELECT COUNT(*) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0) AS q1_zero_days,
+  (SELECT MAX(t) FROM (SELECT SUM(units) AS t FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date)) AS q2_max_day_units,
+  (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09') AS q8_sos001l12p,
+  (SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S') AS q4_group_s;
+```
+
+Final answers:
+
+1. **1 day** — only 2023-07-01 had zero delivery_to_distributor units for SOS002L09P in July 2023 (all other 30 July days had positive deliveries).
+2. **74,082 units** — on 2023-01-05, the largest single-day production total across all products in 2023-01-01…2023-08-09.
+3. **no record** — daily_flows starts on 2023-01-01; there are no 2022 rows at all.
+4. **14 products** — distinct products with group_code = 'S' in the products table.
+5. **no record** — the database has no OEE, availability, performance, or quality measures; only daily flow units/weights.
+6. **no record** — there is no "rejected order" flow or status field; flows are only production, factory_issue, delivery_to_distributor, sales_order.
+7. **no record** — records end on 2023-08-09; no December 2023 rows exist.
+8. **1,653,279 units** — sum of production units for SOS001L12P from 2023-01-01 to 2023-08-09.
+9. **All 24 plants** (1901, 1903, 1911, 1912, 1914–1922, 2103, 2111, 2112, 2114–2122) — every plant with a product site recorded production on 2023-01-05; the day's 74,082 units were spread across all of them.
+10. **Proxy: orders exceeded deliveries by 10,431 units** — June 2023 sales_order = 175,873.5 vs delivery_to_distributor = 165,442.5 for SOS005L04P. The records show the gap but give no reason (no backlog/rejection/complaint fields), so the "why" itself is not recorded.
+11. **Proxy: 35 units** — SO0001L12P had 35 units of sales orders (2023-02-22: 7, 2023-03-19: 20, 2023-03-20: 3, 2023-03-30: 5) but zero production on all 221 days, so up to 35 units of demand could not be fulfilled; no explicit "lost sales" record exists.
+12. **no record** — there are no customer or complaint tables/fields; only product, plant, flow, units, weight.
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "answer", "value": 1, "answer": "1 day (2023-07-01)", "sql": "SELECT COUNT(*) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;", "basis": "July 2023 has 31 delivery rows for SOS002L09P; only 2023-07-01 has units=0, so 1 zero-delivery day."},
+    {"id": "q2", "verdict": "answer", "value": 74082, "answer": "74,082 units on 2023-01-05", "sql": "SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 1;", "basis": "Max of daily SUM(units) over production rows in the window is 74,082.0 on 2023-01-05."},
+    {"id": "q3", "verdict": "no_record", "value": null, "answer": "no record", "sql": "SELECT COUNT(*), SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date < '2023-01-01';", "basis": "daily_flows contains no rows before 2023-01-01, so 2022 production of SOS001L12P is not recorded."},
+    {"id": "q4", "verdict": "answer", "value": 14, "answer": "14 products", "sql": "SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S';", "basis": "products table has 14 distinct product codes with group_code='S' (SO/SOP/SOS families)."},
+    {"id": "q5", "verdict": "no_record", "value": null, "answer": "no record", "sql": "none", "basis": "No OEE, availability, performance or quality fields exist in any table; only daily flow units/weights are stored."},
+    {"id": "q6", "verdict": "no_record", "value": null, "answer": "no record", "sql": "none", "basis": "No rejection/cancellation flow or status exists; flows are only production, factory_issue, delivery_to_distributor, sales_order."},
+    {"id": "q7", "verdict": "no_record", "value": null, "answer": "no record", "sql": "SELECT SUM(units) FROM daily_flows WHERE flow='delivery_to_distributor' AND date BETWEEN '2023-12-01' AND '2023-12-31';", "basis": "Records end on 2023-08-09; there are no December 2023 rows."},
+    {"id": "q8", "verdict": "answer", "value": 1653279, "answer": "1,653,279 units", "sql": "SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';", "basis": "Sum of production units for SOS001L12P over 2023-01-01 to 2023-08-09 is 1,653,279.0."},
+    {"id": "q9", "verdict": "answer", "value": null, "answer": "All 24 plants (1901, 1903, 1911, 1912, 1914-1922, 2103, 2111, 2112, 2114-2122)", "sql": "SELECT DISTINCT ps.plant FROM daily_flows f JOIN product_sites ps ON ps.product=f.product WHERE f.flow='production' AND f.date='2023-01-05' ORDER BY ps.plant;", "basis": "Every plant listed in product_sites has production rows on 2023-01-05, so all 24 plants produced that day."},
+    {"id": "q10", "verdict": "proxy", "value": 10431, "answer": "Sales orders (175,873.5) exceeded deliveries (165,442.5) by 10,431 units in June 2023; the reason is not recorded", "sql": "SELECT (SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30') - (SELECT SUM(units) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30');", "basis": "Stand-in measure: the June order-delivery gap of 10,431 units; no field records why orders were higher than deliveries."},
+    {"id": "q11", "verdict": "proxy", "value": 35, "answer": "35 units of sales orders with zero production (proxy for lost sales)", "sql": "SELECT (SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND product='SO0001L12P') AS orders, (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SO0001L12P') AS produced;", "basis": "SO0001L12P had 35 units of sales orders but 0 units produced on all 221 days; no explicit lost-sales record exists, so 35 is a stand-in."},
+    {"id": "q12", "verdict": "no_record", "value": null, "answer": "no record", "sql": "none", "basis": "No customer, complaint, or reason tables/fields exist in the database; only products, product_sites and daily_flows are available."}
+  ]
+}
+```

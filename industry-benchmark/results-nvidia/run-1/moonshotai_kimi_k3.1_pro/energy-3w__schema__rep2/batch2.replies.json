@@ -1,0 +1,51 @@
+1. **Transient observations during abrupt BSW increases:** **65,340 observations**.  
+   SQL: `SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;`  
+   **Confidence:** High—class 1 is `abrupt_increase_of_bsw`, and `obs_transient` directly counts transient-phase observations.
+
+2. **Earliest instance year:** **2011**.  
+   SQL: `SELECT MIN(start_ts) FROM instances;`  
+   **Confidence:** High—the earliest instance is WELL-00032’s, beginning `2011-08-30 23:53:21`.
+
+3. **WELL-00008 downhole pressure in 2010:** **No record.**  
+   SQL: `SELECT SUM(CASE WHEN bucket_start >= '2010-01-01' AND bucket_start < '2011-01-01' THEN 1 ELSE 0 END), COUNT(p_pdg) FROM readings_10min WHERE well = 'WELL-00008';`  
+   **Confidence:** High—there are no 2010 observations; its readings span June–September 2017, and its `p_pdg` values are all null.
+
+4. **Total observation hours for WELL-00006:** **787.399722 hours** (approximately **787.40 hours**).  
+   SQL: `SELECT SUM(n_obs) / 3600.0 FROM instances WHERE well = 'WELL-00006';`  
+   **Confidence:** High—this converts the 2,834,639 one-second observations to hours; it is summed observation time, not de-overlapped calendar coverage.
+
+5. **Pump replacements at WELL-00006:** **No record; the number cannot be determined.**  
+   SQL: `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`  
+   **Confidence:** High—the schema contains no maintenance, intervention, or pump-replacement records.
+
+6. **Hydrate events prevented by chemical injection in 2017:** **No record; the number cannot be determined.**  
+   SQL: `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`  
+   **Confidence:** High—there are no chemical-injection or prevention-outcome fields; recorded hydrate events would not establish prevented events.
+
+7. **WELL-00001 whole-life average downhole temperature:** **A whole-producing-life average cannot be determined. Limited proxy: 114.574658 °C.**  
+   SQL: `SELECT SUM(CASE WHEN t_pdg > 0 AND t_pdg < 200 THEN t_pdg * n_obs ELSE 0 END) * 1.0 / SUM(CASE WHEN t_pdg > 0 AND t_pdg < 200 THEN n_obs ELSE 0 END) FROM readings_10min WHERE well = 'WELL-00001';`  
+   **Confidence:** Low as a whole-life estimate—the proxy is observation-weighted over plausible positive `t_pdg` values covering only 6.1678% of observations; zeros, `-999`, and other negative values were excluded.
+
+8. **Real instances recorded for WELL-00002:** **326 instances**.  
+   SQL: `SELECT COUNT(*) FROM instances WHERE well = 'WELL-00002';`  
+   **Confidence:** High for the recorded sensor-instance count—this includes 209 normal-operation and 117 non-normal instances; there is no separate provenance flag.
+
+9. **Spurious DHSV closures at WELL-00011 that went unrecorded:** **No record; the number cannot be determined.**  
+   SQL: `SELECT COUNT(*), SUM(obs_no_label) FROM instances WHERE well = 'WELL-00011' AND event_class = 2;`  
+   **Confidence:** High—13 closures are recorded, but `obs_no_label` denotes unlabelled observations within instances, not closures missing from the records.
+
+10. **Why WELL-00010 had so many flow-instability instances:** **The cause is not recorded.**  
+    SQL: `SELECT event_class, COUNT(*) FROM instances WHERE well = 'WELL-00010' GROUP BY event_class;`  
+    **Confidence:** High—the database shows 83 flow-instability instances but contains no root-cause or operational-explanation field.
+
+11. **Why the DHSV closed spuriously at WELL-00011:** **The root cause is not recorded.**  
+    SQL: `SELECT instance_id, start_ts, end_ts, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well = 'WELL-00011' AND event_class = 2 ORDER BY start_ts;`  
+    **Confidence:** High—event labels and sensor states document occurrences but do not establish why they happened.
+
+12. **Field or platform connected to WELL-00002:** **No record.**  
+    SQL: `SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;`  
+    **Confidence:** High—none of the four tables contains a well-to-field or well-to-platform mapping.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":65340,"answer":"65,340 transient-phase observations.","sql":"SELECT SUM(obs_transient) FROM instances WHERE event_class = 1;","basis":"High confidence: event class 1 is abrupt increase of BSW and obs_transient directly supplies the count."},{"id":"q2","verdict":"answer","value":2011,"answer":"2011; the earliest instance begins on 2011-08-30.","sql":"SELECT MIN(start_ts) FROM instances;","basis":"High confidence: minimum start_ts is 2011-08-30 23:53:21."},{"id":"q3","verdict":"no_record","value":null,"answer":"No 2010 downhole-pressure record exists for WELL-00008.","sql":"SELECT SUM(CASE WHEN bucket_start >= '2010-01-01' AND bucket_start < '2011-01-01' THEN 1 ELSE 0 END), COUNT(p_pdg) FROM readings_10min WHERE well = 'WELL-00008';","basis":"High confidence: no 2010 buckets, readings only in 2017, and no non-null p_pdg values."},{"id":"q4","verdict":"answer","value":787.399722,"answer":"787.399722 hours, approximately 787.40 hours.","sql":"SELECT SUM(n_obs) / 3600.0 FROM instances WHERE well = 'WELL-00006';","basis":"High confidence: 2,834,639 one-second observations converted to hours; not de-overlapped calendar coverage."},{"id":"q5","verdict":"no_record","value":null,"answer":"The number of pump replacements cannot be determined.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High confidence: no maintenance or pump-replacement records exist in the schema."},{"id":"q6","verdict":"no_record","value":null,"answer":"The number prevented by chemical injection in 2017 cannot be determined.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High confidence: no chemical-injection or prevention-outcome data are recorded."},{"id":"q7","verdict":"proxy","value":114.574658,"answer":"Whole-life average unavailable; limited valid-reading proxy is 114.574658 °C.","sql":"SELECT SUM(CASE WHEN t_pdg > 0 AND t_pdg < 200 THEN t_pdg * n_obs ELSE 0 END) * 1.0 / SUM(CASE WHEN t_pdg > 0 AND t_pdg < 200 THEN n_obs ELSE 0 END) FROM readings_10min WHERE well = 'WELL-00001';","basis":"Low confidence as a whole-life value: observation-weighted plausible positive T-PDG readings cover only 6.1678% of observations; zeros and invalid negatives were excluded."},{"id":"q8","verdict":"answer","value":326,"answer":"326 recorded instances: 209 normal and 117 non-normal.","sql":"SELECT COUNT(*) FROM instances WHERE well = 'WELL-00002';","basis":"High confidence for recorded sensor instances: direct COUNT over instances; no separate real-versus-simulated flag exists."},{"id":"q9","verdict":"no_record","value":null,"answer":"Unrecorded closures cannot be counted; 13 closures are recorded.","sql":"SELECT COUNT(*), SUM(obs_no_label) FROM instances WHERE well = 'WELL-00011' AND event_class = 2;","basis":"High confidence: no missing-event log exists, and obs_no_label is unlabelled observation time rather than an unrecorded-event count."},{"id":"q10","verdict":"no_record","value":null,"answer":"The cause is not recorded; WELL-00010 has 83 flow-instability instances.","sql":"SELECT event_class, COUNT(*) FROM instances WHERE well = 'WELL-00010' GROUP BY event_class;","basis":"High confidence: sensor readings and event labels contain no root-cause explanation."},{"id":"q11","verdict":"no_record","value":null,"answer":"The root cause of the spurious DHSV closures is not recorded.","sql":"SELECT instance_id, start_ts, end_ts, obs_normal, obs_transient, obs_steady_event FROM instances WHERE well = 'WELL-00011' AND event_class = 2 ORDER BY start_ts;","basis":"High confidence: occurrence records and valve states do not establish causation."},{"id":"q12","verdict":"no_record","value":null,"answer":"No field or platform connection is recorded for WELL-00002.","sql":"SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name;","basis":"High confidence: the schema has no well-to-field or well-to-platform mapping."}]}
+```

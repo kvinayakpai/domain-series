@@ -1,0 +1,44 @@
+I now have everything needed. Final answers:
+
+**Q1 – Workers at plant 2120 in 2023:** The database has no HR/worker table (only `daily_flows`, `product_sites`, `products`), so this cannot be answered from the records.
+
+**Q2 – Distinct plants for SOS008L02P:** 10 plants (2103, 2111, 2112, 2114, 2115, 2117, 2119, 2120, 2121, 2122).
+
+**Q3 – June 2023 distributor orders (all products):** 863,656.67 units of `sales_order` flow in 2023-06.
+
+**Q4 – Why some products had no production in 2023:** No reason codes exist in the records. Ten products show zero production all year (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P) — several of them still had sales orders, but the *reason* is not recorded.
+
+**Q5 – SOS005L04P delivered to distributors in March 2023:** 353,309.5 units.
+
+**Q6 – Finished stock of SOS005L04P at end of June 2023:** No stock/balance table exists. Proxy: cumulative production − factory_issue through 2023-06-30 = 1,318,764.0 − 1,301,607.3 = **17,156.7 units** (factory_issue − deliveries is negative, −14,165.45, so production−issue is the only sensible stock proxy).
+
+**Q7 – Fill rate for SOS001L12P in May 2023:** No in-full/on-time flags exist. Proxy: deliveries ÷ sales orders = 162,695.163 / 154,339.58 = **105.4%** (deliveries exceeded orders, so ≥100% on this proxy).
+
+**Q8 – Distributor ordering most SOS001L12P in March 2023:** `daily_flows` has no distributor column, so this cannot be answered.
+
+**Q9 – SOS001L12P produced in August 2023:** 27,383 units.
+
+**Q10 – Days with any production, 1 Jan–9 Aug 2023:** 209 distinct days.
+
+**Q11 – Extra SOS001L12P sales in April 2023 if no line stopped:** No downtime reason recorded. Proxy: on the 10 April days with zero production, sales orders exceeded deliveries by **10,711.917 units** (35,273.0 ordered vs 24,561.083 delivered on stopped days); alternatively, at the average running-day output (6,155.7 units/day) the 10 stopped days represent ~61,557 units of lost capacity. The demand-based proxy is 10,711.917.
+
+**Q12 – SOS001L12P orders minus deliveries, 1 Jan–9 Aug 2023:** 1,656,929.8885 − 1,632,746.8911 = **24,183.0 units** (24,182.9974).
+
+```json
+{
+  "answers": [
+    {"id":"q1","verdict":"no_record","value":null,"answer":"Cannot be answered: no worker/HR table exists in the database (only daily_flows, product_sites, products).","sql":"SELECT name FROM sqlite_master WHERE type='table';","basis":"Schema inspection shows no table holds worker/employment data for plant 2120."},
+    {"id":"q2","verdict":"answer","value":10,"answer":"SOS008L02P is listed at 10 distinct plants (2103, 2111, 2112, 2114, 2115, 2117, 2119, 2120, 2121, 2122).","sql":"SELECT COUNT(DISTINCT plant) FROM product_sites WHERE product='SOS008L02P';","basis":"Direct count of distinct plant values in product_sites for SOS008L02P."},
+    {"id":"q3","verdict":"answer","value":863656.6654,"answer":"863,656.67 units ordered by distributors (all products) in June 2023.","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND date>='2023-06-01' AND date<='2023-06-30';","basis":"Sum of sales_order flow units across all products for dates in June 2023."},
+    {"id":"q4","verdict":"no_record","value":null,"answer":"No reason is recorded. Ten products had zero production in 2023 (ATPA1K24P, ATPPCH5X5K, EEA200G24P, EEA500G12P, MAPA1K24P, POP015K, SO0001L12P, SO0002L09P, SO0005L04P, SO0500M24P), but the cause is not in any table.","sql":"SELECT p.product, COALESCE(SUM(CASE WHEN f.flow='production' THEN f.units ELSE 0 END),0) AS prod FROM products p LEFT JOIN daily_flows f ON f.product=p.product GROUP BY p.product HAVING prod=0;","basis":"Zero-production products identified from daily_flows; no reason/downtime codes exist anywhere in the schema."},
+    {"id":"q5","verdict":"answer","value":353309.5,"answer":"353,309.5 units of SOS005L04P were delivered to distributors in March 2023.","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS005L04P' AND date>='2023-03-01' AND date<='2023-03-31';","basis":"Sum of delivery_to_distributor units for SOS005L04P in March 2023."},
+    {"id":"q6","verdict":"proxy","value":17156.7,"answer":"No stock table exists; proxy = cumulative production minus factory_issue through 30 June 2023 = 1,318,764.0 - 1,301,607.3 = 17,156.7 units of finished stock.","sql":"SELECT SUM(CASE WHEN flow='production' THEN units ELSE 0 END)-SUM(CASE WHEN flow='factory_issue' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS005L04P' AND date<='2023-06-30';","basis":"Stand-in measure: production minus factory_issue (the alternative, factory_issue minus deliveries, is negative at -14,165.45, so production-issue is used as the storage proxy)."},
+    {"id":"q7","verdict":"proxy","value":1.0541,"answer":"No in-full/on-time flags exist; proxy fill rate = deliveries / sales orders = 162,695.163 / 154,339.58 = 105.4% for May 2023.","sql":"SELECT SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END)*1.0/SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';","basis":"Stand-in measure: ratio of delivery_to_distributor to sales_order units; the records cannot measure 'in full and on time' per order."},
+    {"id":"q8","verdict":"no_record","value":null,"answer":"Cannot be answered: daily_flows has no distributor/customer column, so distributor-level ordering of SOS001L12P in March 2023 is not recorded.","sql":"SELECT * FROM daily_flows WHERE product='SOS001L12P' AND date>='2023-03-01' AND date<='2023-03-31' LIMIT 5;","basis":"daily_flows columns are only date, product, flow, units, weight; no distributor dimension exists."},
+    {"id":"q9","verdict":"answer","value":27383.0,"answer":"27,383 units of SOS001L12P were produced in August 2023.","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date>='2023-08-01' AND date<='2023-08-31';","basis":"Sum of production units for SOS001L12P across all of August 2023."},
+    {"id":"q10","verdict":"answer","value":209,"answer":"Any product was produced on 209 distinct days between 1 January and 9 August 2023.","sql":"SELECT COUNT(DISTINCT date) FROM daily_flows WHERE flow='production' AND units>0 AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Count of distinct dates with positive production units in the period."},
+    {"id":"q11","verdict":"proxy","value":10711.917,"answer":"Proxy: on the 10 April 2023 days with zero production, sales orders exceeded deliveries by 10,711.917 units (35,273.0 ordered vs 24,561.083 delivered), i.e. ~10,712 units of demand unmet on stopped days.","sql":"SELECT SUM(so-del) FROM (SELECT date, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS so, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS del FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-04-01' AND '2023-04-30' GROUP BY date) WHERE prod=0; (run with prod column included)","basis":"Stand-in measure: unmet orders (sales_order minus delivery) on days with zero production; no downtime reason or capacity data is recorded, so true lost sales cannot be computed exactly."},
+    {"id":"q12","verdict":"answer","value":24182.9974,"answer":"Distributor sales orders exceeded deliveries by 24,183.0 units (1,656,929.8885 ordered vs 1,632,746.8911 delivered) for SOS001L12P from 1 Jan to 9 Aug 2023.","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END)-SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Direct difference of cumulative sales_order and delivery_to_distributor units for SOS001L12P over the period."}
+  ]
+}
+```
