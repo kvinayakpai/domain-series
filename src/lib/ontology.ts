@@ -1,10 +1,10 @@
-// Season 2, "Ontology is all about domain knowledge": twenty-eight short posts. Three start the season
+// Season 2, "Ontology is all about domain knowledge": twenty-nine short posts. Three start the season
 // (what an ontology is, why it matters for AI now, and the full Store 014 ontology on one page), one
 // takes a technical detour through the same ontology in open standards, ten take Season 1's problems
 // in retail, logistics and payments and show the part of the ontology that solves each, and six put it
 // together: an opening note, what a machine can learn from the records (domain knowledge and KPIs), what a knowledge layer is
 // and how an AI uses each part, the whole experiment for practitioners, how to choose the model and the tool,
-// and the last step, writing down how the business works. Eight more, "Making it say no record", show how Store 014's answers are made repeatable and honest. The plan lists every post in reading order, so the season
+// and the last step, writing down how the business works. Nine more, "Making it say no record", show how Store 014's answers are made repeatable and honest, and the last takes the refusal test to real records from two industries. The plan lists every post in reading order, so the season
 // page can show the posts still to come and a post's header can say "Retail: 1 of 4" before the rest
 // are out. A post joins the plan by its slug; its front matter names its part (src/lib/series.ts).
 // The ontology itself, its things, links, rules and what each record sees, is src/data/ontology.json.
@@ -56,6 +56,7 @@ export const ON_POSTS: OnPost[] = [
   { n: 26, slug: 'same-question-same-answer-how-it-is-built', title: 'Same question, same answer: how it is built and checked', part: 'on-honest', note: 'For engineers: the architecture and technologies, where AI is used and which models when, the answer path, the plan cache, the repeatability tests, approvals and limits.' },
   { n: 27, slug: 'same-question-same-answer-the-steps-in-detail', title: 'Same question, same answer: the technical steps in detail', part: 'on-honest', note: 'For engineers, part two: how each layer is built, the planner, the plan cache, the benchmark harness, the blind checks, and what continuous integration does and does not test.' },
   { n: 28, slug: 'does-the-ontology-format-matter', title: 'Does the ontology format matter?', part: 'on-honest', note: 'In plain words: six ways of writing down what data means, 54 AI-agent runs on 56 trap questions, and what actually decided whether the AI told the truth.' },
+  { n: 29, slug: 'made-up-answers-on-real-data', title: 'Will an AI make up answers on real industry data?', part: 'on-honest', note: 'In plain words: the refusal test repeated on real records from oil wells and a factory, six AI models, and which ones made up answers.' },
 ];
 
 export const ON_POST_COUNT = ON_POSTS.length;

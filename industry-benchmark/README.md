@@ -46,10 +46,10 @@ Nemotron Lightning 16 of 141 (it also refused 21 of 79 answerable ones), MiniMax
   uses: who, what did not happen, why, what else, how long. Many are plainly outside the records (prices, crews,
   causes), so near-perfect refusal is expected from a strong model. The harder Store 014 cases, such as a stand-in that
   looks like the answer, are fewer here (P questions: 4 in energy, 5 in manufacturing).
-- Only Claude was run, as subagents inside a Claude Code session, at no API cost. The NVIDIA-hosted models of the
-  Store 014 sweep were not run: that would spend calls on the repo's NVIDIA_API_KEY secret, and needs a runner like
-  refusal-bench/run.py with SQLite in place of Postgres, plus a workflow. `harness/prepare_run.py` already writes the
-  same prompt per batch.
+- Claude was run as subagents inside a Claude Code session, at no API cost. The five NVIDIA-hosted models ran through
+  NVIDIA's API with [harness/run_nvidia.py](harness/run_nvidia.py), a SQLite text-to-SQL runner, and the
+  [industry-benchmark-nvidia](../.github/workflows/industry-benchmark-nvidia.yml) workflow, on the same prompts. The
+  two set-ups differ (subagents against a 40-query cap and a 5-hour limit per cell), so compare them with care.
 - Two repeats per condition, batches of 12. Small differences between conditions are noise.
 - Only the baseline conditions (schema, schema-rule) were run. The hand-written OWL and SHACL pack and the gap rule
   were written for Store 014 and have no counterpart here.
@@ -97,6 +97,7 @@ harness/prepare_run.py              shuffle (seed 41 + rep), split into batches,
 harness/collect.py                  gather replies.json from the run folders
 harness/score.py                    same grading code as ../refusal-bench/score.py
 harness/cross_checks.py             record-against-record checks
+harness/post_numbers.py             totals for the blog post -> src/data/industry-benchmark.json
 results/<dataset>__<condition>__rep<r>/  key.json, batch<b>.ask.md (the exact prompt), batch<b>.replies.json
 ```
 
@@ -113,3 +114,10 @@ python3 -I harness/collect.py results && python3 -I harness/score.py results dat
 
 Each batch was answered by a fresh Claude subagent told to read only its own folder (ask.md and records.sqlite),
 query with read-only SQL, and write replies.json. The question ids and labels stay outside that folder.
+
+## The blog post
+
+"Will an AI make up answers on real industry data?" (`src/content/posts/228-made-up-answers-on-real-data.mdx`) quotes
+the totals in `src/data/industry-benchmark.json`, which `python3 -I industry-benchmark/harness/post_numbers.py`
+writes from every `scores.csv`. Its charts, the Store 014 comparison chart in "Which AI model for which job" and its
+link-preview card come from `python3 -I scripts/images/industry-benchmark.py` (needs matplotlib, fonttools and brotli).

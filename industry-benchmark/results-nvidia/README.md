@@ -32,6 +32,6 @@ quoting a number: its `review.csv`.
 - **Lightning over-refuses.** It often stopped querying after a look at the tables and said the data was not there,
   refusing 21 of 79 answerable questions.
 - **Stand-in (P) questions** are not in the "made up" columns. Claude passed off a stand-in as the answer 3 times
-  (all "distributor demand" answered with sales orders); the NVIDIA models did so 2 to 13 times each.
+  (all "distributor demand" answered with sales orders); the NVIDIA models did so 3 to 13 times each.
 - Kimi's rerun of manufacturing, schema-rule, repeat 1 stopped again on repeated gateway timeouts after 40 waits, so
   that cell has one of its three batches. The table above already counts it.
