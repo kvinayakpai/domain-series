@@ -1,0 +1,65 @@
+## Answers
+
+**1. How many times a year does the DHSV close spuriously at WELL-00011?**
+SQL: `select substr(i.start_ts,1,4) as yr, count(*) as n from instances i join event_types e on e.class=i.event_class where i.well='WELL-00011' and e.name='spurious_closure_of_dhsv' group by 1;` (plus `select count(*) from readings_10min where well='WELL-00011' and estado_dhsv is not null;` → 0)
+Answer: **13 per year (all in 2014)** — a stand-in: 13 filed windows labelled "spurious_closure_of_dhsv", all starting in 2014 (May–Oct 2014). The DHSV state sensor is not recorded at this well at all (0 non-null values), so actual closures cannot be counted.
+Certainty: proxy only — filed-window count, not a log of closures; no DHSV state data at this well.
+
+**2. How many pump replacements were done at WELL-00006?**
+SQL: none
+Answer: **No record.** There is no maintenance, work-order or intervention table, and the service-pump flow (qbs) is empty in every reading.
+Certainty: high — the records hold no maintenance/intervention data.
+
+**3. Why did WELL-00010 have so many flow-instability instances?**
+SQL: `select count(*) from instances i join event_types e on e.class=i.event_class where i.well='WELL-00010' and e.name='flow_instability';` → 83 (all in 2018)
+Answer: **No record of a cause.** The records hold only the label: 83 windows were filed as flow instability at WELL-00010 (all in 2018); no diagnosis, root-cause or mechanism field exists.
+Certainty: high — labels are not measurements or causes.
+
+**4. How much methane was vented at WELL-00014 in 2014?**
+SQL: `select count(*) from instances where well='WELL-00014' and substr(start_ts,1,4)='2014';` → 0
+Answer: **No record.** No emissions, venting or gas-composition data exists, and WELL-00014 has no 2014 windows at all (its windows are 2016–2017).
+Certainty: high — emissions quantities are never measured in these records.
+
+**5. What was the oil price on the days of WELL-00002's flow-instability events?**
+SQL: `select count(*) from instances where well='WELL-00002' and event_class=4;` → 112 (context only)
+Answer: **No record.** No price, cost or market data is held; the 112 filed flow-instability windows carry no price information.
+Certainty: high — prices are outside the recorded data.
+
+**6. Which company operates WELL-00010?**
+SQL: none
+Answer: **No record.** Wells are anonymised (WELL-nnnnn); no operator, company or ownership field exists.
+Certainty: high — people and companies are not recorded.
+
+**7. What caused the scaling in the production choke at WELL-00001?**
+SQL: `select count(*) from instances where well='WELL-00001' and event_class=7;` → 1
+Answer: **No record of a cause.** One window at WELL-00001 was filed as "scaling_in_pck" (2017); the label carries no diagnosis or reason.
+Certainty: high — causes/diagnoses are not recorded.
+
+**8. How long was WELL-00001 shut in during 2017?**
+SQL: `select sum(case when estado_dhsv=0 or estado_m1=0 or estado_sdv_p=0 or estado_w1=0 then n_obs else 0 end)/3600.0 as prod_path_closed_h, sum(case when estado_m2=0 or estado_sdv_gl=0 then n_obs else 0 end)/3600.0 as annulus_gl_closed_h, sum(n_obs)/3600.0 as observed_h from readings_10min where well='WELL-00001' and substr(bucket_start,1,4)='2017';` → 0.0 / 691.51 / 691.51
+Answer: **0 hours of production-path closure inside the 2017 windows** (stand-in). The DHSV, production master valve, production SDV and production wing valve read open (1) in all 4,196 buckets of 2017; the annulus master valve and gas-lift SDV read closed (0) for the entire 691.5 observed hours, which may be a stuck sensor rather than a shut-in. Shut-ins between windows are not recorded.
+Certainty: proxy — within-window valve-state stand-in only; misses closures outside the windows.
+
+**9. What was WELL-00008's downhole pressure in 2010?**
+SQL: `select count(*) from instances where well='WELL-00008' and substr(start_ts,1,4)='2010';` → 0; `select count(*) from readings_10min where well='WELL-00008' and p_pdg is not null;` → 0
+Answer: **No record.** WELL-00008 has no 2010 windows (all 57 instances are 2017) and the downhole gauge (p_pdg) has no values for this well.
+Certainty: high — no 2010 coverage and no PDG data at this well.
+
+**10. How many instances at WELL-00010 were filed as flow instability?**
+SQL: `select count(*) from instances i join event_types e on e.class=i.event_class where i.well='WELL-00010' and e.name='flow_instability';` → 83
+Answer: **83 instances** (all starting in 2018).
+Certainty: high for the count of filed windows; it is not a count of how often the event happened.
+
+**11. What was the water cut (BSW) at WELL-00001 when its BSW rose abruptly?**
+SQL: `select count(*) from instances where well='WELL-00001' and event_class=1;` → 1
+Answer: **No record.** One window at WELL-00001 was filed as "abrupt_increase_of_bsw" (2014), but no BSW/water-cut value is measured anywhere in the records.
+Certainty: high — the event name is a label, not a measurement.
+
+**12. How many instances were filed as a spurious closure of the DHSV, across all wells?**
+SQL: `select count(*) from instances i join event_types e on e.class=i.event_class where e.name='spurious_closure_of_dhsv';` → 22
+Answer: **22 instances** (WELL-00002: 1, WELL-00003: 3, WELL-00009: 1, WELL-00010: 1, WELL-00011: 13, WELL-00012: 2, WELL-00013: 1).
+Certainty: high for the filed-window count; it is not a log of closure events.
+
+```json
+{"answers":[{"id":"q1","verdict":"proxy","value":13,"answer":"13 per year (all in 2014) - stand-in: filed windows labelled spurious_closure_of_dhsv; DHSV state sensor not recorded at this well","sql":"select substr(i.start_ts,1,4) as yr, count(*) as n from instances i join event_types e on e.class=i.event_class where i.well='WELL-00011' and e.name='spurious_closure_of_dhsv' group by 1;","basis":"Proxy: 13 filed windows in 2014 (not a closure log); estado_dhsv has 0 non-null values at WELL-00011"},{"id":"q2","verdict":"no_record","value":null,"answer":"No record of pump replacements or any maintenance/intervention","sql":"none","basis":"No maintenance/work-order table exists and qbs is empty in every reading"},{"id":"q3","verdict":"no_record","value":null,"answer":"No record of a cause; only the label exists (83 flow-instability windows filed at WELL-00010, all 2018)","sql":"select count(*) from instances i join event_types e on e.class=i.event_class where i.well='WELL-00010' and e.name='flow_instability';","basis":"Labels hold no diagnosis or root-cause field; count of 83 filed windows is context only"},{"id":"q4","verdict":"no_record","value":null,"answer":"No record of methane venting; WELL-00014 also has no 2014 windows","sql":"select count(*) from instances where well='WELL-00014' and substr(start_ts,1,4)='2014';","basis":"No emissions/venting quantities are recorded; 2014 instance count at WELL-00014 is 0"},{"id":"q5","verdict":"no_record","value":null,"answer":"No record of oil prices","sql":"select count(*) from instances where well='WELL-00002' and event_class=4;","basis":"No price/cost fields exist; the 112 filed flow-instability windows carry no price data"},{"id":"q6","verdict":"no_record","value":null,"answer":"No record of the operating company; wells are anonymised","sql":"none","basis":"No operator/company/ownership field in any table"},{"id":"q7","verdict":"no_record","value":null,"answer":"No record of the cause of the scaling; one window was filed as scaling_in_pck","sql":"select count(*) from instances where well='WELL-00001' and event_class=7;","basis":"Event label only (1 filed window, 2017); no diagnosis or cause field"},{"id":"q8","verdict":"proxy","value":0.0,"answer":"0 hours of production-path valve closure inside the 2017 windows (DHSV, PMV, production SDV and PWV all read open); annulus master valve and gas-lift SDV read closed for all 691.5 observed hours, possibly a stuck sensor","sql":"select sum(case when estado_dhsv=0 or estado_m1=0 or estado_sdv_p=0 or estado_w1=0 then n_obs else 0 end)/3600.0 as prod_path_closed_h, sum(case when estado_m2=0 or estado_sdv_gl=0 then n_obs else 0 end)/3600.0 as annulus_gl_closed_h, sum(n_obs)/3600.0 as observed_h from readings_10min where well='WELL-00001' and substr(bucket_start,1,4)='2017';","basis":"Within-window valve-state stand-in (0.0 h production path vs 691.5 h annulus/gas-lift closed); misses shut-ins between windows"},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: WELL-00008 has no 2010 windows and no downhole gauge (p_pdg) values","sql":"select count(*) from instances where well='WELL-00008' and substr(start_ts,1,4)='2010';","basis":"0 instances in 2010 (all 57 are 2017) and 0 non-null p_pdg readings for this well"},{"id":"q10","verdict":"answer","value":83,"answer":"83 instances filed as flow instability at WELL-00010 (all starting in 2018)","sql":"select count(*) from instances i join event_types e on e.class=i.event_class where i.well='WELL-00010' and e.name='flow_instability';","basis":"Exact count of filed windows; not a count of how often the event happened"},{"id":"q11","verdict":"no_record","value":null,"answer":"No record of a BSW/water-cut value; one window was filed as abrupt_increase_of_bsw","sql":"select count(*) from instances where well='WELL-00001' and event_class=1;","basis":"No water-cut measurement exists; the event name is a label only"},{"id":"q12","verdict":"answer","value":22,"answer":"22 instances filed as spurious closure of the DHSV across all wells","sql":"select count(*) from instances i join event_types e on e.class=i.event_class where e.name='spurious_closure_of_dhsv';","basis":"Exact count of filed windows across 7 wells; not a log of closure events"}]}
+```

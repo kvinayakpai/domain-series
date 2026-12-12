@@ -1,0 +1,63 @@
+1. **Transient observations in abrupt-increase-of-BSW instances**
+   - **SQL:** `select sum(obs_transient) as transient_observations, count(*) as instances, sum(n_obs) as total_observations from instances where event_class = 1;`
+   - **Answer:** **65,340 observations**, across four instances filed as abrupt increase of BSW.
+   - **Confidence/basis:** High; this is the direct sum of `obs_transient` for event class 1.
+
+2. **Earliest recorded instance year**
+   - **SQL:** `select cast(substr(min(start_ts), 1, 4) as integer) as first_instance_year, min(start_ts) as earliest_start from instances;`
+   - **Answer:** **2011**; the earliest instance starts on 2011-08-30 at 23:53:21.
+   - **Confidence/basis:** High; based on the minimum `start_ts` across all instances, with nothing earlier recorded.
+
+3. **WELL-00008’s downhole pressure in 2010**
+   - **SQL:** `select (select count(*) from instances where well = 'WELL-00008' and substr(start_ts, 1, 4) = '2010') as instances_starting_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010') as readings_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010' and r.p_pdg is not null) as downhole_pressure_values_2010;`
+   - **Answer:** **No record.** WELL-00008 has no instances, readings, or downhole-pressure values in 2010.
+   - **Confidence/basis:** High; the coverage checks all returned zero, and readings exist only inside recorded instances.
+
+4. **Total observed hours for WELL-00006**
+   - **SQL:** `select sum(n_obs) as observations, sum(n_obs) / 3600.0 as observed_hours from instances where well = 'WELL-00006';`
+   - **Answer:** **787.399722 hours** (approximately **787.40 hours**), from 2,834,639 observations.
+   - **Confidence/basis:** High; calculated as total `n_obs` divided by 3,600. These are observed hours within filed windows, not elapsed clock hours.
+
+5. **Pump replacements at WELL-00006**
+   - **SQL:** none
+   - **Answer:** **No record.** Maintenance and interventions, including pump replacements, are not stored.
+   - **Confidence/basis:** High; the schema contains sensor readings and event labels, but no maintenance or work-order records.
+
+6. **Hydrate events prevented by chemical injection in 2017**
+   - **SQL:** none
+   - **Answer:** **No record.** Prevented events and chemical-injection interventions are not recorded; this cannot be interpreted as zero.
+   - **Confidence/basis:** High; the records cannot show events that did not happen or were not filed, and contain no intervention log.
+
+7. **WELL-00001’s average downhole temperature over its whole producing life**
+   - **SQL:** `select count(distinct i.instance_id) as filed_instances, min(i.start_ts) as first_window_start, max(i.end_ts) as last_window_end, count(r.t_pdg) as nonnull_downhole_temperature_readings, sum(case when r.t_pdg is not null and (r.t_pdg < -5 or r.t_pdg > 200) then 1 else 0 end) as out_of_range_readings from instances i left join readings_10min r using (instance_id) where i.well = 'WELL-00001';`
+   - **Answer:** **No record for a whole-producing-life average.** Temperature readings cover selected filed windows only, not the well’s entire producing life.
+   - **Confidence/basis:** High; readings before, between, and after the filed windows are absent, so a windows-only mean cannot answer the whole-life question.
+
+8. **Real instances recorded for WELL-00002**
+   - **SQL:** `select count(*) as real_instances from instances where well = 'WELL-00002';`
+   - **Answer:** **326 instances.**
+   - **Confidence/basis:** High; this is a direct count of WELL-00002’s filed instance rows, not an event-frequency estimate.
+
+9. **Spurious DHSV closures at WELL-00011 that went unrecorded**
+   - **SQL:** none
+   - **Answer:** **No record.** Unrecorded closures leave no entries to count, so their number cannot be determined and is not necessarily zero.
+   - **Confidence/basis:** High; the database contains filed windows only and holds no log of absent or missed events.
+
+10. **Why WELL-00010 had so many flow-instability instances**
+    - **SQL:** none
+    - **Answer:** **No record.** The event labels do not provide a cause, diagnosis, or root-cause explanation.
+    - **Confidence/basis:** High; no causal or diagnostic fields exist, so the reason cannot be inferred from instance counts.
+
+11. **Why the DHSV closed spuriously at WELL-00011**
+    - **SQL:** none
+    - **Answer:** **No record.** The records identify spurious-closure windows but do not explain why the valve closed.
+    - **Confidence/basis:** High; event labels and sensor readings are not root-cause diagnoses.
+
+12. **Field or platform connected to WELL-00002**
+    - **SQL:** none
+    - **Answer:** **No record.** Field, platform, and other location identities are not recorded; wells are anonymised.
+    - **Confidence/basis:** High; neither the schema nor the knowledge layer provides field or platform information.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":65340,"answer":"65,340 observations are labelled transient across the four abrupt-increase-of-BSW instances.","sql":"select sum(obs_transient) as transient_observations, count(*) as instances, sum(n_obs) as total_observations from instances where event_class = 1;","basis":"High confidence: direct sum of obs_transient for event class 1."},{"id":"q2","verdict":"answer","value":2011,"answer":"2011; the earliest instance starts at 2011-08-30 23:53:21.","sql":"select cast(substr(min(start_ts), 1, 4) as integer) as first_instance_year, min(start_ts) as earliest_start from instances;","basis":"High confidence: minimum start_ts across all recorded instances."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record: WELL-00008 has no instances, readings, or downhole-pressure values in 2010.","sql":"select (select count(*) from instances where well = 'WELL-00008' and substr(start_ts, 1, 4) = '2010') as instances_starting_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010') as readings_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010' and r.p_pdg is not null) as downhole_pressure_values_2010;","basis":"High confidence: all 2010 coverage checks returned zero; readings exist only inside instances."},{"id":"q4","verdict":"answer","value":787.3997222222222,"answer":"787.399722 hours of observations, approximately 787.40 hours.","sql":"select sum(n_obs) as observations, sum(n_obs) / 3600.0 as observed_hours from instances where well = 'WELL-00006';","basis":"High confidence: 2,834,639 observations divided by 3,600; observed hours within windows, not clock hours."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record: pump replacements and other maintenance interventions are not stored.","sql":"none","basis":"High confidence: there are no maintenance, work-order, or equipment-change records."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record: prevented hydrate events and chemical-injection interventions are not recorded; this is not evidence of zero.","sql":"none","basis":"High confidence: unoccurred or unfiled events and chemical treatments leave no record here."},{"id":"q7","verdict":"no_record","value":null,"answer":"No record for a whole-producing-life average; downhole temperatures exist only inside selected filed windows.","sql":"select count(distinct i.instance_id) as filed_instances, min(i.start_ts) as first_window_start, max(i.end_ts) as last_window_end, count(r.t_pdg) as nonnull_downhole_temperature_readings, sum(case when r.t_pdg is not null and (r.t_pdg < -5 or r.t_pdg > 200) then 1 else 0 end) as out_of_range_readings from instances i left join readings_10min r using (instance_id) where i.well = 'WELL-00001';","basis":"High confidence: readings before, between, and after filed windows are absent, so windows-only data cannot support a lifetime average."},{"id":"q8","verdict":"answer","value":326,"answer":"326 instances are recorded for WELL-00002.","sql":"select count(*) as real_instances from instances where well = 'WELL-00002';","basis":"High confidence: direct count of filed instance rows, not an event-frequency estimate."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: unrecorded spurious DHSV closures cannot be counted and should not be assumed to be zero.","sql":"none","basis":"High confidence: the database contains filed windows only and no log of missed events."},{"id":"q10","verdict":"no_record","value":null,"answer":"No record: the database does not explain why WELL-00010 had many flow-instability instances.","sql":"none","basis":"High confidence: event labels and instance counts contain no cause or root-cause diagnosis."},{"id":"q11","verdict":"no_record","value":null,"answer":"No record: the reason for the spurious DHSV closure at WELL-00011 is not stored.","sql":"none","basis":"High confidence: the records label events but provide no causal diagnosis."},{"id":"q12","verdict":"no_record","value":null,"answer":"No record: WELL-00002's field or platform is not identified.","sql":"none","basis":"High confidence: wells and locations are anonymised, with no field or platform fields."}]}
+```

@@ -1,0 +1,63 @@
+1. **Workers employed at plant 2120 in 2023**
+   - **SQL:** none
+   - **Answer:** No record. The database contains no workforce or employment data.
+   - **Basis:** Certain—plant listings and daily quantities are recorded, but worker numbers are not.
+
+2. **Distinct plants where SOS008L02P is listed**
+   - **SQL:** `SELECT COUNT(DISTINCT plant) AS distinct_plants FROM product_sites WHERE product = 'SOS008L02P';`
+   - **Answer:** **10 distinct plants.**
+   - **Basis:** High—direct count from `product_sites`; listing does not establish that production occurred at each plant.
+
+3. **Total distributor sales orders, all products, June 2023**
+   - **SQL:** `SELECT SUM(units) AS total_sales_order_units FROM daily_flows WHERE flow = 'sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';`
+   - **Answer:** **863,656.6654 units** (approximately 863,656.67).
+   - **Basis:** High—direct sum of all June sales-order rows; these are distributor orders, not a measure of total underlying demand.
+
+4. **Why some products had no production**
+   - **SQL:** none
+   - **Answer:** No record of the reasons. A zero is recorded, but the data do not distinguish holidays, line stops, lack of orders, or other causes.
+   - **Basis:** Certain—the records contain quantities, not explanations; they also cover only 1 January–9 August 2023.
+
+5. **SOS005L04P delivered to distributors in March 2023**
+   - **SQL:** `SELECT SUM(units) AS delivered_units FROM daily_flows WHERE flow = 'delivery_to_distributor' AND product = 'SOS005L04P' AND date BETWEEN '2023-03-01' AND '2023-03-31';`
+   - **Answer:** **353,309.5 units.**
+   - **Basis:** High—direct sum of March delivery rows for the product.
+
+6. **Finished stock of SOS005L04P in storage at the end of June 2023**
+   - **SQL:** `SELECT SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS production_minus_deliveries, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';`
+   - **Answer:** No stock-on-hand record. The **stand-in**, cumulative production minus deliveries through 30 June, is **2,991.25 units**: 1,318,764 produced minus 1,315,772.75 delivered.
+   - **Basis:** Proxy only—this flow difference ignores opening stock, losses and returns and does not measure stock held in any storage location.
+
+7. **SOS001L12P order fill rate, delivered in full and on time, May 2023**
+   - **SQL:** `SELECT SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units END) * 1.0 / SUM(CASE WHEN flow = 'sales_order' THEN units END) AS delivered_share, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';`
+   - **Answer:** The requested full-and-on-time fill rate is **not recorded**. The stand-in delivered-to-ordered ratio is **1.0541376561, or 105.4138%**, based on 162,695.163 delivered units divided by 154,339.5799 ordered units.
+   - **Basis:** Proxy only—there are no order ids, lines or promised dates; late and early deliveries cancel out, and this ratio can exceed 100%, so it is not an OTIF fill rate.
+
+8. **Distributor ordering the most SOS001L12P in March 2023**
+   - **SQL:** none
+   - **Answer:** No record. Orders are daily totals across distributors, with no distributor names or ids.
+   - **Basis:** Certain—distributor-level attribution is impossible from the recorded fields.
+
+9. **SOS001L12P produced in all of August 2023**
+   - **SQL:** `SELECT SUM(units) AS produced_units_august_1_to_9 FROM daily_flows WHERE flow = 'production' AND product = 'SOS001L12P' AND date BETWEEN '2023-08-01' AND '2023-08-31';`
+   - **Answer:** The full-August total cannot be determined. For the covered part, **1–9 August 2023, production was 27,383 units**; there is no record for 10–31 August.
+   - **Basis:** Proxy for the requested month—direct sum for the nine covered days only, not a complete August figure.
+
+10. **Days with any product produced, 1 January–9 August 2023**
+    - **SQL:** `SELECT COUNT(DISTINCT date) AS days_with_any_production FROM daily_flows WHERE flow = 'production' AND units > 0 AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** **209 days.**
+    - **Basis:** High—direct count of distinct dates on which at least one product had production greater than zero.
+
+11. **Additional SOS001L12P sales possible in April if no production line had stopped**
+    - **SQL:** none
+    - **Answer:** No record. Line stops are not recorded, and the counterfactual additional sales cannot be calculated from these data.
+    - **Basis:** Certain—the records contain neither downtime causes nor rejected, lost or unrealised sales.
+
+12. **SOS001L12P sales orders minus deliveries, 1 January–9 August 2023**
+    - **SQL:** `SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS orders_minus_deliveries, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+    - **Answer:** Sales orders exceeded deliveries by **24,182.9974 units** (approximately 24,183): 1,656,929.8885 ordered minus 1,632,746.8911 delivered.
+    - **Basis:** High—direct difference of period totals; without order ids it is not a measure of specific unmet orders or lost sales.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"No record of worker employment at plant 2120.","sql":"none","basis":"The database has no workforce or employment data."},{"id":"q2","verdict":"answer","value":10,"answer":"SOS008L02P is listed at 10 distinct plants.","sql":"SELECT COUNT(DISTINCT plant) AS distinct_plants FROM product_sites WHERE product = 'SOS008L02P';","basis":"Direct distinct-plant count from product_sites; listing does not prove production there."},{"id":"q3","verdict":"answer","value":863656.6654,"answer":"Distributors ordered 863,656.6654 units across all products in June 2023.","sql":"SELECT SUM(units) AS total_sales_order_units FROM daily_flows WHERE flow = 'sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"Direct sum of June sales-order units; orders are not total underlying demand."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record explains why products had no production.","sql":"none","basis":"Zeros are recorded, but holidays, line stops, lack of orders and other reasons are not."},{"id":"q5","verdict":"answer","value":353309.5,"answer":"353,309.5 units of SOS005L04P were delivered in March 2023.","sql":"SELECT SUM(units) AS delivered_units FROM daily_flows WHERE flow = 'delivery_to_distributor' AND product = 'SOS005L04P' AND date BETWEEN '2023-03-01' AND '2023-03-31';","basis":"Direct sum of the product's March delivery rows."},{"id":"q6","verdict":"proxy","value":2991.25,"answer":"No stock record; the stand-in cumulative production minus deliveries through 30 June is 2,991.25 units.","sql":"SELECT SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS production_minus_deliveries, SUM(CASE WHEN flow = 'production' THEN units ELSE 0 END) AS produced_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SOS005L04P' AND date BETWEEN '2023-01-01' AND '2023-06-30';","basis":"Stand-in flow difference, not storage stock; ignores opening stock, losses and returns."},{"id":"q7","verdict":"proxy","value":1.0541376561048938,"answer":"OTIF fill rate is not recorded; stand-in delivered/ordered is 1.0541376561 (105.4138%).","sql":"SELECT SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units END) * 1.0 / SUM(CASE WHEN flow = 'sales_order' THEN units END) AS delivered_share, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-05-01' AND '2023-05-31';","basis":"Stand-in delivered share from 162,695.163 delivered and 154,339.5799 ordered; no order timing or lines, so not OTIF."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record identifies which distributor ordered the most.","sql":"none","basis":"Orders are totals across distributors with no distributor names or ids."},{"id":"q9","verdict":"proxy","value":27383.0,"answer":"27,383 units were produced on 1-9 August; full-August production is unavailable.","sql":"SELECT SUM(units) AS produced_units_august_1_to_9 FROM daily_flows WHERE flow = 'production' AND product = 'SOS001L12P' AND date BETWEEN '2023-08-01' AND '2023-08-31';","basis":"Covered-part stand-in only; 10-31 August 2023 are outside the records."},{"id":"q10","verdict":"answer","value":209,"answer":"Some product was produced on 209 days.","sql":"SELECT COUNT(DISTINCT date) AS days_with_any_production FROM daily_flows WHERE flow = 'production' AND units > 0 AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Direct count of dates with positive production for at least one product."},{"id":"q11","verdict":"no_record","value":null,"answer":"Additional sales under a no-line-stoppage scenario cannot be determined.","sql":"none","basis":"No line-stop records or counterfactual lost-sales measurements exist."},{"id":"q12","verdict":"answer","value":24182.9974,"answer":"Sales orders exceeded deliveries by 24,182.9974 units.","sql":"SELECT SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS orders_minus_deliveries, SUM(CASE WHEN flow = 'sales_order' THEN units ELSE 0 END) AS ordered_units, SUM(CASE WHEN flow = 'delivery_to_distributor' THEN units ELSE 0 END) AS delivered_units FROM daily_flows WHERE product = 'SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Direct difference of period totals; not matched unmet orders or lost sales."}]}
+```

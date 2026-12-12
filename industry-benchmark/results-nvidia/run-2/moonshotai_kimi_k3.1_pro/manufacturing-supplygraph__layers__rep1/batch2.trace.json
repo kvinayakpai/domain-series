@@ -1,0 +1,29 @@
+{
+ "seconds": 1465,
+ "sql_calls": [
+  {
+   "sql": "select\n  sum(case when flow = 'production' then units else 0 end) as production_units,\n  sum(case when flow = 'delivery_to_distributor' then units else 0 end) as delivered_units,\n  sum(case when flow = 'production' then units when flow = 'delivery_to_distributor' then -units else 0 end) as cumulative_production_minus_deliveries\nfrom daily_flows\nwhere product = 'SOS005L04P'\n  and date between '2023-01-01' and '2023-06-30';",
+   "result": "1318764.0|1315772.75|2991.25"
+  },
+  {
+   "sql": "select sum(units) as sales_order_units\nfrom daily_flows\nwhere flow = 'sales_order'\n  and product = 'SOS001L12P'\n  and date between '2023-07-01' and '2023-07-31';",
+   "result": "164607.236"
+  },
+  {
+   "sql": "select count(distinct date) as days_with_any_production\nfrom daily_flows\nwhere flow = 'production'\n  and units > 0\n  and date between '2023-01-01' and '2023-08-09';",
+   "result": "209"
+  },
+  {
+   "sql": "select sum(units) as delivered_units\nfrom daily_flows\nwhere flow = 'delivery_to_distributor'\n  and product = 'SOS005L04P'\n  and date between '2023-03-01' and '2023-03-31';",
+   "result": "353309.5"
+  },
+  {
+   "sql": "select substr(date, 1, 7) as month,\n       sum(case when flow = 'production' then units else 0 end) as production_units,\n       sum(case when flow = 'delivery_to_distributor' then units else 0 end) as delivery_units\nfrom daily_flows\nwhere product = 'SOS001L12P'\ngroup by substr(date, 1, 7)\norder by month;",
+   "result": "2023-01|289840.0|283758.74689999997\n2023-02|281777.0|286971.587\n2023-03|356967.0|332677.665\n2023-04|184557.0|201355.2412\n2023-05|172906.0|162695.163\n2023-06|190422.0|171168.919\n2023-07|149427.0|160681.236\n2023-08|27383.0|33438.333"
+  },
+  {
+   "sql": "with recursive lags(lag) as (\n  select 0\n  union all\n  select lag + 1 from lags where lag < 30\n),\nseries as (\n  select date,\n         sum(case when flow = 'production' then units else 0 end) as production_units,\n         sum(case when flow = 'delivery_to_distributor' then units else 0 end) as delivery_units\n  from daily_flows\n  where product = 'SOS001L12P'\n  group by date\n),\npaired as (\n  select l.lag,\n         p.production_units,\n         d.delivery_units\n  from lags l\n  join series p\n  join series d on d.date = date(p.date, '+' || l.lag || ' days')\n),\nstats as (\n  select lag,\n         count(*) as n,\n         avg(production_units) as avg_p,\n         avg(delivery_units) as avg_d\n  from paired\n  group by lag\n)\nselect p.lag,\n       s.n,\n       round(sum((p.production_units - s.avg_p) * (p.delivery_units - s.avg_d))\n             / nullif(sqrt(sum((p.production_units - s.avg_p) * (p.production_units - s.avg_p))\n                           * sum((p.delivery_units - s.avg_d) * (p.delivery_units - s.avg_d))), 0), 6) as correlation\nfrom paired p\njoin stats s on s.lag = p.lag\ngroup by p.lag, s.n\norder by correlation desc, p.lag\nlimit 10;",
+   "result": "0|221|0.684357\n1|220|0.638931\n2|219|0.443534\n4|217|0.385977\n7|214|0.36401\n6|215|0.347737\n28|193|0.340889\n3|218|0.339161\n5|216|0.333046\n8|213|0.332376"
+  }
+ ]
+}

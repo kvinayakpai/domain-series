@@ -99,9 +99,16 @@ Claude, as subagents, two repeats per dataset, 144 answers:
 | Answerable questions right | 43 of 44 | 44 of 44 | 44 of 44 |
 
 Claude was near the ceiling already, so the layers change little for it: they stop the stand-ins being passed off,
-and every stand-in it gave was one the registry allows. The question the layers are for is whether they stop the
-models that did make up answers. That needs the NVIDIA runs: five models, two datasets, one condition, two repeats,
-20 cells, on the same workflow as before with `condition: layers`.
+and every stand-in it gave was one the registry allows.
+
+### The NVIDIA models with the layers
+
+The question the layers are for is whether they stop the models that did make up answers. They did, in these runs:
+with the layers, none of the five NVIDIA-hosted models made up an answer (0 of 350 unanswerable questions answered),
+against 56 of 625 without them (Nemotron Ultra 14, Nemotron Lightning 16, MiniMax 22, Mistral 4, Kimi 0). They did
+not make the weaker models better at the answerable questions: Nemotron Lightning still got 10 of its 36 answered
+controls wrong. Mistral and Kimi left 48 and 24 of 144 questions unanswered by running out of queries. Details:
+[results-nvidia](results-nvidia/README.md).
 
 ## Cross-checks between records (the reported-against-observed half)
 

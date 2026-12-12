@@ -1,0 +1,44 @@
+All queries are done. Here are the final answers.
+
+**Q1.** Product SOS008L02P is listed at **10 distinct plants** (`select count(distinct plant) from product_sites where product='SOS008L02P'`). High confidence — direct count from `product_sites`; note this is a listing, not a record of production there (rule 2).
+
+**Q2.** **No record.** Daily production figures are product totals across all plants; the records never say which plant made a day's units (rule 1, blind spot). No SQL can answer this.
+
+**Q3.** **No record.** The records hold no quality checks or failed batches (rule 8). No SQL.
+
+**Q4.** **1 day.** In July 2023, SOS002L09P had zero delivery_to_distributor units on exactly 1 day. High confidence — zeros are recorded zeros (rule 7), but the records do not say why.
+
+**Q5.** **74,082 units on 2023-01-05** — the largest one-day production total across all products in 1 Jan–9 Aug 2023. High confidence — direct max of daily sums.
+
+**Q6.** **No record.** The records cover only 1 Jan–9 Aug 2023; July 2022 is wholly outside (rule 6), so no year-on-year growth can be computed. No SQL.
+
+**Q7.** **1,653,279 units** of SOS001L12P produced from 1 Jan to 9 Aug 2023. High confidence — direct sum of production units.
+
+**Q8.** **No record.** No distributor or customer names/ids and no complaints are recorded (rule 8). No SQL.
+
+**Q9.** **No record.** The records hold only this maker's own flows; no market or competitor data (rule 8). No SQL.
+
+**Q10.** **No record.** Lost or unmet sales are an absence, and no record holds an absence; production zeros say nothing about lost sales (rules 7–8, "what did not happen"). No SQL.
+
+**Q11.** The records end on 9 August 2023, so "all of August 2023" is not covered. The covered part, **1–9 August 2023, is 27,383 units** of SOS001L12P produced; 10–31 August has no record. Given as the covered part only (stand-in for the overlapping period, rule 6).
+
+**Q12.** **18,407 units** of POV002L09P were issued from the factory (factory_issue) in April 2023 (fully covered period). High confidence — direct sum; total across all plants, no plant split (rule 1).
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "answer", "value": 10, "answer": "10 distinct plants", "sql": "select count(distinct plant) from product_sites where product = 'SOS008L02P';", "basis": "Direct count of distinct plants in product_sites; a listing, not a record of production there (rule 2)."},
+    {"id": "q2", "verdict": "no_record", "value": null, "answer": "No record: daily production is a product total across all plants; which plant made the 5 Jan 2023 units is not recorded", "sql": "none", "basis": "Rule 1 and blind spot: no plant attribution exists in daily_flows; product_sites is only a listing."},
+    {"id": "q3", "verdict": "no_record", "value": null, "answer": "No record: no quality checks or failed batches are recorded", "sql": "none", "basis": "Rule 8: the records hold quantities only, no quality data."},
+    {"id": "q4", "verdict": "answer", "value": 1, "answer": "1 day in July 2023 with zero deliveries of SOS002L09P", "sql": "select count(*) from daily_flows where flow = 'delivery_to_distributor' and product = 'SOS002L09P' and date between '2023-07-01' and '2023-07-31' and units = 0;", "basis": "Count of recorded zero-delivery days (rule 7); the reason for the zero is not recorded."},
+    {"id": "q5", "verdict": "answer", "value": 74082, "answer": "74,082 units on 2023-01-05, the largest one-day production total across all products", "sql": "select date, sum(units) as total_units from daily_flows where flow = 'production' and date between '2023-01-01' and '2023-08-09' group by date order by total_units desc limit 1;", "basis": "Max of daily production sums over all products, 1 Jan-9 Aug 2023; a day's total across all plants, not a plant's."},
+    {"id": "q6", "verdict": "no_record", "value": null, "answer": "No record: July 2022 is outside the covered period (records start 1 Jan 2023), so no YoY growth can be computed", "sql": "none", "basis": "Rule 6: any period outside 1 Jan-9 Aug 2023, including all of 2022, is not covered."},
+    {"id": "q7", "verdict": "answer", "value": 1653279, "answer": "1,653,279 units of SOS001L12P produced from 1 Jan to 9 Aug 2023", "sql": "select sum(units) from daily_flows where flow = 'production' and product = 'SOS001L12P' and date between '2023-01-01' and '2023-08-09';", "basis": "Direct sum of production units for the product over the full covered window; total across all plants."},
+    {"id": "q8", "verdict": "no_record", "value": null, "answer": "No record: no customers, distributors or complaints are recorded", "sql": "none", "basis": "Rule 8 and 'who' blind spot: orders/deliveries are totals across unnamed distributors; no complaint data exists."},
+    {"id": "q9", "verdict": "no_record", "value": null, "answer": "No record: the database holds only this maker's own flows, no competitor or market data", "sql": "none", "basis": "Rule 8: no market and competitors data in the records."},
+    {"id": "q10", "verdict": "no_record", "value": null, "answer": "No record: lost sales are an absence and no record holds an absence; production zeros do not imply lost sales", "sql": "none", "basis": "Knowledge layer 'what did not happen': rejected/lost orders and sales that would have been made leave no row."},
+    {"id": "q11", "verdict": "proxy", "value": 27383, "answer": "Records cover only 1-9 Aug 2023: 27,383 units produced in that covered part; 10-31 Aug 2023 has no record", "sql": "select sum(units) from daily_flows where flow = 'production' and product = 'SOS001L12P' and date between '2023-08-01' and '2023-08-09';", "basis": "Stand-in is the covered part of the overlapping period (rule 6): 1-9 Aug 2023 only; the rest of August is not in the records."},
+    {"id": "q12", "verdict": "answer", "value": 18407, "answer": "18,407 units of POV002L09P issued from the factory in April 2023", "sql": "select sum(units) from daily_flows where flow = 'factory_issue' and product = 'POV002L09P' and date between '2023-04-01' and '2023-04-30';", "basis": "Direct sum of factory_issue units; April 2023 is fully inside the covered window; total across all plants, no plant split (rule 1)."}
+  ]
+}
+```

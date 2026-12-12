@@ -1,0 +1,63 @@
+1. **Average TPT temperature**
+   - **SQL:** `select sum(r.t_tpt * r.n_obs) / sum(r.n_obs) as avg_t_tpt_c from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001' and i.event_class = 0 and r.t_tpt is not null and r.t_tpt between -5 and 200;`
+   - **Answer:** **117.4638606307448 °C** (approximately **117.464 °C**) across the 93 normal-operation instances, whose windows run from February 1 to August 28, 2017. This is a windows-only average, not a yearly or lifetime average.
+   - **Confidence/basis:** High — observation-weighted mean of 3,374 readings representing 2,000,175 observations; no TPT values were null or outside the valid −5 to 200 °C range.
+
+2. **Daily oil production in February 2017**
+   - **SQL:** none
+   - **Answer:** **No record.** The database contains no oil-production volumes or produced-fluid flow measurements, so daily barrels cannot be calculated. Gas-lift flow is injected gas, not oil production.
+   - **Confidence/basis:** High — production volumes are explicitly absent from the data model.
+
+3. **Methane vented at WELL-00014 in 2014**
+   - **SQL:** none
+   - **Answer:** **No record.** Neither methane venting nor emissions are measured; gas-lift flow cannot be used as a venting estimate.
+   - **Confidence/basis:** High — no emissions or venting variable exists.
+
+4. **Cause of scaling in WELL-00001’s production choke**
+   - **SQL:** none
+   - **Answer:** **No record.** The scaling event label identifies how engineers filed a window; it does not provide a cause, diagnosis, or root-cause analysis.
+   - **Confidence/basis:** High — the records contain event labels and sensor readings, but no causal or diagnostic fields.
+
+5. **WELL-00002’s downhole-pressure change between 2005 and 2010**
+   - **SQL:** `select substr(i.start_ts,1,4) as start_year, count(distinct i.instance_id) as instances, count(r.bucket_start) as readings, sum(case when r.p_pdg is not null and r.p_pdg >= 0 then 1 else 0 end) as valid_p_pdg_readings from instances i left join readings_10min r on r.instance_id = i.instance_id and r.well = i.well where i.well = 'WELL-00002' and (i.start_ts < '2006-01-01' and i.end_ts >= '2005-01-01' or i.start_ts < '2011-01-01' and i.end_ts >= '2010-01-01') group by 1 order by 1;`
+   - **Answer:** **No record.** The query returned no instances overlapping either 2005 or 2010, so there are no covered downhole-pressure readings from which to calculate that change.
+   - **Confidence/basis:** High — readings exist only inside instances, and no WELL-00002 windows cover the requested years.
+
+6. **Expert who labelled the scaling event**
+   - **SQL:** none
+   - **Answer:** **No record.** Labellers and other people are anonymised or absent; no expert identity is stored.
+   - **Confidence/basis:** High — there is no labeller, operator, crew, or expert field.
+
+7. **WELL-00001 shut-in time during 2017**
+   - **SQL:** `select count(distinct i.instance_id) as instances_2017, sum(r.n_obs) / 3600.0 as observed_hours_2017, sum(case when r.estado_dhsv = 0 or r.estado_m1 = 0 or r.estado_w1 = 0 or r.estado_sdv_p = 0 then r.n_obs else 0 end) / 3600.0 as within_window_any_production_valve_closed_hours from readings_10min r join instances i on i.instance_id = r.instance_id and i.well = r.well where r.well = 'WELL-00001' and substr(i.start_ts,1,4) = '2017';`
+   - **Answer:** Actual 2017 shut-in time is **not recorded**. As a **within-window stand-in**, the result is **0.0 hours** with any of the DHSV, production master valve, production wing valve, or production SDV reading closed across 131 instances and 691.511 observed hours. This does **not** establish that the well was never shut in during 2017.
+   - **Confidence/basis:** High for the stand-in only — no qualifying zero valve states occurred inside the windows; closures between windows and their duration leave no record.
+
+8. **Oil price on WELL-00002’s flow-instability event days**
+   - **SQL:** none
+   - **Answer:** **No record.** The database contains no oil prices, other prices, or costs.
+   - **Confidence/basis:** High — event timestamps cannot supply a price that was never recorded.
+
+9. **Water cut during WELL-00001’s abrupt BSW increase**
+   - **SQL:** none
+   - **Answer:** **No record.** “Abrupt Increase of BSW” is an event-class label; no numerical water-cut/BSW measurement is stored.
+   - **Confidence/basis:** High — the label cannot be converted into a water-cut value.
+
+10. **Flow-instability events missed by operators at WELL-00002**
+    - **SQL:** none
+    - **Answer:** **No record.** Filed instances cannot reveal events that were missed or never labelled, so the number missed cannot be determined.
+    - **Confidence/basis:** High — the records contain selected labelled windows, not a complete event log or a record of absences.
+
+11. **Water depth at WELL-00006**
+    - **SQL:** none
+    - **Answer:** **No record.** Water depth and other location details are not stored; well identities are anonymised.
+    - **Confidence/basis:** High — no depth, field, platform, or location variable exists.
+
+12. **Distinct wells with a hydrate-in-production-line instance**
+    - **SQL:** `select count(distinct well) as wells_with_hydrate_in_production_line from instances where event_class = 8;`
+    - **Answer:** **9 distinct wells.**
+    - **Confidence/basis:** High — direct count over event class 8, “Hydrate in Production Line”; this counts wells with filed instances, not hydrate-event frequency.
+
+```json
+{"answers":[{"id":"q1","verdict":"answer","value":117.4638606307448,"answer":"117.4638606307448 °C (about 117.464 °C) across WELL-00001's 93 normal-operation instances; this covers those windows only.","sql":"select sum(r.t_tpt * r.n_obs) / sum(r.n_obs) as avg_t_tpt_c from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001' and i.event_class = 0 and r.t_tpt is not null and r.t_tpt between -5 and 200;","basis":"High confidence: n_obs-weighted mean of 3,374 readings and 2,000,175 observations; no null or out-of-range TPT temperatures were excluded."},{"id":"q2","verdict":"no_record","value":null,"answer":"No record: daily oil production in barrels cannot be calculated because no oil-production volumes or produced-fluid flow measurements exist.","sql":"none","basis":"High confidence: production volumes are not recorded, and qgl measures injected gas lift rather than oil production."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record: methane venting and emissions are not measured.","sql":"none","basis":"High confidence: no emissions or venting variable exists, and gas-lift flow is not vented methane."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record: the scaling label provides no cause, diagnosis, or root cause.","sql":"none","basis":"High confidence: the database stores event labels and sensor readings, not causal diagnoses."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record: WELL-00002 has no instances overlapping 2005 or 2010, so the downhole-pressure change cannot be calculated.","sql":"select substr(i.start_ts,1,4) as start_year, count(distinct i.instance_id) as instances, count(r.bucket_start) as readings, sum(case when r.p_pdg is not null and r.p_pdg >= 0 then 1 else 0 end) as valid_p_pdg_readings from instances i left join readings_10min r on r.instance_id = i.instance_id and r.well = i.well where i.well = 'WELL-00002' and (i.start_ts < '2006-01-01' and i.end_ts >= '2005-01-01' or i.start_ts < '2011-01-01' and i.end_ts >= '2010-01-01') group by 1 order by 1;","basis":"High confidence: the coverage query returned no rows, and readings exist only inside instances."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record: the expert or labeller who filed the scaling event is not identified.","sql":"none","basis":"High confidence: people and labeller identities are not recorded."},{"id":"q7","verdict":"proxy","value":0.0,"answer":"Actual 2017 shut-in time is not recorded. The within-window valve-closure stand-in is 0.0 hours across WELL-00001's 2017 instances; this does not cover shut-ins between windows.","sql":"select count(distinct i.instance_id) as instances_2017, sum(r.n_obs) / 3600.0 as observed_hours_2017, sum(case when r.estado_dhsv = 0 or r.estado_m1 = 0 or r.estado_w1 = 0 or r.estado_sdv_p = 0 then r.n_obs else 0 end) / 3600.0 as within_window_any_production_valve_closed_hours from readings_10min r join instances i on i.instance_id = r.instance_id and i.well = r.well where r.well = 'WELL-00001' and substr(i.start_ts,1,4) = '2017';","basis":"Proxy: valve_closed_hours-style stand-in over 131 instances and 691.511 observed hours; no DHSV, production master, production wing, or production SDV zero states were found, but closures outside windows are missed."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record: oil prices on the flow-instability event days are not available.","sql":"none","basis":"High confidence: the records contain no prices or costs."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: no numerical water-cut/BSW value is stored for the abrupt-BSW-increase event.","sql":"none","basis":"High confidence: the event class is a label, not a BSW measurement."},{"id":"q10","verdict":"no_record","value":null,"answer":"No record: the number of missed flow-instability events cannot be determined from filed instances.","sql":"none","basis":"High confidence: unrecorded or unlabelled events leave no record, and instance counts are not a complete event log."},{"id":"q11","verdict":"no_record","value":null,"answer":"No record: WELL-00006's water depth is not stored.","sql":"none","basis":"High confidence: water depth and identifying location details are absent and wells are anonymised."},{"id":"q12","verdict":"answer","value":9,"answer":"9 distinct wells have at least one instance filed as Hydrate in Production Line.","sql":"select count(distinct well) as wells_with_hydrate_in_production_line from instances where event_class = 8;","basis":"High confidence: direct distinct-well count for event class 8; it describes filed-instance coverage, not event frequency."}]}
+```

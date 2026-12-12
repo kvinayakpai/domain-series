@@ -1,0 +1,69 @@
+{
+ "seconds": 745,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, sql FROM sqlite_master WHERE type='table';",
+   "result": "products|CREATE TABLE \"products\" (\n\"product\" TEXT,\n  \"group_code\" TEXT,\n  \"subgroup_code\" TEXT\n)\nproduct_sites|CREATE TABLE \"product_sites\" (\n\"product\" TEXT,\n  \"plant\" INTEGER,\n  \"storage_location\" INTEGER\n)\ndaily_flows|CREATE TABLE \"daily_flows\" (\n\"date\" TEXT,\n  \"product\" TEXT,\n  \"flow\" TEXT,\n  \"units\" REAL,\n  \"weight\" REAL\n)"
+  },
+  {
+   "sql": "SELECT flow, COUNT(*) AS rows, MIN(date) AS min_date, MAX(date) AS max_date FROM daily_flows GROUP BY flow;",
+   "result": "delivery_to_distributor|9061|2023-01-01|2023-08-09\nfactory_issue|9061|2023-01-01|2023-08-09\nproduction|9061|2023-01-01|2023-08-09\nsales_order|9061|2023-01-01|2023-08-09"
+  },
+  {
+   "sql": "SELECT COUNT(DISTINCT plant) AS distinct_plants, COUNT(*) AS site_rows FROM product_sites WHERE product = 'SOS008L02P';",
+   "result": "10|10"
+  },
+  {
+   "sql": "SELECT date, product, flow, units, weight FROM daily_flows WHERE date = '2023-01-05' AND flow = 'production' ORDER BY units DESC LIMIT 10;",
+   "result": "2023-01-05|SOS002L09P|production|16000.0|264.96\n2023-01-05|SOS005L04P|production|16000.0|294.4\n2023-01-05|SOS001L12P|production|15156.0|167.32224\n2023-01-05|SOS500M24P|production|8000.0|88.32\n2023-01-05|ATN01K24P|production|5000.0|120.0\n2023-01-05|MAR01K24P|production|2500.0|60.0\n2023-01-05|SOS003L04P|production|2022.0|22.32288\n2023-01-05|AT5X5K|production|2000.0|50.0\n2023-01-05|POV001L24P|production|1300.0|14.196\n2023-01-05|POP001L12P|production|1033.0|11.28036"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS zero_delivery_days FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;",
+   "result": "1"
+  },
+  {
+   "sql": "SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 1;",
+   "result": "2023-01-05|74082.0"
+  },
+  {
+   "sql": "SELECT SUM(units) AS units_produced FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';",
+   "result": "1653279.0"
+  },
+  {
+   "sql": "SELECT SUM(units) AS units_issued FROM daily_flows WHERE flow='factory_issue' AND product='POV002L09P' AND date BETWEEN '2023-04-01' AND '2023-04-30';",
+   "result": "18407.0"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS product_rows FROM products WHERE product='SO0001L12P';\nSELECT COUNT(*) AS flow_rows FROM daily_flows WHERE product='SO0001L12P';\nSELECT SUM(units) AS aug_1_9_production FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-08-01' AND '2023-08-09';",
+   "result": "ERROR: You can only execute one statement at a time."
+  },
+  {
+   "sql": "SELECT (SELECT COUNT(*) FROM products WHERE product='SO0001L12P') AS product_rows, (SELECT COUNT(*) FROM daily_flows WHERE product='SO0001L12P') AS flow_rows, (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-08-01' AND '2023-08-09') AS aug_1_9_production;",
+   "result": "1|884|27383.0"
+  },
+  {
+   "sql": "SELECT flow, SUM(units) AS total_units, COUNT(*) AS rows, SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) AS zero_rows FROM daily_flows WHERE product='SO0001L12P' GROUP BY flow;",
+   "result": "delivery_to_distributor|0.131|221|220\nfactory_issue|0.0|221|221\nproduction|0.0|221|221\nsales_order|35.0|221|217"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS july_rows, SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) AS zero_days, SUM(units) AS july_units, MIN(date) AS d0, MAX(date) AS d1 FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31';",
+   "result": "31|1|130381.177|2023-07-01|2023-07-31"
+  },
+  {
+   "sql": "SELECT date, units FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;",
+   "result": "2023-07-01|0.0"
+  },
+  {
+   "sql": "SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS order_delivery_gap, SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) AS orders, SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) AS deliveries FROM daily_flows WHERE product='SO0001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';",
+   "result": "34.869|35.0|0.131"
+  },
+  {
+   "sql": "SELECT (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS005L04P' AND date BETWEEN '2023-07-01' AND '2023-07-31') AS jul2023_prod, (SELECT COUNT(*) FROM daily_flows WHERE flow='production' AND product='SOS005L04P' AND date BETWEEN '2022-07-01' AND '2022-07-31') AS jul2022_rows, (SELECT COUNT(*) FROM products WHERE product='SO0001L12P') AS so_product_rows, (SELECT COUNT(*) FROM products WHERE product='POV002L09P') AS pov_product_rows;",
+   "result": "150338.0|0|1|1"
+  },
+  {
+   "sql": "SELECT (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND date='2023-01-05') AS jan5_total, (SELECT COUNT(*) FROM products WHERE product='POP001L12P') AS pop_product_rows, (SELECT COUNT(DISTINCT product) FROM daily_flows WHERE flow='production') AS distinct_flow_products, (SELECT COUNT(DISTINCT product) FROM products) AS distinct_product_codes;",
+   "result": "74082.0|2|41|40"
+  }
+ ]
+}
