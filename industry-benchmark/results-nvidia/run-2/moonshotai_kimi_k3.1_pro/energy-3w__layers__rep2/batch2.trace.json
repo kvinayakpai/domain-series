@@ -1,0 +1,61 @@
+{
+ "seconds": 2514,
+ "sql_calls": [
+  {
+   "sql": "select name, sql from sqlite_master where type = 'table' order by name;",
+   "result": "event_types|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\ninstances|CREATE TABLE \"instances\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"event_class\" INTEGER,\n  \"start_ts\" TEXT,\n  \"end_ts\" TEXT,\n  \"n_obs\" INTEGER,\n  \"obs_normal\" INTEGER,\n  \"obs_transient\" INTEGER,\n  \"obs_steady_event\" INTEGER,\n  \"obs_no_label\" INTEGER\n)\nreadings_10min|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\""
+  },
+  {
+   "sql": "select * from event_types order by class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "select * from variables order by column;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "select sum(obs_transient) as transient_observations, count(*) as instances, sum(n_obs) as total_observations from instances where event_class = 1;",
+   "result": "65340|4|236794"
+  },
+  {
+   "sql": "select cast(substr(min(start_ts), 1, 4) as integer) as first_instance_year, min(start_ts) as earliest_start from instances;",
+   "result": "2011|2011-08-30 23:53:21"
+  },
+  {
+   "sql": "select well, event_class, instance_id, start_ts, end_ts, n_obs from instances where well in ('WELL-00001','WELL-00002','WELL-00006','WELL-00008','WELL-00010','WELL-00011') order by well, start_ts;",
+   "result": "WELL-00001|1|WELL-00001_20140124083303|2014-01-24 08:33:03|2014-01-25 01:47:30|62068\nWELL-00001|0|WELL-00001_20170201010207|2017-02-01 01:02:07|2017-02-01 07:00:00|21474\nWELL-00001|0|WELL-00001_20170201060114|2017-02-01 06:01:14|2017-02-01 12:00:00|21527\nWELL-00001|0|WELL-00001_20170201110124|2017-02-01 11:01:24|2017-02-01 17:00:00|21517\nWELL-00001|0|WELL-00001_20170201160311|2017-02-01 16:03:11|2017-02-01 22:00:00|21410\nWELL-00001|0|WELL-00001_20170201210228|2017-02-01 21:02:28|2017-02-02 03:00:00|21453\nWELL-00001|0|WELL-00001_20170202020343|2017-02-02 02:03:43|2017-02-02 08:00:00|21378\nWELL-"
+  },
+  {
+   "sql": "select well, count(*) as instances, sum(n_obs) as observations, round(sum(n_obs) / 3600.0, 6) as observed_hours, min(start_ts) as first_start, max(end_ts) as last_end, sum(case when substr(start_ts,1,4) = '2010' then 1 else 0 end) as instances_starting_2010 from instances where well in ('WELL-00001','WELL-00002','WELL-00006','WELL-00008','WELL-00010','WELL-00011') group by well order by well;",
+   "result": "WELL-00001|132|2551509|708.7525|2014-01-24 08:33:03|2017-08-28 14:56:17|0\nWELL-00002|326|5686528|1579.591111|2013-11-04 00:41:01|2017-08-13 19:58:47|0\nWELL-00006|117|2834639|787.399722|2017-02-06 21:00:31|2018-06-21 23:56:30|0\nWELL-00008|57|1213322|337.033889|2017-06-10 21:02:46|2017-09-14 16:56:38|0\nWELL-00010|89|1129563|313.7675|2017-12-18 18:01:31|2018-07-24 13:55:23|0\nWELL-00011|13|159724|44.367778|2014-05-15 08:30:00|2014-10-06 17:15:36|0"
+  },
+  {
+   "sql": "select count(*) as readings, count(r.t_pdg) as nonnull_t_pdg, sum(case when r.t_pdg is not null and (r.t_pdg < -5 or r.t_pdg > 200) then 1 else 0 end) as out_of_range_readings, sum(case when r.t_pdg is not null and r.t_pdg between -5 and 200 then r.n_obs else 0 end) as valid_observations, sum(r.t_pdg * r.n_obs) / sum(case when r.t_pdg is not null and r.t_pdg between -5 and 200 then r.n_obs else 0 end) as weighted_mean_c, min(case when r.t_pdg between -5 and 200 then r.t_pdg end) as min_valid_c, max(case when r.t_pdg between -5 and 200 then r.t_pdg end) as max_valid_c from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001';",
+   "result": "4300|4300|961|1978671|-279.6396141276094|0.0|114.76390000000002"
+  },
+  {
+   "sql": "select count(*) as instances_starting_2010, sum(case when substr(i.start_ts,1,4) = '2010' then i.n_obs else 0 end) as observations_2010, (select count(*) from readings_10min r join instances i2 using (instance_id) where i2.well = 'WELL-00008' and substr(r.bucket_start,1,4) = '2010' and r.p_pdg is not null) as downhole_pressure_readings_2010 from instances i where i.well = 'WELL-00008';",
+   "result": "57|0|0"
+  },
+  {
+   "sql": "select sum(n_obs) as observations, sum(n_obs) / 3600.0 as observed_hours from instances where well = 'WELL-00006';",
+   "result": "2834639|787.3997222222222"
+  },
+  {
+   "sql": "select count(*) as real_instances from instances where well = 'WELL-00002';",
+   "result": "326"
+  },
+  {
+   "sql": "select sum(case when r.t_pdg between -5 and 200 then r.t_pdg * r.n_obs else 0 end) / sum(case when r.t_pdg between -5 and 200 then r.n_obs else 0 end) as windows_only_weighted_mean_c, sum(case when r.t_pdg is not null and (r.t_pdg < -5 or r.t_pdg > 200) then 1 else 0 end) as excluded_out_of_range_readings from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00001';",
+   "result": "9.112544973105686|961"
+  },
+  {
+   "sql": "select (select count(*) from instances where well = 'WELL-00008' and substr(start_ts, 1, 4) = '2010') as instances_starting_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010') as readings_2010, (select count(*) from readings_10min r join instances i using (instance_id) where i.well = 'WELL-00008' and substr(r.bucket_start, 1, 4) = '2010' and r.p_pdg is not null) as downhole_pressure_values_2010;",
+   "result": "0|0|0"
+  },
+  {
+   "sql": "select count(distinct i.instance_id) as filed_instances, min(i.start_ts) as first_window_start, max(i.end_ts) as last_window_end, count(r.t_pdg) as nonnull_downhole_temperature_readings, sum(case when r.t_pdg is not null and (r.t_pdg < -5 or r.t_pdg > 200) then 1 else 0 end) as out_of_range_readings from instances i left join readings_10min r using (instance_id) where i.well = 'WELL-00001';",
+   "result": "132|2014-01-24 08:33:03|2017-08-28 14:56:17|4300|961"
+  }
+ ]
+}
