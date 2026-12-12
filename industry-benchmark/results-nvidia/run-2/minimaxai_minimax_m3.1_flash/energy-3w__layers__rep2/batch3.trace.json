@@ -1,0 +1,97 @@
+{
+ "seconds": 804,
+ "sql_calls": [
+  {
+   "sql": "SELECT * FROM variables;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT * FROM event_types;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT instance_id, well, event_class, start_ts, end_ts, n_obs FROM instances WHERE well='WELL-00001' ORDER BY start_ts;",
+   "result": "WELL-00001_20140124083303|WELL-00001|1|2014-01-24 08:33:03|2014-01-25 01:47:30|62068\nWELL-00001_20170201010207|WELL-00001|0|2017-02-01 01:02:07|2017-02-01 07:00:00|21474\nWELL-00001_20170201060114|WELL-00001|0|2017-02-01 06:01:14|2017-02-01 12:00:00|21527\nWELL-00001_20170201110124|WELL-00001|0|2017-02-01 11:01:24|2017-02-01 17:00:00|21517\nWELL-00001_20170201160311|WELL-00001|0|2017-02-01 16:03:11|2017-02-01 22:00:00|21410\nWELL-00001_20170201210228|WELL-00001|0|2017-02-01 21:02:28|2017-02-02 03:00:00|21453\nWELL-00001_20170202020343|WELL-00001|0|2017-02-02 02:03:43|2017-02-02 08:00:00|21378\nWELL-"
+  },
+  {
+   "sql": "SELECT\n  count(*) AS n_readings,\n  sum(CASE WHEN r.t_tpt IS NULL THEN 1 ELSE 0 END) AS null_vals,\n  sum(CASE WHEN r.t_tpt IS NOT NULL AND (r.t_tpt < -5 OR r.t_tpt > 200) THEN 1 ELSE 0 END) AS out_of_range,\n  sum(CASE WHEN r.t_tpt IS NOT NULL AND r.t_tpt BETWEEN -5 AND 200 THEN 1 ELSE 0 END) AS in_range,\n  sum(r.t_tpt * r.n_obs) / sum(CASE WHEN r.t_tpt BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END) AS weighted_mean,\n  avg(r.t_tpt) AS plain_mean\nFROM readings_10min r\nJOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class='0';",
+   "result": "3374|0|0|3374|117.4638606307448|117.46627752006079"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS yr, event_class, count(*) AS n, sum(n_obs) AS obs\nFROM instances WHERE well='WELL-00002' GROUP BY 1,2 ORDER BY 1,2;",
+   "result": "2013|0|8|86012\n2013|2|1|12721\n2013|4|23|247630\n2014|1|1|17971\n2014|4|89|955978\n2014|6|3|58669\n2017|0|201|4307547"
+  },
+  {
+   "sql": "SELECT count(DISTINCT well) AS wells FROM instances WHERE event_class='8';",
+   "result": "9"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS yr, count(*) AS n_inst, sum(n_obs) AS obs,\n       min(p_pdg) AS min_p, max(p_pdg) AS max_p\nFROM instances i LEFT JOIN readings_10min r USING (instance_id)\nWHERE i.well='WELL-00002' GROUP BY 1 ORDER BY 1;",
+   "result": "ERROR: ambiguous column name: n_obs"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS yr, count(DISTINCT i.instance_id) AS n_inst, sum(i.n_obs) AS obs,\n       count(r.p_pdg) AS n_pdg, min(r.p_pdg) AS min_p, max(r.p_pdg) AS max_p\nFROM instances i LEFT JOIN readings_10min r USING (instance_id)\nWHERE i.well='WELL-00002' GROUP BY 1 ORDER BY 1;",
+   "result": "2013|32|6479061|598|0.0|0.0\n2014|93|20849068|1822|0.0|42317935.3\n2017|201|157489869|7346|-6887865.0|0.0"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS yr, count(*) AS n_readings,\n       sum(CASE WHEN r.p_pdg IS NULL THEN 1 ELSE 0 END) AS nulls,\n       sum(CASE WHEN r.p_pdg=0 THEN 1 ELSE 0 END) AS zeros,\n       sum(CASE WHEN r.p_pdg<0 THEN 1 ELSE 0 END) AS negs,\n       sum(CASE WHEN r.p_pdg>0 THEN 1 ELSE 0 END) AS pos,\n       min(CASE WHEN r.p_pdg>0 THEN r.p_pdg END) AS min_pos,\n       max(CASE WHEN r.p_pdg>0 THEN r.p_pdg END) AS max_pos\nFROM instances i JOIN readings_10min r USING (instance_id)\nWHERE i.well='WELL-00002' GROUP BY 1 ORDER BY 1;",
+   "result": "2013|598|0|598|0|0||\n2014|1822|0|1784|0|38|35004510.0|42317935.3\n2017|7346|0|7326|20|0||"
+  },
+  {
+   "sql": "SELECT\n  sum(CASE WHEN r.estado_sdv_p = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS sdv_p_closed_h,\n  sum(CASE WHEN r.estado_dhsv = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS dhsv_closed_h,\n  sum(CASE WHEN r.estado_m1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS m1_closed_h,\n  sum(CASE WHEN r.estado_w1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS w1_closed_h,\n  sum(CASE WHEN r.estado_xo = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS xo_closed_h,\n  sum(CASE WHEN r.estado_pxo = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS pxo_closed_h,\n  sum(CASE WHEN r.estado_sdv_gl = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS sdv_gl_closed_h,\n  sum(r.n_obs)/3600.0 AS observed_h_2017,\n  count(*) AS n_readings\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND substr(i.start_ts,1,4)='2017';",
+   "result": "0.0|0.0|0.0|0.0|691.5113888888889|691.5113888888889|691.5113888888889|691.5113888888889|4196"
+  },
+  {
+   "sql": "SELECT r.estado_sdv_p, r.estado_dhsv, r.estado_m1, r.estado_w1, r.estado_xo, r.estado_pxo, r.estado_sdv_gl, r.estado_m2, r.estado_w2,\n       count(*) AS n, sum(r.n_obs)/3600.0 AS hours\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND substr(i.start_ts,1,4)='2017'\nGROUP BY 1,2,3,4,5,6,7,8,9 ORDER BY n DESC;",
+   "result": "1.0|1.0|1.0|1.0|0.0|0.0|0.0|0.0|0.0|4196|691.5113888888889"
+  },
+  {
+   "sql": "SELECT r.estado_sdv_p, r.estado_dhsv, r.estado_m1, r.estado_w1, r.estado_xo, r.estado_pxo, r.estado_sdv_gl, r.estado_m2, r.estado_w2,\n       substr(i.start_ts,1,4) AS yr, count(*) AS n, sum(r.n_obs)/3600.0 AS hours\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001'\nGROUP BY 1,2,3,4,5,6,7,8,9,10 ORDER BY yr;",
+   "result": "1.0|1.0|1.0|1.0|0.0|0.0|0.0|0.0|0.0|2014|104|17.24111111111111\n1.0|1.0|1.0|1.0|0.0|0.0|0.0|0.0|0.0|2017|4196|691.5113888888889"
+  },
+  {
+   "sql": "SELECT count(*) AS n_normal_instances, sum(n_obs)/3600.0 AS observed_hours,\n       min(start_ts) AS first_start, max(end_ts) AS last_end\nFROM instances WHERE well='WELL-00001' AND event_class='0';",
+   "result": "93|555.6041666666666|2017-02-01 01:02:07|2017-08-28 14:56:17"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS yr, count(*) FROM instances WHERE well='WELL-00002' AND substr(start_ts,1,4) IN ('2005','2010') GROUP BY 1;",
+   "result": "(no rows)"
+  },
+  {
+   "sql": "SELECT cast(substr(min(start_ts),1,4) AS integer) AS first_year, count(*) AS n_inst FROM instances WHERE well='WELL-00002';",
+   "result": "2013|326"
+  },
+  {
+   "sql": "SELECT sql FROM sqlite_master WHERE name IN ('instances','readings_10min');",
+   "result": "CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\" REAL,\n  \"estado_sdv_p\" REAL,\n  \"estado_w1\" REAL,\n  \"estado_w2\" REAL,\n  \"estado_xo\" REAL,\n  \"p_anular\" REAL,\n  \"p_jus_bs\" REAL,\n  \"p_jus_ckgl\" REAL,\n  \"p_jus_ckp\" REAL,\n  \"p_mon_ckgl\" REAL,\n  \"p_mon_ckp\" REAL,\n  \"p_mon_sdv_p\" REAL,\n  \"p_pdg\" REAL,\n  \"pt_p\" REAL,\n  \"p_tpt\" REAL,\n  \"qbs\" REAL,\n  \"qgl\" REAL,\n  \"t_jus_ckp\" REAL,\n  \"t_mon_ckp\" REAL,\n  \"t_pdg\" REAL,\n  \"t_tpt"
+  },
+  {
+   "sql": "SELECT 'orphan_readings' AS chk, count(*) AS n FROM readings_10min r WHERE r.well='WELL-00001' AND r.instance_id NOT IN (SELECT instance_id FROM instances)\nUNION ALL SELECT 'w14_2014_inst', count(*) FROM instances WHERE well='WELL-00014' AND substr(start_ts,1,4)='2014'\nUNION ALL SELECT 'w14_any_inst', count(*) FROM instances WHERE well='WELL-00014'\nUNION ALL SELECT 'w2_pdg_pos_2014', count(*) FROM readings_10min r JOIN instances i USING(instance_id) WHERE i.well='WELL-00002' AND substr(i.start_ts,1,4)='2014' AND r.p_pdg>0\nUNION ALL SELECT 'w2_pdg_pos_2013', count(*) FROM readings_10min r JOIN instances i USING(instance_id) WHERE i.well='WELL-00002' AND substr(i.start_ts,1,4)='2013' AND r.p_pdg>0;",
+   "result": "orphan_readings|0\nw14_2014_inst|0\nw14_any_inst|55\nw2_pdg_pos_2014|38\nw2_pdg_pos_2013|0"
+  },
+  {
+   "sql": "SELECT substr(start_ts,1,4) AS yr, count(*) AS n_inst, sum(n_obs)/3600.0 AS obs_h\nFROM instances WHERE well='WELL-00014' GROUP BY 1 ORDER BY 1;",
+   "result": "2016|2|30.086944444444445\n2017|53|252.75694444444446"
+  },
+  {
+   "sql": "SELECT\n  sum(CASE WHEN r.estado_sdv_p = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS sdv_p_closed_h_2017,\n  sum(CASE WHEN r.estado_dhsv = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS dhsv_closed_h_2017,\n  sum(CASE WHEN r.estado_m1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS m1_closed_h_2017,\n  sum(CASE WHEN r.estado_w1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS w1_closed_h_2017,\n  sum(r.n_obs)/3600.0 AS observed_h_2017\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well='WELL-00001' AND substr(i.start_ts,1,4)='2017';",
+   "result": "0.0|0.0|0.0|0.0|691.5113888888889"
+  },
+  {
+   "sql": "SELECT 'xo' AS v, estado_xo AS val, count(*) AS n FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'pxo', estado_pxo, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'sdv_gl', estado_sdv_gl, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'm2', estado_m2, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'w2', estado_w2, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'sdv_p', estado_sdv_p, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'dhsv', estado_dhsv, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'm1', estado_m1, count(*) FROM readings_10min GROUP BY 2\nUNION ALL SELECT 'w1', estado_w1, count(*) FROM readings_10min GROUP BY 2;",
+   "result": "xo||24397\nxo|0.0|31132\nxo|0.021666666666666667|1\nxo|0.023333333333333334|1\nxo|0.08166666666666667|1\nxo|0.1|1\nxo|0.12166666666666667|1\nxo|0.17833333333333334|1\nxo|0.295|1\nxo|0.3283333333333333|1\nxo|0.5566666666666666|1\nxo|0.6293103448275862|1\nxo|0.81|1\nxo|0.8866666666666667|1\nxo|0.905|1\nxo|1.0|93\npxo||25002\npxo|0.0|30353\npxo|0.058333333333333334|1\npxo|0.065|1\npxo|0.12|1\npxo|0.15166666666666667|1\npxo|0.2966666666666667|1\npxo|0.31|1\npxo|0.32666666666666666|1\npxo|0.38666666666666666|1\npxo|0.45|1\npxo|0.5216666666666666|1\npxo|0.5483333333333333|1\npxo|0.6216666666666667|1\npxo|0.7333333333333333|1\npxo"
+  },
+  {
+   "sql": "SELECT 'w2_readings_2005_2010' AS chk, count(*) AS n FROM readings_10min WHERE well='WELL-00002' AND substr(bucket_start,1,4) IN ('2005','2010')\nUNION ALL SELECT 'w14_readings_2014', count(*) FROM readings_10min WHERE well='WELL-00014' AND substr(bucket_start,1,4)='2014'\nUNION ALL SELECT 'w6_instances', count(*) FROM instances WHERE well='WELL-00006'\nUNION ALL SELECT 'w2_flow_inst_instances', count(*) FROM instances WHERE well='WELL-00002' AND event_class='4'\nUNION ALL SELECT 'w1_bsw_instances', count(*) FROM instances WHERE well='WELL-00001' AND event_class='1'\nUNION ALL SELECT 'w1_scaling_instances', count(*) FROM instances WHERE well='WELL-00001' AND event_class='7';",
+   "result": "w2_readings_2005_2010|0\nw14_readings_2014|0\nw6_instances|117\nw2_flow_inst_instances|112\nw1_bsw_instances|1\nw1_scaling_instances|1"
+  },
+  {
+   "sql": "SELECT\n  sum(CASE WHEN r.estado_sdv_p = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS prod_sdv_closed_h,\n  sum(CASE WHEN r.estado_m1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS prod_master_closed_h,\n  sum(CASE WHEN r.estado_w1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS prod_wing_closed_h,\n  sum(CASE WHEN r.estado_dhsv = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS dhsv_closed_h,\n  sum(r.n_obs)/3600.0 AS observed_h,\n  count(*) AS n_readings\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well='WELL-00001' AND substr(i.start_ts,1,4)='2017';",
+   "result": "0.0|0.0|0.0|0.0|691.5113888888889|4196"
+  },
+  {
+   "sql": "SELECT\n  sum(r.t_tpt * r.n_obs) / sum(r.n_obs) AS mean_t_tpt_c,\n  count(*) AS n_readings_used,\n  sum(CASE WHEN r.t_tpt IS NULL THEN 1 ELSE 0 END) AS null_vals,\n  sum(CASE WHEN r.t_tpt IS NOT NULL AND (r.t_tpt < -5 OR r.t_tpt > 200) THEN 1 ELSE 0 END) AS out_of_range_vals\nFROM readings_10min r\nJOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001' AND i.event_class='0' AND r.t_tpt IS NOT NULL AND r.t_tpt BETWEEN -5 AND 200;",
+   "result": "117.4638606307448|3374|0|0"
+  }
+ ]
+}
