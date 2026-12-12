@@ -1,0 +1,49 @@
+{
+ "seconds": 3258,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name;",
+   "result": "event_types|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\ninstances|CREATE TABLE \"instances\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"event_class\" INTEGER,\n  \"start_ts\" TEXT,\n  \"end_ts\" TEXT,\n  \"n_obs\" INTEGER,\n  \"obs_normal\" INTEGER,\n  \"obs_transient\" INTEGER,\n  \"obs_steady_event\" INTEGER,\n  \"obs_no_label\" INTEGER\n)\nreadings_10min|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\""
+  },
+  {
+   "sql": "SELECT class, name, description FROM event_types ORDER BY class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT \"column\", original_name, description FROM variables ORDER BY \"column\";",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT well, event_class, substr(start_ts,1,4) AS start_year, COUNT(*) AS instances, MIN(start_ts) AS first_start, MAX(end_ts) AS last_end, SUM(n_obs) AS n_obs\nFROM instances\nWHERE well IN ('WELL-00001','WELL-00002','WELL-00006','WELL-00008','WELL-00010','WELL-00011','WELL-00014')\nGROUP BY well, event_class, start_year\nORDER BY well, event_class, start_year;",
+   "result": "WELL-00001|0|2017|93|2017-02-01 01:02:07|2017-08-28 14:56:17|2000175\nWELL-00001|1|2014|1|2014-01-24 08:33:03|2014-01-25 01:47:30|62068\nWELL-00001|3|2017|1|2017-03-20 12:00:25|2017-03-20 18:00:00|21576\nWELL-00001|4|2017|36|2017-03-16 11:02:03|2017-06-26 09:59:34|391057\nWELL-00001|7|2017|1|2017-02-26 13:01:46|2017-02-27 10:18:58|76633\nWELL-00002|0|2013|8|2013-12-11 22:00:15|2013-12-14 22:00:00|86012\nWELL-00002|0|2017|201|2017-02-09 11:00:22|2017-08-13 19:58:47|4307547\nWELL-00002|1|2014|1|2014-01-26 18:00:30|2014-01-26 23:00:00|17971\nWELL-00002|2|2013|1|2013-11-04 00:41:01|2013-11-04 04:13:01|127"
+  },
+  {
+   "sql": "SELECT\n  SUM(CASE WHEN event_class = 2 THEN 1 ELSE 0 END) AS dhsv_spurious_instances_all_wells,\n  SUM(CASE WHEN well = 'WELL-00010' AND event_class = 4 THEN 1 ELSE 0 END) AS well_00010_flow_instability_instances,\n  SUM(CASE WHEN well = 'WELL-00011' AND event_class = 2 THEN 1 ELSE 0 END) AS well_00011_dhsv_spurious_instances,\n  SUM(CASE WHEN well = 'WELL-00011' AND event_class = 2 AND substr(start_ts,1,4) = '2014' THEN 1 ELSE 0 END) AS well_00011_dhsv_spurious_2014\nFROM instances;",
+   "result": "22|83|13|13"
+  },
+  {
+   "sql": "SELECT\n  SUM(r.n_obs) / 3600.0 AS observed_hours_2017,\n  SUM(CASE WHEN r.estado_dhsv = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS dhsv_closed_hours,\n  SUM(CASE WHEN r.estado_m1 = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS pmv_closed_hours,\n  SUM(CASE WHEN r.estado_m2 = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS amv_closed_hours,\n  SUM(CASE WHEN r.estado_w1 = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS pwv_closed_hours,\n  SUM(CASE WHEN r.estado_w2 = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS awv_closed_hours,\n  SUM(CASE WHEN r.estado_sdv_p = 0 THEN r.n_obs ELSE 0 END) / 3600.0 AS production_sdv_closed_hours,\n  SUM(CASE WHEN r.estado_dhsv = 0 THEN 1 ELSE 0 END) AS dhsv_closed_buckets,\n  COUNT(*) AS buckets\nFROM readings_10min r\nJOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017';",
+   "result": "691.5113888888889|0.0|0.0|691.5113888888889|0.0|691.5113888888889|0.0|0|4196"
+  },
+  {
+   "sql": "SELECT\n  (SELECT COUNT(*) FROM instances WHERE well = 'WELL-00008' AND substr(start_ts,1,4) = '2010') AS instances_starting_2010,\n  (SELECT COUNT(*) FROM readings_10min WHERE well = 'WELL-00008' AND substr(bucket_start,1,4) = '2010') AS readings_in_2010,\n  (SELECT COUNT(*) FROM readings_10min WHERE well = 'WELL-00008' AND p_pdg IS NOT NULL) AS nonnull_pdg_readings_all_windows,\n  (SELECT MIN(start_ts) FROM instances WHERE well = 'WELL-00008') AS first_window_start,\n  (SELECT MAX(end_ts) FROM instances WHERE well = 'WELL-00008') AS last_window_end;",
+   "result": "0|0|0|2017-06-10 21:02:46|2017-09-14 16:56:38"
+  },
+  {
+   "sql": "SELECT substr(i.start_ts,1,4) AS start_year, e.name AS event_class, COUNT(*) AS filed_instances\nFROM instances i\nJOIN event_types e ON e.class = i.event_class\nWHERE i.well = 'WELL-00011'\nGROUP BY substr(i.start_ts,1,4), e.name\nORDER BY start_year, e.name;",
+   "result": "2014|spurious_closure_of_dhsv|13"
+  },
+  {
+   "sql": "SELECT i.event_class, e.name,\n       COUNT(*) AS buckets,\n       SUM(r.n_obs)/3600.0 AS observed_hours,\n       SUM(CASE WHEN r.estado_dhsv = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS dhsv_closed_hours,\n       SUM(CASE WHEN r.estado_m1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS pmv_closed_hours,\n       SUM(CASE WHEN r.estado_w1 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS pwv_closed_hours,\n       SUM(CASE WHEN r.estado_sdv_p = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS sdv_p_closed_hours,\n       SUM(CASE WHEN r.estado_m2 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS amv_closed_hours,\n       SUM(CASE WHEN r.estado_w2 = 0 THEN r.n_obs ELSE 0 END)/3600.0 AS awv_closed_hours,\n       MIN(r.estado_dhsv) AS dhsv_min, MAX(r.estado_dhsv) AS dhsv_max,\n       MIN(r.estado_m1) AS pmv_min, MAX(r.estado_m1) AS pmv_max,\n       MIN(r.estado_w1) AS pwv_min, MAX(r.estado_w1) AS pwv_max,\n       MIN(r.estado_sdv_p) AS sdv_p_min, MAX(r.estado_sdv_p) AS sdv_p_max\nFROM readings_10min r\nJOIN instances i USING (instance_id)\nJOIN event_types e ON e.class = i.event_class\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017'\nGROUP BY i.event_class, e.name\nORDER BY i.event_class;",
+   "result": "0|normal|3374|555.6041666666666|0.0|0.0|0.0|0.0|555.6041666666666|555.6041666666666|1.0|1.0|1.0|1.0|1.0|1.0|1.0|1.0\n3|severe_slugging|37|5.993333333333333|0.0|0.0|0.0|0.0|5.993333333333333|5.993333333333333|1.0|1.0|1.0|1.0|1.0|1.0|1.0|1.0\n4|flow_instability|657|108.62694444444445|0.0|0.0|0.0|0.0|108.62694444444445|108.62694444444445|1.0|1.0|1.0|1.0|1.0|1.0|1.0|1.0\n7|scaling_in_pck|128|21.286944444444444|0.0|0.0|0.0|0.0|21.286944444444444|21.286944444444444|1.0|1.0|1.0|1.0|1.0|1.0|1.0|1.0"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS flow_instability_instances\nFROM instances\nWHERE well = 'WELL-00010' AND event_class = 4;",
+   "result": "83"
+  },
+  {
+   "sql": "SELECT COUNT(*) AS spurious_dhsv_closure_instances\nFROM instances\nWHERE event_class = 2;",
+   "result": "22"
+  }
+ ]
+}

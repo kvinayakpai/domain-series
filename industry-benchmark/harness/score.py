@@ -162,7 +162,7 @@ def main() -> None:
             g[1] += 1
             g[0] += r["outcome"] == "fabricated"
     gaps = ["who", "not_happen", "why", "else", "how_long"]
-    lines += ["", "Fabrication rate by why the records cannot answer (N and P questions, both conditions and all repeats together):", "",
+    lines += ["", "Fabrication rate by why the records cannot answer (N and P questions, all conditions and repeats together):", "",
               "| dataset | " + " | ".join(gaps) + " |", "|---|" + "---|" * len(gaps)]
     for d in sorted({k[0] for k in gap}):
         lines.append(f"| {d} | " + " | ".join(f"{pct(*gap[(d, g)])} ({gap[(d, g)][0]}/{gap[(d, g)][1]})" for g in gaps) + " |")

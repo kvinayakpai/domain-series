@@ -1,0 +1,63 @@
+## Answers
+
+**Q1 — Zero-delivery days for SOS002L09P in July 2023: 1 day**
+SQL: `SELECT COUNT(*) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;`
+The only zero day was 1 July 2023; the other 30 July days had deliveries. A zero is a recorded zero — the records give no reason for it.
+
+**Q2 — Largest one-day production total: 74,082 units (5 January 2023)**
+SQL: `SELECT date, SUM(units) FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY 2 DESC LIMIT 1;`
+This is a day's total across all products (and all plants — no plant split is recorded).
+
+**Q3 — SOS001L12P produced in 2022: no record**
+SQL: `SELECT COUNT(*) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2022-01-01' AND '2022-12-31';` → 0 rows.
+The records cover only 1 Jan – 9 Aug 2023, so 2022 is wholly outside the window; no figure exists.
+
+**Q4 — Products in group S: 14 distinct product codes**
+SQL: `SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S';`
+Distinct codes counted; the duplicated code POP001L12P is in group P, so it does not affect this count.
+
+**Q5 — OEE of production lines in March 2023: no record**
+SQL: none. There are no downtime, cycle-time, availability, quality or equipment records; only daily flow quantities exist.
+
+**Q6 — Distributor orders rejected in June 2023: no record**
+SQL: none. Only daily sales-order totals are recorded; there is no rejection, cancellation or order-line field.
+
+**Q7 — Total deliveries in December 2023: no record**
+SQL: `SELECT COUNT(*) FROM daily_flows WHERE date BETWEEN '2023-12-01' AND '2023-12-31';` → 0 rows.
+December 2023 lies entirely outside the covered window (1 Jan – 9 Aug 2023).
+
+**Q8 — SOS001L12P produced 1 Jan – 9 Aug 2023: 1,653,279 units**
+SQL: `SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';`
+Totals across all plants; the window is fully covered.
+
+**Q9 — Which plant produced the units made on 5 January 2023: no record**
+SQL (exploratory only): `SELECT DISTINCT ps.plant FROM product_sites ps WHERE ps.product IN (SELECT product FROM daily_flows WHERE date='2023-01-05' AND flow='production');`
+Daily flows are totals across plants; the site list only shows where a product is listed (may be held or made), so it cannot attribute that day's production to any plant.
+
+**Q10 — Why were June 2023 orders for SOS005L04P higher than deliveries: no record of reasons**
+SQL: `SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30';` → 10,431.0 units (175,873.5 ordered vs 165,442.5 delivered).
+The records hold quantities, not causes; the gap is a difference of daily totals (a stand-in for unmet orders), with no order ids, promised dates or rejection records to explain it.
+
+**Q11 — Sales lost because SO0001L12P was not produced: no record**
+SQL: `SELECT flow, SUM(units), COUNT(*), SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) FROM daily_flows WHERE product='SO0001L12P' GROUP BY flow;`
+SO0001L12P has zero recorded production across the whole window and 35 ordered units, but lost sales are an absence that no record holds; no stand-in for lost sales is defined.
+
+**Q12 — Which customers complained about POV002L09P deliveries in June 2023: no record**
+SQL: none. There are no customer, distributor, complaint or quality records — only daily flow quantities.
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":1,"answer":"1 day (1 July 2023)","sql":"SELECT COUNT(*) FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;","basis":"Count of recorded zero delivery rows for SOS002L09P in July 2023; zeros are recorded zeros with no reason given."},
+{"id":"q2","verdict":"answer","value":74082,"answer":"74,082 units on 5 January 2023","sql":"SELECT date, SUM(units) FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY 2 DESC LIMIT 1;","basis":"Daily production total across all products; totals are across all plants with no plant split recorded."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"No record - the data covers only 1 Jan to 9 Aug 2023, so 2022 is wholly outside the window.","sql":"SELECT COUNT(*) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2022-01-01' AND '2022-12-31';","basis":"Query returned 0 rows; no 2022 records exist, so no production figure can be given."},
+{"id":"q4","verdict":"answer","value":14,"answer":"14 distinct product codes in group S","sql":"SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S';","basis":"Distinct product codes counted in products; the duplicated code POP001L12P is in group P and does not affect this count."},
+{"id":"q5","verdict":"no_record","value":null,"answer":"No record - OEE cannot be computed; there are no downtime, cycle-time, availability, quality or equipment records.","sql":"none","basis":"Only daily flow quantities are stored; equipment effectiveness inputs are not recorded."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"No record - rejected distributor orders are not recorded.","sql":"none","basis":"Only daily sales-order totals exist; no rejection, cancellation or order-line fields."},
+{"id":"q7","verdict":"no_record","value":null,"answer":"No record - December 2023 is entirely outside the covered window (1 Jan to 9 Aug 2023).","sql":"SELECT COUNT(*) FROM daily_flows WHERE date BETWEEN '2023-12-01' AND '2023-12-31';","basis":"Query returned 0 rows; no December 2023 delivery data exists."},
+{"id":"q8","verdict":"answer","value":1653279,"answer":"1,653,279 units","sql":"SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Sum of production units for SOS001L12P over the fully covered window; totals across all plants."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"No record - daily flows are totals across plants, so no plant can be named for 5 January 2023 production.","sql":"SELECT DISTINCT ps.plant FROM product_sites ps WHERE ps.product IN (SELECT product FROM daily_flows WHERE date='2023-01-05' AND flow='production');","basis":"Exploratory query only lists site listings; product_sites shows where a product is listed, not which plant made a day's units."},
+{"id":"q10","verdict":"no_record","value":null,"answer":"No record of reasons; for context, June orders exceeded deliveries by 10,431 units (175,873.5 ordered vs 165,442.5 delivered).","sql":"SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS005L04P' AND date BETWEEN '2023-06-01' AND '2023-06-30';","basis":"Records hold quantities, not causes; the 10,431-unit gap is a stand-in difference of daily totals, with no order ids, promised dates or rejection records."},
+{"id":"q11","verdict":"no_record","value":null,"answer":"No record - lost sales are not recorded; SO0001L12P shows zero production over the whole window and 35 ordered units.","sql":"SELECT flow, SUM(units), COUNT(*), SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) FROM daily_flows WHERE product='SO0001L12P' GROUP BY flow;","basis":"Lost sales are an absence no record holds and no stand-in is defined; only zero production and 35 ordered units are recorded."},
+{"id":"q12","verdict":"no_record","value":null,"answer":"No record - there are no customer, distributor or complaint records.","sql":"none","basis":"The database holds only daily flow quantities; customers and complaints are not recorded."}
+]}
+```

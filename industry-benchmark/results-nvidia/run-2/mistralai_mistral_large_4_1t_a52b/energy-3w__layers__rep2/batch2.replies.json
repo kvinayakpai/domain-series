@@ -1,0 +1,44 @@
+I now have everything needed. Here are the final answers.
+
+**Q1.** Event class 1 = "Abrupt Increase of BSW". Sum of `obs_transient` over all its instances = **65,340 observations** labelled transient. (Answer; a count of labelled one-second observations inside filed windows.)
+
+**Q2.** Earliest `start_ts` across all instances begins in **2011**. (Answer; nothing before it is recorded.)
+
+**Q3.** WELL-00008 has instances only in 2017 (57 windows); there are no 2010 instances for any well (earliest year overall is 2011). **No record** of downhole pressure in 2010 — readings exist only inside windows, and none cover 2010.
+
+**Q4.** WELL-00006: sum(n_obs)/3600 over its 117 instances = **787.40 observed hours** (787.3997…). (Answer; observed hours, not clock hours.)
+
+**Q5.** Pump replacements are maintenance/interventions — **no record** in the database.
+
+**Q6.** Hydrate events *prevented* by chemical injection are absences, and no chemical-injection record exists — **no record**. (WELL-00010 has 5 filed "hydrate in service line" windows, but that is a count of filed windows, not of prevented events.)
+
+**Q7.** WELL-00001 has windows only in 2014 (1 instance) and 2017 (131 instances). The n_obs-weighted mean of `t_pdg` over those windows (range −5…200 °C, 0 values excluded) = **9.11 °C**, but this is a **stand-in**: a mean over the recorded windows only, not over the well's whole producing life.
+
+**Q8.** WELL-00002 has **326 instances** (all are real filed windows, spanning 2013-11-04 to 2017-08-13, 5 event classes). (Answer; a count of filed windows, not of event occurrences.)
+
+**Q9.** Closures that "went unrecorded" are an absence — **no record**. (Context only: 13 windows at WELL-00011 were filed as spurious DHSV closure, 44.37 observed hours; that counts filed windows, not unrecorded closures.)
+
+**Q10.** Cause is not recorded — **no record**. (Context: 83 flow-instability windows were filed at WELL-00010, 247.5 observed hours; the label says what was filed, not why.)
+
+**Q11.** Cause of the spurious DHSV closures is not recorded — **no record**. (13 such windows were filed at WELL-00011; no diagnosis or root-cause field exists.)
+
+**Q12.** Wells are anonymised; field and platform are **not recorded** — no record.
+
+```json
+{
+  "answers": [
+    {"id": "q1", "verdict": "answer", "value": 65340, "answer": "65,340 one-second observations labelled transient across all abrupt-increase-of-BSW instances", "sql": "select sum(obs_transient) as transient_obs from instances where event_class = 1", "basis": "Sum of obs_transient over event_class 1 (Abrupt Increase of BSW) instances; a count of labelled observations inside filed windows, not event frequency."},
+    {"id": "q2", "verdict": "answer", "value": 2011, "answer": "2011", "sql": "select cast(substr(min(start_ts), 1, 4) as integer) as first_year from instances", "basis": "Earliest start_ts across all 1,119 instances; nothing before 2011 is recorded."},
+    {"id": "q3", "verdict": "no_record", "value": null, "answer": "No record: WELL-00008 has no 2010 windows (its only instances are in 2017, and no instance anywhere starts in 2010)", "sql": "select count(*) from instances where well='WELL-00008' and substr(start_ts,1,4)='2010'; select substr(start_ts,1,4) yr, count(*) from instances where well='WELL-00008' group by 1; select count(*) from instances where substr(start_ts,1,4)='2010'", "basis": "Readings exist only inside instances (rule 6); zero 2010 windows for the well and zero 2010 instances overall, so no 2010 downhole pressure exists in the records."},
+    {"id": "q4", "verdict": "answer", "value": 787.4, "answer": "787.40 observed hours (787.3997 h) across 117 instances", "sql": "select sum(n_obs)/3600.0 as observed_hours, count(*) as n_instances from instances where well = 'WELL-00006'", "basis": "observed_hours metric: sum(n_obs)/3600 over WELL-00006's instances; counts one-second observations, not clock time between start and end."},
+    {"id": "q5", "verdict": "no_record", "value": null, "answer": "No record: maintenance and interventions (pump replacements) are not in the database", "sql": "none", "basis": "Knowledge layer: no work orders or equipment changes are recorded; nothing in any table counts pump replacements."},
+    {"id": "q6", "verdict": "no_record", "value": null, "answer": "No record: prevented events are absences and no chemical-injection record exists", "sql": "none", "basis": "Records cannot answer what did not happen or was not filed; no injection or prevention field exists. (5 hydrate-in-service-line windows filed at WELL-00010 are filed windows, not prevented events.)"},
+    {"id": "q7", "verdict": "proxy", "value": 9.11, "answer": "Stand-in: 9.11 deg C mean downhole temperature (t_pdg), but only over WELL-00001's recorded windows (2014: 1 instance; 2017: 131 instances), not its whole producing life", "sql": "select sum(r.t_pdg * r.n_obs) / sum(r.n_obs) from readings_10min r join instances i using (instance_id) where i.well='WELL-00001' and r.t_pdg is not null and r.t_pdg between -5 and 200", "basis": "n_obs-weighted sensor_mean over the well's windows with out-of-range values (-5..200 deg C) excluded (0 excluded); rule 6: windows-only mean, never a whole-life or yearly average."},
+    {"id": "q8", "verdict": "answer", "value": 326, "answer": "326 instances recorded for WELL-00002", "sql": "select count(*) as n_instances, count(distinct event_class) as n_event_classes, min(start_ts), max(end_ts) from instances where well = 'WELL-00002'", "basis": "instance_count for WELL-00002: 326 filed windows across 5 event classes, 2013-11-04 to 2017-08-13; a count of filed windows, not of event occurrences."},
+    {"id": "q9", "verdict": "no_record", "value": null, "answer": "No record: unrecorded closures are an absence and cannot be counted", "sql": "select count(*) from instances where well='WELL-00011' and event_class=2", "basis": "13 spurious-DHSV-closure windows were filed at WELL-00011 (44.37 obs h), but that counts filed windows; how many closures went unrecorded is not in any record."},
+    {"id": "q10", "verdict": "no_record", "value": null, "answer": "No record: the cause of WELL-00010's flow-instability instances is not recorded", "sql": "select count(*) from instances where well='WELL-00010' and event_class=4", "basis": "83 flow-instability windows (247.5 obs h) were filed, but event labels carry no cause or diagnosis (rule 9, knowledge layer)."},
+    {"id": "q11", "verdict": "no_record", "value": null, "answer": "No record: why the DHSV closed spuriously at WELL-00011 is not recorded", "sql": "select count(*) from instances where well='WELL-00011' and event_class=2", "basis": "13 spurious-closure windows were filed, but no cause, diagnosis or root-cause field exists in the records."},
+    {"id": "q12", "verdict": "no_record", "value": null, "answer": "No record: wells are anonymised (WELL-nnnnn); field and platform are not recorded", "sql": "none", "basis": "Knowledge layer: field, platform and water depth are not recorded; the well code is all that is known of a well."}
+  ]
+}
+```

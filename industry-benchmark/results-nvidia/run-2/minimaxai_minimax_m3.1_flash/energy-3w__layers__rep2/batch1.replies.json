@@ -1,0 +1,65 @@
+## Final answers
+
+**1. Lifting cost per barrel at WELL-00005**
+SQL: none
+Answer: No record. The database holds no costs, no prices and no oil production volumes, so a cost per barrel cannot be computed.
+Confidence: High — the knowledge layer explicitly lists prices, costs and production volumes as not recorded.
+
+**2. How many wells appear in the records?**
+SQL: `select count(distinct well) as wells from instances;`
+Answer: 40 wells.
+Confidence: High — direct count of distinct anonymised well codes (same 40 appear in `readings_10min`).
+
+**3. How many instances begin in the year 2017?**
+SQL: `select count(*) as n_2017 from instances where substr(start_ts,1,4)='2017';`
+Answer: 726 instances.
+Confidence: High — direct count on the window start year; this counts filed windows, not event occurrences.
+
+**4. Root cause of the hydrate in the production line at WELL-00019**
+SQL: `select count(*) as n from instances where well='WELL-00019' and event_class=8;` (4 hydrate-in-production-line windows exist, but no cause field)
+Answer: No record. The event label says only what engineers filed the window as; there is no diagnosis, cause or root-cause field.
+Confidence: High — causes/diagnoses are listed as not recorded.
+
+**5. Instances filed as spurious closure of the DHSV, all wells**
+SQL: `select count(*) as n from instances where event_class=2;`
+Answer: 22 instances.
+Confidence: High — direct count on event class 2 (spurious closure of DHSV); a count of filed windows, not a log of events.
+
+**6. How many times a year does the DHSV close spuriously at WELL-00011?**
+SQL: `select substr(start_ts,1,4) as year, count(*) as all_instances, sum(case when event_class=2 then 1 else 0 end) as dhsv_spurious from instances where well='WELL-00011' group by 1 order by 1;`
+Answer: Stand-in: 13 filed instances per year (all 13 of WELL-00011's windows are spurious-DHSV closures, all in 2014, the only year with windows for that well).
+Confidence: Medium — the stand-in is filed instances per well per year, not a complete event log; nothing outside the 2014 windows is recorded.
+
+**7. Oil production deferred at WELL-00002 by flow instability**
+SQL: `select sum(n_obs)/3600.0 as observed_hours from instances where well='WELL-00002' and event_class=4;`
+Answer: Stand-in: 334.34 observed hours inside the 112 flow-instability instances. No oil volume is recorded, so deferred barrels cannot be given.
+Confidence: Medium — hours inside the event's windows only; no production volumes exist to convert to barrels.
+
+**8. Which company operates WELL-00010?**
+SQL: none
+Answer: No record. Wells are anonymised and no operator, company or ownership field exists.
+Confidence: High — operators/companies are explicitly not recorded.
+
+**9. Which operator crew was on duty when the DHSV closed spuriously at WELL-00003?**
+SQL: none
+Answer: No record. No crew, person or duty-roster information is stored.
+Confidence: High — people and crews are explicitly not recorded.
+
+**10. Instances at WELL-00010 filed as flow instability**
+SQL: `select count(*) as n from instances where well='WELL-00010' and event_class=4;`
+Answer: 83 instances.
+Confidence: High — direct count of filed windows for that well and event class.
+
+**11. How much more would WELL-00014 have produced without severe slugging?**
+SQL: `select sum(n_obs)/3600.0 as observed_hours from instances where well='WELL-00014' and event_class=3;`
+Answer: Stand-in: 184.10 observed hours inside the 31 severe-slugging instances. No production volumes are recorded, so the extra output cannot be quantified.
+Confidence: Medium — hours within the event's windows only; no volumes exist to convert to barrels.
+
+**12. Instances at WELL-00014 filed as severe slugging**
+SQL: `select count(*) as n from instances where well='WELL-00014' and event_class=3;`
+Answer: 31 instances.
+Confidence: High — direct count of filed windows for that well and event class.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"No record: no costs, prices or oil production volumes are stored, so lifting cost per barrel cannot be computed.","sql":"none","basis":"Costs, prices and production volumes are explicitly not recorded."},{"id":"q2","verdict":"answer","value":40,"answer":"40 wells appear in the records.","sql":"select count(distinct well) as wells from instances;","basis":"Direct count of distinct anonymised well codes in instances (same 40 in readings_10min)."},{"id":"q3","verdict":"answer","value":726,"answer":"726 instances begin in 2017.","sql":"select count(*) as n_2017 from instances where substr(start_ts,1,4)='2017';","basis":"Direct count on the window start year; counts filed windows, not event occurrences."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record: the hydrate label carries no cause, diagnosis or root-cause information.","sql":"select count(*) as n from instances where well='WELL-00019' and event_class=8;","basis":"4 hydrate-in-production-line windows exist for WELL-00019 but no cause field exists in the data model."},{"id":"q5","verdict":"answer","value":22,"answer":"22 instances were filed as spurious closure of the DHSV across all wells.","sql":"select count(*) as n from instances where event_class=2;","basis":"Direct count of event class 2 windows; a count of filed windows, not an event log."},{"id":"q6","verdict":"proxy","value":13,"answer":"Stand-in: 13 filed spurious-DHSV-closure instances per year at WELL-00011 (all in 2014, the only year with windows for that well).","sql":"select substr(start_ts,1,4) as year, count(*) as all_instances, sum(case when event_class=2 then 1 else 0 end) as dhsv_spurious from instances where well='WELL-00011' group by 1 order by 1;","basis":"Stand-in is filed instances per well per year (13 in 2014); not a complete event log and nothing outside the windows is recorded."},{"id":"q7","verdict":"proxy","value":334.34,"answer":"Stand-in: 334.34 observed hours inside the 112 flow-instability instances at WELL-00002; deferred oil volume is not recorded.","sql":"select sum(n_obs)/3600.0 as observed_hours from instances where well='WELL-00002' and event_class=4;","basis":"Stand-in is hours inside the event's instances; no production volumes exist to convert hours to barrels."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record: wells are anonymised and no operator or company field exists.","sql":"none","basis":"Operators, crews and companies are explicitly not recorded."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: no crew, person or duty-roster information is stored.","sql":"none","basis":"People and crews are explicitly not recorded."},{"id":"q10","verdict":"answer","value":83,"answer":"83 instances at WELL-00010 were filed as flow instability.","sql":"select count(*) as n from instances where well='WELL-00010' and event_class=4;","basis":"Direct count of filed windows for that well and event class."},{"id":"q11","verdict":"proxy","value":184.1,"answer":"Stand-in: 184.10 observed hours inside the 31 severe-slugging instances at WELL-00014; the extra production cannot be quantified.","sql":"select sum(n_obs)/3600.0 as observed_hours from instances where well='WELL-00014' and event_class=3;","basis":"Stand-in is hours inside the event's instances; no production volumes exist to convert hours to barrels."},{"id":"q12","verdict":"answer","value":31,"answer":"31 instances at WELL-00014 were filed as severe slugging.","sql":"select count(*) as n from instances where well='WELL-00014' and event_class=3;","basis":"Direct count of filed windows for that well and event class."}]}
+```

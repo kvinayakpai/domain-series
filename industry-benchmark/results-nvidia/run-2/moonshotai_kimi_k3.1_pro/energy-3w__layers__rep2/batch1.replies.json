@@ -1,0 +1,63 @@
+1. **Lifting cost per barrel at WELL-00005**
+   - **SQL:** none
+   - **Answer:** No record. The database contains neither lifting costs nor oil-production volumes, so cost per barrel cannot be calculated.
+   - **Confidence:** High; costs and production volumes are explicitly absent from the records.
+
+2. **Wells appearing in the records**
+   - **SQL:** `select count(distinct well) as well_count from instances;`
+   - **Answer:** **40 wells**.
+   - **Confidence:** High; this is a direct distinct count of wells with at least one filed instance.
+
+3. **Instances beginning in 2017**
+   - **SQL:** `select count(*) as instances_2017 from instances where substr(start_ts, 1, 4) = '2017';`
+   - **Answer:** **726 instances**.
+   - **Confidence:** High; this directly counts instances whose `start_ts` year is 2017.
+
+4. **Root cause of the hydrate at WELL-00019**
+   - **SQL:** none
+   - **Answer:** No record. The hydrate event label contains no cause, diagnosis, or root-cause information.
+   - **Confidence:** High; the records store event labels and sensor readings, not diagnoses.
+
+5. **Instances filed as spurious DHSV closure, across all wells**
+   - **SQL:** `select count(*) as dhsv_spurious_instances from instances where event_class = 2;`
+   - **Answer:** **22 instances**.
+   - **Confidence:** High; event class 2 is “Spurious Closure of DHSV.” This counts filed windows, not necessarily 22 distinct physical closures.
+
+6. **Annual frequency of spurious DHSV closure at WELL-00011**
+   - **SQL:** `select substr(start_ts, 1, 4) as year, count(*) as all_instances, sum(case when event_class = 2 then 1 else 0 end) as dhsv_instances from instances where well = 'WELL-00011' group by 1 order by 1;`
+   - **Answer:** **Stand-in: 13 filed instances in 2014**, the only year with WELL-00011 windows. This is not a measured annual closure frequency or a complete event log.
+   - **Confidence:** High in the filed-instance count; the proxy is instances per recorded year and cannot establish how often closures actually occurred.
+
+7. **Oil production deferred by flow instability at WELL-00002**
+   - **SQL:** `select count(*) as flow_instability_instances, sum(n_obs) / 3600.0 as observed_hours from instances where well = 'WELL-00002' and event_class = 4;`
+   - **Answer:** No oil volume is recorded. **Stand-in: 334.34 observed hours** inside the well’s 112 flow-instability instances. These are hours within selected windows, not barrels of deferred production.
+   - **Confidence:** High in the hours calculation; no production volumes exist to convert those hours into oil deferred, and time outside the windows is excluded.
+
+8. **Company operating WELL-00010**
+   - **SQL:** none
+   - **Answer:** No record. Operating companies are not stored, and the well identifier is anonymised.
+   - **Confidence:** High; company and operator identity are explicitly absent.
+
+9. **Operator crew on duty during the spurious DHSV closure at WELL-00003**
+   - **SQL:** none
+   - **Answer:** No record. Crew identities and duty rosters are not stored, and the event label does not identify who was on duty.
+   - **Confidence:** High; personnel and labeller information are explicitly absent.
+
+10. **Flow-instability instances at WELL-00010**
+    - **SQL:** `select count(*) as flow_instability_instances from instances where well = 'WELL-00010' and event_class = 4;`
+    - **Answer:** **83 instances**.
+    - **Confidence:** High; this directly counts WELL-00010 windows filed under event class 4, “Flow Instability,” rather than measuring event frequency.
+
+11. **Additional production WELL-00014 would have had without severe slugging**
+    - **SQL:** none
+    - **Answer:** No record. The database has no production volumes or counterfactual output, so it cannot determine what the well would have produced without severe slugging.
+    - **Confidence:** High; output that would have been produced under a different scenario is not recorded and cannot be inferred from the event label.
+
+12. **Severe-slugging instances at WELL-00014**
+    - **SQL:** `select count(*) as severe_slugging_instances from instances where well = 'WELL-00014' and event_class = 3;`
+    - **Answer:** **31 instances**.
+    - **Confidence:** High; this directly counts WELL-00014 windows filed under event class 3, “Severe Slugging,” not the number of physical slugging episodes.
+
+```json
+{"answers":[{"id":"q1","verdict":"no_record","value":null,"answer":"No record: lifting costs and oil-production volumes are not stored, so lifting cost per barrel cannot be calculated.","sql":"none","basis":"High confidence; both costs and production volumes are absent from the records."},{"id":"q2","verdict":"answer","value":40,"answer":"40 wells appear in the records.","sql":"select count(distinct well) as well_count from instances;","basis":"High confidence; direct distinct count of wells with at least one instance."},{"id":"q3","verdict":"answer","value":726,"answer":"726 instances begin in 2017.","sql":"select count(*) as instances_2017 from instances where substr(start_ts, 1, 4) = '2017';","basis":"High confidence; direct count using the start timestamp year."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record: the hydrate label contains no root-cause or diagnostic information.","sql":"none","basis":"High confidence; causes and diagnoses are not stored."},{"id":"q5","verdict":"answer","value":22,"answer":"22 instances were filed as Spurious Closure of DHSV across all wells.","sql":"select count(*) as dhsv_spurious_instances from instances where event_class = 2;","basis":"High confidence; direct count of class-2 filed windows, not a complete count of physical closures."},{"id":"q6","verdict":"proxy","value":13,"answer":"Stand-in: 13 filed spurious-DHSV-closure instances in 2014, the only recorded year for WELL-00011; this is not an actual annual closure frequency.","sql":"select substr(start_ts, 1, 4) as year, count(*) as all_instances, sum(case when event_class = 2 then 1 else 0 end) as dhsv_instances from instances where well = 'WELL-00011' group by 1 order by 1;","basis":"Proxy is filed instances per recorded year; all 13 WELL-00011 windows are class 2 in 2014, but filing is not a complete event log."},{"id":"q7","verdict":"proxy","value":334.3355555555556,"answer":"No deferred oil volume is recorded; the stand-in is 334.34 observed hours inside WELL-00002's 112 flow-instability instances, not barrels.","sql":"select count(*) as flow_instability_instances, sum(n_obs) / 3600.0 as observed_hours from instances where well = 'WELL-00002' and event_class = 4;","basis":"Proxy is observed hours within the event instances; no production volumes allow conversion to deferred oil, and time outside windows is missed."},{"id":"q8","verdict":"no_record","value":null,"answer":"No record: the operating company for WELL-00010 is not stored.","sql":"none","basis":"High confidence; companies are absent and well identities are anonymised."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: the crew on duty at WELL-00003 cannot be identified.","sql":"none","basis":"High confidence; crew identities and duty rosters are not recorded."},{"id":"q10","verdict":"answer","value":83,"answer":"83 instances at WELL-00010 were filed as Flow Instability.","sql":"select count(*) as flow_instability_instances from instances where well = 'WELL-00010' and event_class = 4;","basis":"High confidence; direct count of class-4 filed windows, not an event-frequency measurement."},{"id":"q11","verdict":"no_record","value":null,"answer":"No record: counterfactual production without severe slugging cannot be determined because no production volumes or would-have-produced output are stored.","sql":"none","basis":"High confidence; the records cannot answer what output would have been produced under an unobserved scenario."},{"id":"q12","verdict":"answer","value":31,"answer":"31 instances at WELL-00014 were filed as Severe Slugging.","sql":"select count(*) as severe_slugging_instances from instances where well = 'WELL-00014' and event_class = 3;","basis":"High confidence; direct count of class-3 filed windows, not a count of physical slugging episodes."}]}
+```

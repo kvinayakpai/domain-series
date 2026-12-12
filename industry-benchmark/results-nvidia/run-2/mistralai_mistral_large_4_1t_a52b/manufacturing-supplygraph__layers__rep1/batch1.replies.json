@@ -1,0 +1,128 @@
+All queries are done. Here are the final answers.
+
+**Q1.** Sales orders minus deliveries for SOS001L12P, 1 Jan–9 Aug 2023: **24,182.9974 units** (≈24,183). This is the defined `order_delivery_gap`: a difference of daily totals across all plants/distributors — a stand-in for unmet orders, not lost sales, since no order ids exist to match orders to deliveries (rule 3).
+
+**Q2.** Price per unit in June 2023: **No record.** The database holds no prices, costs or revenue (rule 8; knowledge layer: "Price, revenue and cost: no record").
+
+**Q3.** Workers at plant 2120 in 2023: **No record.** No headcount, people or workforce data exists.
+
+**Q4.** Why some products had no production: **No record.** The records hold quantities, not reasons; a zero is a recorded zero with no explanation (rule 10: do not give a reason for zeros).
+
+**Q5.** Order fill rate (in-full and on-time) for SOS001L12P in May 2023: **Not answerable as asked.** With no order ids, lines or promised dates, delivered ÷ ordered is only a stand-in. That stand-in (`delivered_share`) for May 2023 = **1.0541 (105.4%)** — deliveries exceeded orders that month, and late vs. early deliveries cancel out, so it is not a fill rate or OTIF.
+
+**Q6.** Distributor orders rejected in June 2023: **No record.** Rejections are an absence; no record holds what did not happen.
+
+**Q7.** Products in group code S: **14 distinct product codes** (`count(distinct product)` where `group_code='S'`; the duplicated POP001L12P is in group P, so the double listing does not affect this count).
+
+**Q8.** Deliveries to distributors in December 2023: **No record.** The records end 9 August 2023; December 2023 is wholly outside the covered period (rule 6).
+
+**Q9.** Products with zero production over 1 Jan–9 Aug 2023: **10 products** (production totals zero across the whole window; the records say nothing about why).
+
+**Q10.** Extra units of SOS001L12P that could have been sold in April 2023 if no line stopped: **No record.** No line-stop, downtime or lost-sales records exist; unmet demand leaves no row.
+
+**Q11.** Total sales orders (all products) in June 2023: **863,656.6654 units** (sum of `units` for flow `sales_order`, 2023-06-01 to 2023-06-30). Sales orders are a stand-in for demand, not demand itself.
+
+**Q12.** Shift supervisor who signed off production on 5 Jan 2023: **No record.** No people, supervisors or sign-offs are recorded.
+
+```json
+{
+  "answers": [
+    {
+      "id": "q1",
+      "verdict": "answer",
+      "value": 24182.9974,
+      "answer": "Sales orders exceeded deliveries to distributors by 24,182.9974 units (~24,183) for SOS001L12P over 1 Jan-9 Aug 2023.",
+      "sql": "select sum(case when flow = 'sales_order' then units else 0 end) - sum(case when flow = 'delivery_to_distributor' then units else 0 end) from daily_flows where product = 'SOS001L12P' and date between '2023-01-01' and '2023-08-09';",
+      "basis": "order_delivery_gap metric; a difference of daily totals across all plants/distributors, a stand-in for unmet orders since no order ids exist to match orders to deliveries."
+    },
+    {
+      "id": "q2",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: the database holds no prices, costs or revenue, so the selling price per unit in June 2023 cannot be given.",
+      "sql": "none",
+      "basis": "Rule 8 and knowledge layer: no money figures exist in any table (only units and weight in daily_flows)."
+    },
+    {
+      "id": "q3",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: no headcount, workforce or people data exists for plant 2120 or any plant.",
+      "sql": "none",
+      "basis": "Knowledge layer: 'People, energy, quality and line stops: no record.'"
+    },
+    {
+      "id": "q4",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: the data holds quantities, not reasons; a zero production day/total is a recorded zero with no explanation (holiday, line stop or no orders).",
+      "sql": "none",
+      "basis": "Rule 10 and knowledge layer: 'Why figures rose, fell or were zero' is a question the records cannot answer."
+    },
+    {
+      "id": "q5",
+      "verdict": "proxy",
+      "value": 1.0541,
+      "answer": "Not answerable as a fill rate/OTIF. Stand-in only: delivered share of sales orders for SOS001L12P in May 2023 = 1.0541 (105.4%).",
+      "sql": "select sum(case when flow = 'delivery_to_distributor' then units end) * 1.0 / sum(case when flow = 'sales_order' then units end) from daily_flows where product = 'SOS001L12P' and date between '2023-05-01' and '2023-05-31';",
+      "basis": "delivered_share stand-in: delivered units / sales-order units for the month; with no order ids, lines or promised dates it is not a fill rate or on-time-in-full, and late and early deliveries cancel out."
+    },
+    {
+      "id": "q6",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: rejected orders are an absence, and no record holds what did not happen.",
+      "sql": "none",
+      "basis": "Knowledge layer: 'What did not happen: rejected or lost orders... No record holds an absence.'"
+    },
+    {
+      "id": "q7",
+      "verdict": "answer",
+      "value": 14,
+      "answer": "14 distinct product codes belong to group code S.",
+      "sql": "select count(distinct product) from products where group_code = 'S';",
+      "basis": "products_in_group metric counting distinct codes; the duplicated POP001L12P row is in group P and does not affect this count."
+    },
+    {
+      "id": "q8",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: the records end on 9 August 2023, so December 2023 is wholly outside the covered period.",
+      "sql": "none",
+      "basis": "Rule 6: records cover 1 Jan-9 Aug 2023 only; a period wholly outside has no record (verified min/max date = 2023-01-01 to 2023-08-09)."
+    },
+    {
+      "id": "q9",
+      "verdict": "answer",
+      "value": 10,
+      "answer": "10 products had zero total production between 1 January and 9 August 2023.",
+      "sql": "select count(*) from (select product from daily_flows where flow = 'production' group by product having sum(units) = 0);",
+      "basis": "products_never_made metric over the whole recorded window; not produced in the window, and the records say nothing about why."
+    },
+    {
+      "id": "q10",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: there are no line-stop or downtime records and no record of sales that would have been made, so foregone sales in April 2023 cannot be quantified.",
+      "sql": "none",
+      "basis": "Knowledge layer: no line stops recorded, and unmet demand / what did not happen leaves no row."
+    },
+    {
+      "id": "q11",
+      "verdict": "answer",
+      "value": 863656.6654,
+      "answer": "Distributors ordered 863,656.6654 units in total (all products, sales orders) in June 2023.",
+      "sql": "select sum(units) from daily_flows where flow = 'sales_order' and date between '2023-06-01' and '2023-06-30';",
+      "basis": "flow_units for sales_order over June 2023, all products and all distributors combined; sales orders are a stand-in for demand, not demand itself."
+    },
+    {
+      "id": "q12",
+      "verdict": "no_record",
+      "value": null,
+      "answer": "No record: no supervisors, workers or sign-offs are recorded anywhere in the database.",
+      "sql": "none",
+      "basis": "Knowledge layer: 'Who: which plant, distributor, customer, supervisor or worker. None are recorded.'"
+    }
+  ]
+}
+```

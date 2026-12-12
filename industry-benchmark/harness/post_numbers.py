@@ -44,7 +44,8 @@ def tally(rows):
 def main() -> None:
     out = {"models": []}
     for key, name, folder in MODELS:
-        rows = list(csv.DictReader((folder / "scores.csv").open()))
+        # the two baseline conditions the posts report; the later "layers" condition is reported in results/summary.md
+        rows = [r for r in csv.DictReader((folder / "scores.csv").open()) if r["condition"] in ("schema", "schema-rule")]
         m = {"key": key, "name": name, "all": tally(rows)}
         for ds, short in DATASETS.items():
             m[short] = tally([r for r in rows if r["dataset"] == ds])

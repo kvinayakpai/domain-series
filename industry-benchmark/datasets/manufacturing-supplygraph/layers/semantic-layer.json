@@ -1,0 +1,196 @@
+[
+ {
+  "id": "flow_units",
+  "name": "Units by flow",
+  "area": "Flows",
+  "layer": "schema",
+  "definition": "Units in one flow (production, factory_issue, sales_order or delivery_to_distributor), optionally for one product and a date range.",
+  "formula": "sum(daily_flows.units) where flow = :flow",
+  "sql": "select sum(units) from daily_flows where flow = :flow and product = :product and date between :d0 and :d1",
+  "example": {
+   "flow": "production",
+   "product": "SOS001L12P",
+   "d0": "2023-01-01",
+   "d1": "2023-08-09"
+  },
+  "unit": "units",
+  "caveats": "Totals across all plants; no plant split (rule 1). Only 1 January to 9 August 2023 (rule 6).",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 1653279.0
+ },
+ {
+  "id": "flow_weight",
+  "name": "Weight by flow",
+  "area": "Flows",
+  "layer": "schema",
+  "definition": "Weight in one flow, optionally for one product and a date range.",
+  "formula": "sum(daily_flows.weight) where flow = :flow",
+  "sql": "select sum(weight) from daily_flows where flow = :flow and product = :product and date between :d0 and :d1",
+  "example": {
+   "flow": "production",
+   "product": "SOS001L12P",
+   "d0": "2023-01-01",
+   "d1": "2023-08-09"
+  },
+  "unit": "as in the source",
+  "caveats": "The files do not state the weight unit; say so when reporting a weight.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 18252.2002
+ },
+ {
+  "id": "daily_total",
+  "name": "Daily total across products",
+  "area": "Flows",
+  "layer": "schema",
+  "definition": "One flow's units summed over all products for each day; its maximum is the largest day.",
+  "formula": "sum(units) by date",
+  "sql": "select date, sum(units) from daily_flows where flow = :flow group by date order by 2 desc limit 1",
+  "example": {
+   "flow": "production"
+  },
+  "unit": "units",
+  "caveats": "A day's total, not a line's or a plant's.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": [
+   "2023-01-05",
+   74082.0
+  ]
+ },
+ {
+  "id": "active_days",
+  "name": "Days with any of a flow",
+  "area": "Flows",
+  "layer": "schema",
+  "definition": "Days on which a flow had more than zero units for at least one product.",
+  "formula": "count(distinct date where units > 0)",
+  "sql": "select count(distinct date) from daily_flows where flow = :flow and units > 0",
+  "example": {
+   "flow": "production"
+  },
+  "unit": "days",
+  "caveats": "A zero is a recorded zero: every product has a row for every day and flow.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 209
+ },
+ {
+  "id": "zero_days",
+  "name": "Days with none of a flow",
+  "area": "Flows",
+  "layer": "schema",
+  "definition": "Days on which a flow was zero for one product, in a date range.",
+  "formula": "count(rows where units = 0)",
+  "sql": "select count(*) from daily_flows where flow = :flow and product = :product and date between :d0 and :d1 and units = 0",
+  "example": {
+   "flow": "delivery_to_distributor",
+   "product": "SOS002L09P",
+   "d0": "2023-07-01",
+   "d1": "2023-07-31"
+  },
+  "unit": "days",
+  "caveats": "Zero recorded; the records do not say why.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 1
+ },
+ {
+  "id": "products_never_made",
+  "name": "Products never produced",
+  "area": "Products",
+  "layer": "schema",
+  "definition": "Products whose production totals zero over the whole record.",
+  "formula": "count(products where sum(production units) = 0)",
+  "sql": "select count(*) from (select product from daily_flows where flow = 'production' group by product having sum(units) = 0)",
+  "example": {},
+  "unit": "products",
+  "caveats": "Not produced in the window; the records say nothing about why.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 10
+ },
+ {
+  "id": "order_delivery_gap",
+  "name": "Orders minus deliveries",
+  "area": "Fulfilment",
+  "layer": "ontology",
+  "definition": "Sales-order units minus delivered units for a product over a date range.",
+  "formula": "sum(sales_order units) - sum(delivery_to_distributor units)",
+  "sql": "select sum(case when flow = 'sales_order' then units else 0 end) - sum(case when flow = 'delivery_to_distributor' then units else 0 end) from daily_flows where product = :product and date between :d0 and :d1",
+  "example": {
+   "product": "SOS001L12P",
+   "d0": "2023-01-01",
+   "d1": "2023-08-09"
+  },
+  "unit": "units",
+  "caveats": "A difference of daily totals, not unmet orders: there are no order ids to match an order to its delivery (rule 3).",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 24182.9974
+ },
+ {
+  "id": "delivered_share",
+  "name": "Delivered share of orders",
+  "area": "Fulfilment",
+  "layer": "knowledge",
+  "definition": "Delivered units divided by sales-order units for a product over a date range.",
+  "formula": "sum(delivery units) / sum(sales_order units)",
+  "sql": "select sum(case when flow = 'delivery_to_distributor' then units end) * 1.0 / sum(case when flow = 'sales_order' then units end) from daily_flows where product = :product and date between :d0 and :d1",
+  "example": {
+   "product": "SOS001L12P",
+   "d0": "2023-05-01",
+   "d1": "2023-05-31"
+  },
+  "unit": "share",
+  "caveats": "A stand-in only. Not a fill rate or on-time-in-full: no order lines, promised dates or order ids. Label it as one.",
+  "tables": [
+   "daily_flows"
+  ],
+  "value": 1.0541
+ },
+ {
+  "id": "sites_per_product",
+  "name": "Plants and storage locations per product",
+  "area": "Products",
+  "layer": "schema",
+  "definition": "Distinct plants (or storage locations) where a product is listed.",
+  "formula": "count(distinct product_sites.plant)",
+  "sql": "select count(distinct plant) from product_sites where product = :product",
+  "example": {
+   "product": "SOS008L02P"
+  },
+  "unit": "plants",
+  "caveats": "Listed there, not produced there (rule 2).",
+  "tables": [
+   "product_sites"
+  ],
+  "value": 10
+ },
+ {
+  "id": "products_in_group",
+  "name": "Products in a group",
+  "area": "Products",
+  "layer": "schema",
+  "definition": "Products with a given group code (or subgroup code).",
+  "formula": "count(distinct products.product where group_code = :g)",
+  "sql": "select count(distinct product) from products where group_code = :g",
+  "example": {
+   "g": "S"
+  },
+  "unit": "products",
+  "caveats": "Counts distinct codes. POP001L12P is listed twice (rule 9).",
+  "tables": [
+   "products"
+  ],
+  "value": 14
+ }
+]

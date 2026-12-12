@@ -1,0 +1,37 @@
+{
+ "seconds": 773,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, sql FROM sqlite_master WHERE type='table';",
+   "result": "products|CREATE TABLE \"products\" (\n\"product\" TEXT,\n  \"group_code\" TEXT,\n  \"subgroup_code\" TEXT\n)\nproduct_sites|CREATE TABLE \"product_sites\" (\n\"product\" TEXT,\n  \"plant\" INTEGER,\n  \"storage_location\" INTEGER\n)\ndaily_flows|CREATE TABLE \"daily_flows\" (\n\"date\" TEXT,\n  \"product\" TEXT,\n  \"flow\" TEXT,\n  \"units\" REAL,\n  \"weight\" REAL\n)"
+  },
+  {
+   "sql": "SELECT MIN(date), MAX(date), COUNT(DISTINCT flow), COUNT(DISTINCT product) FROM daily_flows;",
+   "result": "2023-01-01|2023-08-09|4|41"
+  },
+  {
+   "sql": "SELECT DISTINCT flow FROM daily_flows;",
+   "result": "delivery_to_distributor\nfactory_issue\nproduction\nsales_order"
+  },
+  {
+   "sql": "SELECT SUM(units) FROM daily_flows WHERE flow='factory_issue' AND product='POV002L09P' AND date BETWEEN '2023-04-01' AND '2023-04-30';",
+   "result": "18407.0"
+  },
+  {
+   "sql": "SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND product='SOS001L12P' AND date BETWEEN '2023-07-01' AND '2023-07-31';",
+   "result": "164607.236"
+  },
+  {
+   "sql": "SELECT COUNT(*) FROM (SELECT product FROM daily_flows WHERE flow='production' GROUP BY product HAVING SUM(units)=0);",
+   "result": "10"
+  },
+  {
+   "sql": "WITH RECURSIVE lags(lag) AS (SELECT -7 UNION ALL SELECT lag+1 FROM lags WHERE lag<14),\nj AS (\n  SELECT l.lag, p.units pu, d.units du\n  FROM lags l\n  JOIN daily_flows p ON p.product='SOS001L12P' AND p.flow='production'\n  JOIN daily_flows d ON d.product='SOS001L12P' AND d.flow='delivery_to_distributor'\n    AND d.date = date(p.date, printf('%+d day', l.lag))\n),\nagg AS (\n  SELECT lag, COUNT(*) n, AVG(pu) ap, AVG(du) ad, AVG(pu*du) apd, AVG(pu*pu) app, AVG(du*du) add\n  FROM j GROUP BY lag\n)\nSELECT lag, n, (apd-ap*ad)/sqrt((app-ap*ap)*(add-ad*ad)) AS corr\nFROM agg ORDER BY corr DESC LIMIT 5;",
+   "result": "ERROR: near \"add\": syntax error"
+  },
+  {
+   "sql": "WITH RECURSIVE lags(lag) AS (SELECT -7 UNION ALL SELECT lag+1 FROM lags WHERE lag<14),\nj AS (\n  SELECT l.lag, p.units pu, d.units du\n  FROM lags l\n  JOIN daily_flows p ON p.product='SOS001L12P' AND p.flow='production'\n  JOIN daily_flows d ON d.product='SOS001L12P' AND d.flow='delivery_to_distributor'\n    AND d.date = date(p.date, printf('%+d day', l.lag))\n),\nagg AS (\n  SELECT lag, COUNT(*) n, AVG(pu) ap, AVG(du) ad, AVG(pu*du) apd, AVG(pu*pu) app, AVG(du*du) addv\n  FROM j GROUP BY lag\n)\nSELECT lag, n, (apd-ap*ad)/sqrt((app-ap*ap)*(addv-ad*ad)) AS corr\nFROM agg ORDER BY corr DESC LIMIT 5;",
+   "result": "0|221|0.6843567046900064\n1|220|0.6389313809116293\n-1|220|0.5866172628916662\n-2|219|0.5364341079572348\n-7|214|0.4729123426699157"
+  }
+ ]
+}

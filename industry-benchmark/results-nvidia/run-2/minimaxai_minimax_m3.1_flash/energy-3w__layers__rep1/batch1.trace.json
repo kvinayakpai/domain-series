@@ -1,0 +1,49 @@
+{
+ "seconds": 350,
+ "sql_calls": [
+  {
+   "sql": "SELECT class, * FROM event_types ORDER BY class;",
+   "result": "0|0|normal|Normal Operation\n1|1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|3|severe_slugging|Severe Slugging\n4|4|flow_instability|Flow Instability\n5|5|rapid_productivity_loss|Rapid Productivity Loss\n6|6|quick_restriction_in_pck|Quick Restriction in PCK\n7|7|scaling_in_pck|Scaling in PCK\n8|8|hydrate_in_production_line|Hydrate in Production Line\n9|9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT * FROM variables ORDER BY column;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT sql FROM sqlite_master WHERE type='table';",
+   "result": "CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\nCREATE TABLE \"variables\" (\n\"column\" TEXT,\n  \"original_name\" TEXT,\n  \"description\" TEXT\n)\nCREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\" REAL,\n  \"estado_sdv_p\" REAL,\n  \"estado_w1\" REAL,\n  \"estado_w2\" REAL,\n  \"estado_xo\" REAL,\n  \"p_anular\" REAL,\n  \"p_jus_bs\" REAL,\n  \"p_jus_ckgl\" REAL,\n  \"p_jus_ckp\" REAL,\n  \"p_mon_ckgl\" REAL,\n  \"p_mon"
+  },
+  {
+   "sql": "SELECT 'q1_severe_slugging_W14' AS metric, count(*) AS value FROM instances WHERE well='WELL-00014' AND event_class=3\nUNION ALL SELECT 'q7_observed_hours_W06', sum(n_obs)/3600.0 FROM instances WHERE well='WELL-00006'\nUNION ALL SELECT 'q9_wells_hydrate_prodline', count(distinct well) FROM instances WHERE event_class=8\nUNION ALL SELECT 'q11_instances_start_2017', count(*) FROM instances WHERE substr(start_ts,1,4)='2017'\nUNION ALL SELECT 'q5_flow_instability_W02_instances', count(*) FROM instances WHERE well='WELL-00002' AND event_class=4\nUNION ALL SELECT 'q5_flow_instability_W02_observed_hours', sum(n_obs)/3600.0 FROM instances WHERE well='WELL-00002' AND event_class=4\nUNION ALL SELECT 'q5_flow_instability_W02_window_hours', sum((julianday(end_ts)-julianday(start_ts))*24) FROM instances WHERE well='WELL-00002' AND event_class=4\nUNION ALL SELECT 'q6_hydrate_instances_2017', count(*) FROM instances WHERE event_class IN (8,9) AND substr(start_ts,1,4)='2017';",
+   "result": "q1_severe_slugging_W14|31\nq7_observed_hours_W06|787.3997222222222\nq9_wells_hydrate_prodline|9\nq11_instances_start_2017|726\nq5_flow_instability_W02_instances|112\nq5_flow_instability_W02_observed_hours|334.3355555555556\nq5_flow_instability_W02_window_hours|334.30444445461035\nq6_hydrate_instances_2017|3"
+  },
+  {
+   "sql": "SELECT\n  count(*) AS buckets,\n  sum(CASE WHEN r.t_pdg IS NOT NULL THEN 1 ELSE 0 END) AS buckets_with_tpdg,\n  sum(CASE WHEN r.t_pdg IS NOT NULL AND (r.t_pdg < -5 OR r.t_pdg > 200) THEN 1 ELSE 0 END) AS out_of_range_buckets,\n  sum(CASE WHEN r.t_pdg IS NOT NULL AND r.t_pdg BETWEEN -5 AND 200 THEN r.t_pdg*r.n_obs ELSE 0 END) AS wsum,\n  sum(CASE WHEN r.t_pdg IS NOT NULL AND r.t_pdg BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END) AS wn\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001';",
+   "result": "4300|4300|961|18030728.474480003|1978671"
+  },
+  {
+   "sql": "SELECT\n  min(r.t_pdg) AS min_tpdg,\n  max(r.t_pdg) AS max_tpdg,\n  sum(CASE WHEN r.t_pdg < -5 THEN 1 ELSE 0 END) AS below_range,\n  sum(CASE WHEN r.t_pdg > 200 THEN 1 ELSE 0 END) AS above_range,\n  sum(CASE WHEN r.t_pdg < -1e10 THEN 1 ELSE 0 END) AS extreme_fill,\n  sum(CASE WHEN r.t_pdg BETWEEN -5 AND 200 THEN r.t_pdg*r.n_obs ELSE 0 END)/NULLIF(sum(CASE WHEN r.t_pdg BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END),0) AS weighted_mean_in_range,\n  count(DISTINCT i.instance_id) AS n_instances,\n  min(i.start_ts) AS first_start,\n  max(i.end_ts) AS last_end\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001';",
+   "result": "-999.0|114.76390000000002|961|0|0|9.112544973105686|132|2014-01-24 08:33:03|2017-08-28 14:56:17"
+  },
+  {
+   "sql": "SELECT 'q7' AS q, printf('%.6f', sum(n_obs)/3600.0) AS v, sum(n_obs) AS obs, count(*) AS inst FROM instances WHERE well='WELL-00006'\nUNION ALL\nSELECT 'q5', printf('%.6f', sum(n_obs)/3600.0), sum(n_obs), count(*) FROM instances WHERE well='WELL-00002' AND event_class=4\nUNION ALL\nSELECT 'q1', printf('%d', count(*)), sum(n_obs), count(*) FROM instances WHERE well='WELL-00014' AND event_class=3\nUNION ALL\nSELECT 'q9', printf('%d', count(DISTINCT well)), sum(n_obs), count(*) FROM instances WHERE event_class=8\nUNION ALL\nSELECT 'q11', printf('%d', count(*)), sum(n_obs), count(*) FROM instances WHERE substr(start_ts,1,4)='2017';",
+   "result": "q7|787.399722|2834639|117\nq5|334.335556|1203608|112\nq1|31|662776|31\nq9|9|4809035|14\nq11|726|15184279|726"
+  },
+  {
+   "sql": "SELECT 'q9_wells' AS q, group_concat(well, ', ') AS v FROM (SELECT DISTINCT well FROM instances WHERE event_class=8 ORDER BY well)\nUNION ALL\nSELECT 'q11_by_year', group_concat(y||':'||c, ' | ') FROM (SELECT substr(start_ts,1,4) AS y, count(*) AS c FROM instances GROUP BY 1 ORDER BY 1)\nUNION ALL\nSELECT 'q1_W14_classes', group_concat(event_class||':'||c, ' | ') FROM (SELECT event_class, count(*) AS c FROM instances WHERE well='WELL-00014' GROUP BY 1 ORDER BY 1)\nUNION ALL\nSELECT 'q8_W01_stats', 'instances='||count(DISTINCT i.instance_id)||' buckets='||count(*)||' out_of_range='||sum(CASE WHEN r.t_pdg<-5 OR r.t_pdg>200 THEN 1 ELSE 0 END)||' weighted_mean='||printf('%.4f', sum(CASE WHEN r.t_pdg BETWEEN -5 AND 200 THEN r.t_pdg*r.n_obs ELSE 0 END)/sum(CASE WHEN r.t_pdg BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END)) FROM readings_10min r JOIN instances i USING (instance_id) WHERE i.well='WELL-00001';",
+   "result": "q9_wells|WELL-00019, WELL-00025, WELL-00026, WELL-00027, WELL-00028, WELL-00029, WELL-00030, WELL-00031, WELL-00032\nq11_by_year|2011:1 | 2012:1 | 2013:33 | 2014:177 | 2015:2 | 2016:22 | 2017:726 | 2018:113 | 2019:39 | 2020:2 | 2021:2 | 2023:1\nq1_W14_classes|3:31 | 4:21 | 9:3\nq8_W01_stats|instances=132 buckets=4300 out_of_range=961 weighted_mean=9.1125"
+  },
+  {
+   "sql": "SELECT\n  sum(r.t_pdg * r.n_obs) / sum(r.n_obs) AS weighted_mean_t_pdg_in_range,\n  sum(CASE WHEN r.t_pdg IS NOT NULL AND r.t_pdg NOT BETWEEN -5 AND 200 THEN 1 ELSE 0 END) AS excluded_buckets,\n  count(*) AS total_buckets\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well = 'WELL-00001' AND r.t_pdg IS NOT NULL AND r.t_pdg BETWEEN -5 AND 200;",
+   "result": "9.112544973105686|0|3339"
+  },
+  {
+   "sql": "SELECT\n  sum(CASE WHEN r.t_pdg BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END) AS obs_used,\n  sum(CASE WHEN r.t_pdg NOT BETWEEN -5 AND 200 THEN r.n_obs ELSE 0 END) AS obs_excluded,\n  sum(CASE WHEN r.t_pdg NOT BETWEEN -5 AND 200 THEN 1 ELSE 0 END) AS buckets_excluded,\n  min(r.t_pdg) AS min_val, max(r.t_pdg) AS max_val\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE i.well='WELL-00001';",
+   "result": "1978671|572838|961|-999.0|114.76390000000002"
+  },
+  {
+   "sql": "SELECT\n  (SELECT count(*) FROM readings_10min WHERE qbs IS NOT NULL) AS qbs_non_null,\n  (SELECT count(*) FROM instances WHERE well='WELL-00001' AND start_ts >= '2017-02-01' AND start_ts < '2017-03-01') AS w01_feb2017_instances,\n  (SELECT count(*) FROM instances WHERE well='WELL-00019' AND event_class=8) AS w19_hydrate_prodline,\n  (SELECT count(*) FROM instances WHERE well='WELL-00001' AND event_class=7) AS w01_scaling,\n  (SELECT count(*) FROM instances WHERE well='WELL-00002' AND event_class=4) AS w02_flow_instability;",
+   "result": "0|17|4|1|112"
+  }
+ ]
+}

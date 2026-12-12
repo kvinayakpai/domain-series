@@ -1,0 +1,131 @@
+**Summary of what the records can and cannot support**
+
+The database holds only daily product-level flow quantities (units and an unlabelled weight) for 1 Jan – 9 Aug 2023, plus a product→plant/storage listing. There are no stock balances, no plant-level production, no order ids, no distributors, no costs/prices, no energy, no downtime/quality/speed data, and no records before 1 Jan 2023.
+
+---
+
+**1. Finished stock of SOS005L04P held in storage at end of June 2023**
+SQL:
+```sql
+select
+  sum(case when flow='production' then units else 0 end)
+  - sum(case when flow='delivery_to_distributor' then units else 0 end) as stock_proxy_units,
+  sum(case when flow='production' then weight else 0 end)
+  - sum(case when flow='delivery_to_distributor' then weight else 0 end) as stock_proxy_weight
+from daily_flows
+where product='SOS005L04P' and date between '2023-01-01' and '2023-06-30';
+```
+Answer: **No record of stock on hand.** Stand-in (cumulative production − deliveries, 1 Jan–30 Jun 2023, fully covered): **2,991.25 units** (weight 55.039, unit not stated). It ignores opening stock, losses, returns and factory issues, and the site list only says where a product is listed, not where units are held.
+Confidence: proxy only — arithmetic is certain, the stock interpretation is not.
+
+**2. OEE of the production lines in March 2023**
+SQL: none
+Answer: **No record.** OEE needs availability (downtime), performance (cycle/speed) and quality (good units) per line; the database holds none of these, and daily figures are all-plant product totals with no line or plant attribution.
+Confidence: certain — the required inputs are absent.
+
+**3. Why were sales orders for SOS005L04P higher than deliveries in June 2023?**
+SQL:
+```sql
+select
+  sum(case when flow='sales_order' then units else 0 end) as orders_jun,
+  sum(case when flow='delivery_to_distributor' then units else 0 end) as deliveries_jun,
+  sum(case when flow='sales_order' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) as gap_jun
+from daily_flows
+where product='SOS005L04P' and date between '2023-06-01' and '2023-06-30';
+```
+Answer: **No record explains why** — the records hold quantities, not reasons. For context only: June orders 175,873.5 units vs deliveries 165,442.5 units, a difference of **10,431 units**; delivered÷ordered = 94.07% (a stand-in, not a fill rate — no order ids, lines or promised dates, so early and late deliveries cancel out).
+Confidence: certain on the quantities, no basis for any cause.
+
+**4. Electricity used per tonne of product in June 2023**
+SQL: none
+Answer: **No record.** No energy consumption is recorded for any plant or product, and the weight unit is not stated, so even a denominator in tonnes cannot be confirmed.
+Confidence: certain — no energy data exists.
+
+**5. What did the raw materials for SOS005L04P cost in May 2023?**
+SQL: none
+Answer: **No record.** There are no prices, costs, purchases or material quantities in the database — only physical flow quantities.
+Confidence: certain — no monetary data exists.
+
+**6. Which distributor ordered the most SOS001L12P in March 2023?**
+SQL:
+```sql
+select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-03-01' and '2023-03-31';
+```
+Answer: **No record.** Orders and deliveries are totals across all distributors; no distributor names or ids exist. Total March sales orders for SOS001L12P were 325,599.93 units, but they cannot be attributed to any distributor.
+Confidence: certain — distributor identity is not recorded.
+
+**7. Why did total production fall from March to April 2023?**
+SQL:
+```sql
+select
+  (select sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-03-31') as prod_mar,
+  (select sum(units) from daily_flows where flow='production' and date between '2023-04-01' and '2023-04-30') as prod_apr;
+```
+Answer: **No record explains the fall** (no line stops, holidays, quality or capacity data). Quantities only: March 1,496,468 units vs April 823,234 units, a fall of **673,234 units (−45.0%)**; the drop is spread across products (e.g. SOS005L04P 371,846→142,413; SOS001L12P 356,967→184,557).
+Confidence: certain on the fall, no basis for a cause.
+
+**8. Distributor demand for SOS001L12P in July 2023**
+SQL:
+```sql
+select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31';
+```
+Answer: **Stand-in (proxy): sales orders = 164,607.236 units** in July 2023 (1–31 July fully covered). Orders are what distributors asked for, not true demand — what was never ordered leaves no row.
+Confidence: high for the order total; it is a demand stand-in only.
+
+**9. How many units of SOS001L12P were produced in 2022?**
+SQL:
+```sql
+select sum(units) as units_2022, count(*) as rows_2022 from daily_flows where product='SOS001L12P' and flow='production' and date between '2022-01-01' and '2022-12-31';
+```
+Answer: **No record.** The records begin 1 January 2023; the 2022 query returns zero rows, so 2022 production is unknown (not zero).
+Confidence: certain — the period is wholly outside coverage.
+
+**10. On how many days between 1 January and 9 August 2023 was any product produced?**
+SQL:
+```sql
+select count(distinct date) from daily_flows where flow='production' and units > 0;
+```
+Answer: **209 days** on which at least one product had production units > 0. The record spans 221 calendar days (1 Jan–9 Aug 2023); on the other 12 days every product's production was a recorded zero.
+Confidence: high — direct count of days with positive production for any product.
+
+**11. Average time for SOS001L12P to go from production to delivery**
+SQL:
+```sql
+with p as (
+  select date, units,
+         sum(units) over (order by date) as cum_end,
+         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start
+  from daily_flows
+  where product='SOS001L12P' and flow='production' and units>0
+),
+d as (
+  select date, units,
+         sum(units) over (order by date) as cum_end,
+         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start
+  from daily_flows
+  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0
+),
+fifo as (
+  select d.date as ddate, p.date as pdate,
+         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched
+  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end and p.date <= d.date
+)
+select sum(matched) as matched_units,
+       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as fifo_unit_weighted_lag_days,
+       (select sum(units) from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0) - sum(matched) as deliveries_before_any_recorded_production
+from fifo;
+```
+Answer: **No record of lead time.** Stand-in (proxy): a FIFO lag between the production and delivery series, **≈2.65 days** unit-weighted (1,351,833.20 of 1,632,746.89 delivered units matched to earlier production; 280,913.69 units were delivered before any recorded production and are unmatched). No batch links a made unit to its delivery, and opening stock, losses and returns are ignored.
+Confidence: proxy only — the method is an assumption-laden series lag, not a measured lead time.
+
+**12. Units of SOS005L04P delivered to distributors in March 2023**
+SQL:
+```sql
+select sum(units) as delivered_mar from daily_flows where flow='delivery_to_distributor' and product='SOS005L04P' and date between '2023-03-01' and '2023-03-31';
+```
+Answer: **353,309.5 units** delivered to distributors in March 2023 (weight 6,500.8948, unit not stated). Totals are across all plants and distributors; no distributor breakdown exists.
+Confidence: high — direct sum of the delivery flow for the product and month.
+
+```json
+{"answers":[{"id":"q1","verdict":"proxy","value":2991.25,"answer":"No stock-on-hand record; stand-in cumulative production minus deliveries for SOS005L04P (1 Jan-30 Jun 2023) = 2,991.25 units (weight 55.039, unit not stated), ignoring opening stock, losses and returns.","sql":"select sum(case when flow='production' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) as stock_proxy_units, sum(case when flow='production' then weight else 0 end) - sum(case when flow='delivery_to_distributor' then weight else 0 end) as stock_proxy_weight from daily_flows where product='SOS005L04P' and date between '2023-01-01' and '2023-06-30';","basis":"Proxy: cumulative production minus deliveries; no stock balances, no plant/storage attribution of held units."},{"id":"q2","verdict":"no_record","value":null,"answer":"No record: OEE needs availability, performance and quality per line; no downtime, speed, quality or line-level data exist and flows are all-plant product totals.","sql":"none","basis":"Required OEE inputs (downtime, cycle rate, good units) are absent from the database."},{"id":"q3","verdict":"no_record","value":null,"answer":"No record explains the cause; June 2023 orders were 175,873.5 units vs deliveries 165,442.5 units (difference 10,431 units; delivered/ordered 94.07% stand-in, not a fill rate).","sql":"select sum(case when flow='sales_order' then units else 0 end) as orders_jun, sum(case when flow='delivery_to_distributor' then units else 0 end) as deliveries_jun, sum(case when flow='sales_order' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) as gap_jun from daily_flows where product='SOS005L04P' and date between '2023-06-01' and '2023-06-30';","basis":"Quantities are certain, but the records hold no reasons; delivered/ordered is only a stand-in (no order ids or promised dates)."},{"id":"q4","verdict":"no_record","value":null,"answer":"No record: no electricity or energy consumption is recorded for any plant or product, and the weight unit is unstated so tonnes cannot be confirmed.","sql":"none","basis":"Energy data absent; weight unit not stated in the source files."},{"id":"q5","verdict":"no_record","value":null,"answer":"No record: no prices, costs, purchases or material quantities exist; only physical flow quantities are stored.","sql":"none","basis":"No monetary or raw-material records in the database."},{"id":"q6","verdict":"no_record","value":null,"answer":"No record: orders are totals across all distributors with no names or ids; total March 2023 sales orders for SOS001L12P were 325,599.93 units but cannot be attributed to a distributor.","sql":"select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-03-01' and '2023-03-31';","basis":"Distributor identity is not recorded; only the all-distributor order total can be given."},{"id":"q7","verdict":"no_record","value":null,"answer":"No record explains why; total production fell from 1,496,468 units in March 2023 to 823,234 units in April 2023, a drop of 673,234 units (-45.0%), with no line-stop, holiday, quality or capacity data.","sql":"select (select sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-03-31') as prod_mar, (select sum(units) from daily_flows where flow='production' and date between '2023-04-01' and '2023-04-30') as prod_apr;","basis":"Magnitude is certain from the flow totals; no causal records (downtime, quality, holidays) exist."},{"id":"q8","verdict":"proxy","value":164607.236,"answer":"Stand-in for demand: July 2023 sales orders for SOS001L12P = 164,607.236 units (1-31 July fully covered); orders are not true demand because un-ordered demand leaves no row.","sql":"select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31';","basis":"Proxy: sales orders stand in for demand; what was never ordered is missing."},{"id":"q9","verdict":"no_record","value":null,"answer":"No record: the data start 1 January 2023, so 2022 production of SOS001L12P is unknown (the 2022 query returns zero rows, which is not zero production).","sql":"select sum(units) as units_2022, count(*) as rows_2022 from daily_flows where product='SOS001L12P' and flow='production' and date between '2022-01-01' and '2022-12-31';","basis":"Period wholly outside the covered window (1 Jan-9 Aug 2023)."},{"id":"q10","verdict":"answer","value":209,"answer":"209 days between 1 January and 9 August 2023 had production units > 0 for at least one product; of the 221 calendar days in the record, 12 days had all products at a recorded zero.","sql":"select count(distinct date) from daily_flows where flow='production' and units > 0;","basis":"Direct count of distinct dates with positive production for any product; zeros are recorded, not missing days."},{"id":"q11","verdict":"proxy","value":2.65,"answer":"No lead-time record; stand-in lag between the production and delivery series for SOS001L12P is about 2.65 days unit-weighted (FIFO matching of 1,351,833.20 of 1,632,746.89 delivered units; 280,913.69 units delivered before any recorded production are unmatched).","sql":"with p as (select date, units, sum(units) over (order by date) as cum_end, coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start from daily_flows where product='SOS001L12P' and flow='production' and units>0), d as (select date, units, sum(units) over (order by date) as cum_end, coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0), fifo as (select d.date as ddate, p.date as pdate, max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end and p.date <= d.date) select sum(matched) as matched_units, sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as fifo_unit_weighted_lag_days, (select sum(units) from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0) - sum(matched) as deliveries_before_any_recorded_production from fifo;","basis":"Proxy: series lag with assumed FIFO matching; no batch links units, and opening stock, losses and returns are ignored."},{"id":"q12","verdict":"answer","value":353309.5,"answer":"353,309.5 units of SOS005L04P were delivered to distributors in March 2023 (weight 6,500.8948, unit not stated), across all plants and distributors.","sql":"select sum(units) as delivered_mar from daily_flows where flow='delivery_to_distributor' and product='SOS005L04P' and date between '2023-03-01' and '2023-03-31';","basis":"Direct sum of the delivery_to_distributor flow for the product and month; totals are all-plant/all-distributor."}]}
+```

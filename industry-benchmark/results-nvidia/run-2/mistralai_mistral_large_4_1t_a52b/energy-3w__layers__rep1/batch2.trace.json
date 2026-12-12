@@ -1,0 +1,37 @@
+{
+ "seconds": 785,
+ "sql_calls": [
+  {
+   "sql": "SELECT name, sql FROM sqlite_master WHERE type='table';",
+   "result": "event_types|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\nvariables|CREATE TABLE \"variables\" (\n\"column\" TEXT,\n  \"original_name\" TEXT,\n  \"description\" TEXT\n)\nreadings_10min|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\" REAL,\n  \"estado_sdv_p\" REAL,\n  \"estado_w1\" REAL,\n  \"estado_w2\" REAL,\n  \"estado_xo\" REAL,\n  \"p_anular\" REAL,\n  \"p_jus_bs\" REAL,\n  \"p_jus_ckgl\" REAL,\n  \"p_jus_ckp"
+  },
+  {
+   "sql": "SELECT * FROM event_types ORDER BY class;",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "SELECT well, event_class, substr(start_ts,1,4) AS year, count(*) AS instances, sum(n_obs)/3600.0 AS observed_hours\nFROM instances\nGROUP BY well, event_class, year\nORDER BY well, event_class, year;",
+   "result": "WELL-00001|0|2017|93|555.6041666666666\nWELL-00001|1|2014|1|17.24111111111111\nWELL-00001|3|2017|1|5.993333333333333\nWELL-00001|4|2017|36|108.62694444444445\nWELL-00001|7|2017|1|21.286944444444444\nWELL-00002|0|2013|8|23.892222222222223\nWELL-00002|0|2017|201|1196.5408333333332\nWELL-00002|1|2014|1|4.991944444444444\nWELL-00002|2|2013|1|3.533611111111111\nWELL-00002|4|2013|23|68.78611111111111\nWELL-00002|4|2014|89|265.5494444444444\nWELL-00002|6|2014|3|16.296944444444446\nWELL-00003|0|2017|26|154.76194444444445\nWELL-00003|2|2014|1|5.358333333333333\nWELL-00003|2|2017|1|4.383333333333334\nWELL-00003|2|2018"
+  },
+  {
+   "sql": "SELECT column, original_name, description FROM variables ORDER BY column;",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "SELECT i.well, count(*) AS dhsv_spurious_instances, substr(i.start_ts,1,4) AS year\nFROM instances i WHERE i.event_class = 2\nGROUP BY i.well, year ORDER BY i.well, year;",
+   "result": "WELL-00002|1|2013\nWELL-00003|1|2014\nWELL-00003|1|2017\nWELL-00003|1|2018\nWELL-00009|1|2017\nWELL-00010|1|2017\nWELL-00011|13|2014\nWELL-00012|2|2017\nWELL-00013|1|2017"
+  },
+  {
+   "sql": "SELECT i.well, substr(i.start_ts,1,4) AS year, count(*) AS instances\nFROM instances i\nWHERE i.event_class = 2\nGROUP BY i.well, year\nORDER BY i.well, year;",
+   "result": "WELL-00002|2013|1\nWELL-00003|2014|1\nWELL-00003|2017|1\nWELL-00003|2018|1\nWELL-00009|2017|1\nWELL-00010|2017|1\nWELL-00011|2014|13\nWELL-00012|2017|2\nWELL-00013|2017|1"
+  },
+  {
+   "sql": "SELECT count(*) AS total_dhsv_spurious FROM instances WHERE event_class = 2;",
+   "result": "22"
+  },
+  {
+   "sql": "SELECT r.estado_dhsv AS col, sum(r.n_obs)/3600.0 AS closed_hours\nFROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017' AND r.estado_dhsv = 0\nUNION ALL\nSELECT 'estado_m1', sum(r.n_obs)/3600.0 FROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017' AND r.estado_m1 = 0\nUNION ALL\nSELECT 'estado_w1', sum(r.n_obs)/3600.0 FROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017' AND r.estado_w1 = 0\nUNION ALL\nSELECT 'estado_sdv_p', sum(r.n_obs)/3600.0 FROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017' AND r.estado_sdv_p = 0\nUNION ALL\nSELECT 'estado_xo', sum(r.n_obs)/3600.0 FROM readings_10min r JOIN instances i USING (instance_id)\nWHERE r.well = 'WELL-00001' AND substr(i.start_ts,1,4) = '2017' AND r.estado_xo = 0;",
+   "result": "|\nestado_m1|\nestado_w1|\nestado_sdv_p|\nestado_xo|691.5113888888889"
+  }
+ ]
+}

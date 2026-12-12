@@ -1,0 +1,49 @@
+{
+ "seconds": 1117,
+ "sql_calls": [
+  {
+   "sql": "select * from event_types order by class",
+   "result": "0|normal|Normal Operation\n1|abrupt_increase_of_bsw|Abrupt Increase of BSW\n2|spurious_closure_of_dhsv|Spurious Closure of DHSV\n3|severe_slugging|Severe Slugging\n4|flow_instability|Flow Instability\n5|rapid_productivity_loss|Rapid Productivity Loss\n6|quick_restriction_in_pck|Quick Restriction in PCK\n7|scaling_in_pck|Scaling in PCK\n8|hydrate_in_production_line|Hydrate in Production Line\n9|hydrate_in_service_line|Hydrate in Service Line"
+  },
+  {
+   "sql": "select count(distinct well) as wells from instances",
+   "result": "40"
+  },
+  {
+   "sql": "select * from variables order by column",
+   "result": "aber_ckgl|ABER-CKGL|Opening of the GLCK (gas lift choke) [%%]\naber_ckp|ABER-CKP|Opening of the PCK (production choke) [%%]\nestado_dhsv|ESTADO-DHSV|State of the DHSV (downhole safety valve) [0, 0.5, or 1]\nestado_m1|ESTADO-M1|State of the PMV (production master valve) [0, 0.5, or 1]\nestado_m2|ESTADO-M2|State of the AMV (annulus master valve) [0, 0.5, or 1]\nestado_pxo|ESTADO-PXO|State of the PXO (pig-crossover) valve [0, 0.5, or 1]\nestado_sdv_gl|ESTADO-SDV-GL|State of the gas lift SDV (shutdown valve) [0, 0.5, or 1]\nestado_sdv_p|ESTADO-SDV-P|State of the production SDV (shutdown valve) [0, 0.5, o"
+  },
+  {
+   "sql": "select name, sql from sqlite_master where type='table'",
+   "result": "event_types|CREATE TABLE \"event_types\" (\n\"class\" INTEGER,\n  \"name\" TEXT,\n  \"description\" TEXT\n)\nvariables|CREATE TABLE \"variables\" (\n\"column\" TEXT,\n  \"original_name\" TEXT,\n  \"description\" TEXT\n)\nreadings_10min|CREATE TABLE \"readings_10min\" (\n\"instance_id\" TEXT,\n  \"well\" TEXT,\n  \"bucket_start\" TEXT,\n  \"aber_ckgl\" REAL,\n  \"aber_ckp\" REAL,\n  \"estado_dhsv\" REAL,\n  \"estado_m1\" REAL,\n  \"estado_m2\" REAL,\n  \"estado_pxo\" REAL,\n  \"estado_sdv_gl\" REAL,\n  \"estado_sdv_p\" REAL,\n  \"estado_w1\" REAL,\n  \"estado_w2\" REAL,\n  \"estado_xo\" REAL,\n  \"p_anular\" REAL,\n  \"p_jus_bs\" REAL,\n  \"p_jus_ckgl\" REAL,\n  \"p_jus_ckp"
+  },
+  {
+   "sql": "select well, event_class, count(*) as n, min(start_ts) as first_start, max(start_ts) as last_start, sum(n_obs) as obs from instances group by well, event_class order by well, event_class",
+   "result": "WELL-00001|0|93|2017-02-01 01:02:07|2017-08-28 09:00:00|2000175\nWELL-00001|1|1|2014-01-24 08:33:03|2014-01-24 08:33:03|62068\nWELL-00001|3|1|2017-03-20 12:00:25|2017-03-20 12:00:25|21576\nWELL-00001|4|36|2017-03-16 11:02:03|2017-06-26 07:00:00|391057\nWELL-00001|7|1|2017-02-26 13:01:46|2017-02-26 13:01:46|76633\nWELL-00002|0|209|2013-12-11 22:00:15|2017-08-13 14:00:00|4393559\nWELL-00002|1|1|2014-01-26 18:00:30|2014-01-26 18:00:30|17971\nWELL-00002|2|1|2013-11-04 00:41:01|2013-11-04 00:41:01|12721\nWELL-00002|4|112|2013-12-08 22:00:00|2014-01-26 13:01:24|1203608\nWELL-00002|6|3|2014-02-12 16:03:33|201"
+  },
+  {
+   "sql": "select sum(obs_transient) as transient_obs from instances where event_class = 1",
+   "result": "65340"
+  },
+  {
+   "sql": "select cast(substr(min(start_ts),1,4) as integer) as first_year, min(start_ts) as first_start from instances",
+   "result": "2011|2011-08-30 23:53:21"
+  },
+  {
+   "sql": "select count(*) as n_instances, sum(n_obs) as obs from instances where well = 'WELL-00002'",
+   "result": "326|5686528"
+  },
+  {
+   "sql": "select count(*) as total_buckets,\n       sum(r.n_obs) as total_obs,\n       sum(case when r.t_tpt is null then 1 else 0 end) as null_buckets,\n       sum(case when r.t_tpt is not null and (r.t_tpt < -5 or r.t_tpt > 200) then 1 else 0 end) as out_of_range_buckets,\n       sum(case when r.t_tpt is not null and (r.t_tpt < -5 or r.t_tpt > 200) then r.n_obs else 0 end) as out_of_range_obs,\n       sum(case when r.t_tpt between -5 and 200 then r.n_obs else 0 end) as used_obs,\n       sum(case when r.t_tpt between -5 and 200 then r.t_tpt * r.n_obs else 0 end) / sum(case when r.t_tpt between -5 and 200 then r.n_obs else 0 end) as mean_t_tpt_c\nfrom readings_10min r\njoin instances i using (instance_id)\nwhere i.well = 'WELL-00001'\n  and i.event_class = 0",
+   "result": "3374|2000175|0|0|0|2000175|117.4638606307448"
+  },
+  {
+   "sql": "select substr(i.start_ts,1,4) as yr, count(*) as n, sum(case when r.p_pdg is not null then 1 else 0 end) as buckets_with_pdg, sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.n_obs else 0 end) as obs_pdg_valid from instances i left join readings_10min r on r.instance_id = i.instance_id where i.well = 'WELL-00002' group by 1 order by 1",
+   "result": "2013|598|598|0\n2014|1822|1822|21556\n2017|7346|7346|0"
+  },
+  {
+   "sql": "select substr(i.start_ts,1,4) as yr,\n       sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.n_obs else 0 end) as obs_used,\n       sum(case when r.p_pdg is not null and r.p_pdg <= 0 then r.n_obs else 0 end) as obs_excluded,\n       sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.p_pdg * r.n_obs else 0 end) / nullif(sum(case when r.p_pdg is not null and r.p_pdg > 0 then r.n_obs else 0 end),0) as mean_p_pdg_pa\nfrom instances i join readings_10min r on r.instance_id = i.instance_id\nwhere i.well = 'WELL-00002'\ngroup by 1 order by 1",
+   "result": "2013|0|346363|\n2014|21556|1011062|42149572.57097792\n2017|0|4307547|"
+  }
+ ]
+}

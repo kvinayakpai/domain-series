@@ -1,0 +1,33 @@
+{
+ "seconds": 1082,
+ "sql_calls": [
+  {
+   "sql": "select flow, min(date) as first_date, max(date) as last_date, count(*) as rows, sum(units) as total_units from daily_flows group by flow order by flow;",
+   "result": "delivery_to_distributor|2023-01-01|2023-08-09|9061|7653464.6725\nfactory_issue|2023-01-01|2023-08-09|9061|7655961.687\nproduction|2023-01-01|2023-08-09|9061|7660572.0\nsales_order|2023-01-01|2023-08-09|9061|7753183.7949"
+  },
+  {
+   "sql": "select sum(units) as factory_issue_units from daily_flows where flow = 'factory_issue' and product = 'POV002L09P' and date between '2023-04-01' and '2023-04-30';",
+   "result": "18407.0"
+  },
+  {
+   "sql": "select sum(units) as july_sales_order_units from daily_flows where flow = 'sales_order' and product = 'SOS001L12P' and date between '2023-07-01' and '2023-07-31';",
+   "result": "164607.236"
+  },
+  {
+   "sql": "select count(*) as products_never_produced from (select product from daily_flows where flow = 'production' group by product having sum(units) = 0);",
+   "result": "10"
+  },
+  {
+   "sql": "select df.product, p.group_code, p.subgroup_code, sum(df.units) as production_units from daily_flows df left join products p on p.product = df.product where df.flow = 'production' group by df.product, p.group_code, p.subgroup_code having sum(df.units) = 0 order by df.product;",
+   "result": "ATPA1K24P|A|ATPA|0.0\nATPPCH5X5K|A|ATPPCH|0.0\nEEA200G24P|E|EEA|0.0\nEEA500G12P|E|EEA|0.0\nMAPA1K24P|M|MAPA|0.0\nPOP015K|P|POP|0.0\nSO0001L12P|S|SO|0.0\nSO0002L09P|S|SO|0.0\nSO0005L04P|S|SO|0.0\nSO0500M24P|S|SO|0.0"
+  },
+  {
+   "sql": "select substr(date,1,7) as month, sum(case when flow='production' then units else 0 end) as production_units, sum(case when flow='delivery_to_distributor' then units else 0 end) as delivered_units, sum(case when flow='production' and units>0 then 1 else 0 end) as production_days, sum(case when flow='delivery_to_distributor' and units>0 then 1 else 0 end) as delivery_days from daily_flows where product='SOS001L12P' group by substr(date,1,7) order by month;",
+   "result": "2023-01|289840.0|283758.74689999997|31|31\n2023-02|281777.0|286971.587|27|28\n2023-03|356967.0|332677.665|31|31\n2023-04|184557.0|201355.2412|20|27\n2023-05|172906.0|162695.163|23|31\n2023-06|190422.0|171168.919|24|27\n2023-07|149427.0|160681.236|25|30\n2023-08|27383.0|33438.333|8|8"
+  },
+  {
+   "sql": "with daily as (select date, sum(case when flow='production' then units else 0 end) as production, sum(case when flow='delivery_to_distributor' then units else 0 end) as delivery from daily_flows where product='SOS001L12P' group by date), cumulative as (select date, production, delivery, sum(production) over (order by date) as cum_production, sum(delivery) over (order by date) as cum_delivery from daily) select count(*) as days, round(avg(cum_production-cum_delivery),6) as avg_cumulative_gap_units, round(avg(delivery),6) as avg_daily_delivery_units, round(avg(cum_production-cum_delivery)/avg(delivery),6) as implied_average_lag_days, round(min(cum_production-cum_delivery),6) as min_gap, round(max(cum_production-cum_delivery),6) as max_gap from cumulative;",
+   "result": "221|15318.369586|7387.994982|2.073414|-13438.832|46767.6708"
+  }
+ ]
+}
