@@ -5,8 +5,8 @@ import { test, expect } from '@playwright/test';
 const cases = [
   { slug: 'why-domain', season: 'Season 1: Store 014' },
   { slug: 'otif', season: 'Season 1: Store 014' },
-  { slug: 'same-question-same-answer', season: 'Season 2: Ontology', part: 'Making it say no record', place: 'post 1 of 8' },
-  { slug: 'does-the-ontology-format-matter', season: 'Season 2: Ontology', part: 'Making it say no record', place: 'post 8 of 8' },
+  { slug: 'same-question-same-answer', season: 'Season 2: Ontology', part: 'Making it say no record', place: 'post 1 of 9' },
+  { slug: 'made-up-answers-on-real-data', season: 'Season 2: Ontology', part: 'Making it say no record', place: 'post 9 of 9' },
 ];
 
 for (const c of cases) {
