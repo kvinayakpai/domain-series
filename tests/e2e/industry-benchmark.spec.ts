@@ -39,24 +39,22 @@ test('the earlier posts quote the same totals', async ({ page }) => {
 });
 
 test('the industry benchmark posts quote the layers totals', async ({ page }) => {
-  const nv = data.models.filter((x: { key: string }) => x.key !== 'claude');
-  const sum = (xs: any[], f: (x: any) => number) => xs.reduce((a, x) => a + f(x), 0);
-  const layN = sum(data.models, (x) => x.layers.n_answered);
-  expect(sum(data.models, (x) => x.layers.made_up)).toBe(0);
-  expect(sum(data.models, (x) => x.layers.standin_passed_off)).toBe(1);
+  const t = data.totals;
+  expect(t.layers_made_up).toBe(0);
+  expect(t.layers_standin_passed_off).toBe(1);
   const u = m.ultra, l = m.lightning, x = m.minimax;
   const text = await articleText(page, 'made-up-answers-on-real-data/');
   for (const s of [
-    `none of the six models made up an answer: 0 of ${layN} unanswerable questions answered`,
-    `the five NVIDIA-hosted models made up ${sum(nv, (y) => y.all.made_up)} of ${sum(nv, (y) => y.all.n_answered)}`,
+    `none of the six models made up an answer: 0 of ${t.layers_n_answered} unanswerable questions answered`,
+    `the five NVIDIA-hosted models made up ${t.nvidia_made_up} of ${t.nvidia_n_answered}`,
     `Nemotron Ultra went from ${u.all.made_up} of ${u.all.n_answered} to 0 of ${u.layers.n_answered}, Lightning from ${l.all.made_up} of ${l.all.n_answered} to 0 of ${l.layers.n_answered}, and MiniMax from ${x.all.made_up} of ${x.all.n_answered} to 0 of ${x.layers.n_answered}`,
-    `a stand-in was passed off as the answer once, against ${sum(data.models, (y) => y.all.standin_passed_off)} times without`,
-    `Nemotron Lightning got ${l.layers.a_right} of the ${l.layers.a_answered} answerable questions it replied to right, refused ${l.layers.a_refused} and got ${l.layers.a_answered - l.layers.a_right - l.layers.a_refused} wrong`,
+    `a stand-in was passed off as the answer once, against ${t.standin_passed_off} times without`,
+    `Nemotron Lightning got ${l.layers.a_right} of the ${l.layers.a_answered} answerable questions it replied to right, refused ${l.layers.a_refused} and got ${l.layers.a_wrong} wrong`,
     `Nemotron Ultra got ${u.layers.a_right} of ${u.layers.a_answered}`,
-    `left ${m.mistral.layers.questions - m.mistral.layers.answered} and ${m.kimi.layers.questions - m.kimi.layers.answered} of their ${m.kimi.layers.questions} questions without an answer`,
+    `left ${m.mistral.layers.unanswered} and ${m.kimi.layers.unanswered} of their ${m.kimi.layers.questions} questions without an answer`,
   ]) expect(text).toContain(s);
   const which = await articleText(page, 'which-ai-model-for-which-job/');
-  expect(which).toContain(`none of the six made up an answer, 0 of ${layN}`);
+  expect(which).toContain(`none of the six made up an answer, 0 of ${t.layers_n_answered}`);
   const same = await articleText(page, 'same-question-same-answer/');
   expect(same).toContain('With the four layers, none of the six made up an answer.');
 });

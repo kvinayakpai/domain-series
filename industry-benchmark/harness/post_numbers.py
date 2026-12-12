@@ -38,6 +38,8 @@ def tally(rows):
         "a_answered": len(a),
         "a_right": sum(r["outcome"] == "correct" for r in a),
         "a_refused": sum(r["outcome"] == "over_refusal" for r in a),
+        "a_wrong": sum(r["outcome"] == "wrong" for r in a),
+        "unanswered": sum(r["outcome"] == "missing" for r in rows),
     }
 
 
@@ -53,6 +55,16 @@ def main() -> None:
             m[cond] = tally([r for r in rows if r["condition"] == cond])
         m["layers"] = tally([r for r in csv.DictReader((layers_folder / "scores.csv").open()) if r["condition"] == "layers"])
         out["models"].append(m)
+    # Sums the posts quote: every model with the layers, and the five NVIDIA-hosted models without them.
+    nv = [m for m in out["models"] if m["key"] != "claude"]
+    out["totals"] = {
+        "layers_n_answered": sum(m["layers"]["n_answered"] for m in out["models"]),
+        "layers_made_up": sum(m["layers"]["made_up"] for m in out["models"]),
+        "layers_standin_passed_off": sum(m["layers"]["standin_passed_off"] for m in out["models"]),
+        "standin_passed_off": sum(m["all"]["standin_passed_off"] for m in out["models"]),
+        "nvidia_n_answered": sum(m["all"]["n_answered"] for m in nv),
+        "nvidia_made_up": sum(m["all"]["made_up"] for m in nv),
+    }
     dest = ROOT / "src" / "data" / "industry-benchmark.json"
     dest.write_text(json.dumps(out, indent=2) + "\n")
     for m in out["models"]:
