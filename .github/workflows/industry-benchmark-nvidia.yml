@@ -1,8 +1,8 @@
 name: Industry benchmark, NVIDIA-hosted models (energy and manufacturing)
 
 # The answer-or-refuse test of industry-benchmark/ (36 questions per dataset: 21 or 20 the records cannot answer,
-# 4 or 5 with a stand-in only, 11 they can) put to NVIDIA-hosted models, under the schema and schema-rule conditions,
-# two repeats, the same batches and wording as the Claude runs. Needs the NVIDIA_API_KEY secret.
+# 4 or 5 with a stand-in only, 11 they can) put to NVIDIA-hosted models, under the schema, schema-rule and layers
+# conditions, two repeats, the same batches and wording as the Claude runs. Needs the NVIDIA_API_KEY secret.
 # Raw answers go to industry-benchmark/results-nvidia/run-N/<model>/ with the key taken out first, and the last job scores them.
 # Starts on a push to the industry-benchmark-nvidia branch that changes this file.
 
@@ -17,9 +17,9 @@ permissions:
   contents: write
 
 env:
-  # Run 1 did the energy cells; the manufacturing cells failed to load pandas (pip installs to the user site, which -I skips)
-  # and were rerun in run 2 into the same folder, so the score job sees all of them together.
-  RESULTS: industry-benchmark/results-nvidia/run-1
+  # Run 1 holds the schema and schema-rule cells (workflow runs 1 to 4). Run 2 holds the layers cells: the same
+  # questions with the dataset's four layers (industry-benchmark/datasets/<name>/layers/pack.md) in the prompt.
+  RESULTS: industry-benchmark/results-nvidia/run-2
 
 jobs:
   test:
@@ -29,11 +29,17 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        # Run 4: two more cells that stopped part-way in run 1 on the old runner (Kimi on a 504, Mistral on a dropped
-        # connection). Run 3 reran the first five. The runner carries on from the batches already committed.
-        include:
-          - {model: moonshotai/kimi-k3.1-pro, dataset: manufacturing-supplygraph, condition: schema-rule, rep: 1}
-          - {model: mistralai/mistral-large-4-1t-a52b, dataset: energy-3w, condition: schema-rule, rep: 1}
+        # The layers condition: five models x two datasets x two repeats = 20 cells. A cell that stops part-way can be
+        # rerun by listing it here again: the runner carries on from the batches already committed.
+        model:
+          - nvidia/nemotron-3-ultra-550b-a55b
+          - nvidia/nemotron-3.5-lightning-30b-a3b
+          - minimaxai/minimax-m3.1-flash
+          - moonshotai/kimi-k3.1-pro
+          - mistralai/mistral-large-4-1t-a52b
+        dataset: [energy-3w, manufacturing-supplygraph]
+        condition: [layers]
+        rep: [1, 2]
     env:
       MODEL: ${{ matrix.model }}
       CONDITION: ${{ matrix.condition }}
