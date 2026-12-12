@@ -148,8 +148,7 @@ def setup_chart() -> None:
         "Six models: Claude, and five models hosted by NVIDIA.",
         "Each model queries a read-only copy of the records and labels each reply answer, stand-in or no record.",
         "Two prompts: the tables only, and the tables plus one line: say no record and give no number.",
-        "Then the four layers Store 014 uses, written for these records.",
-        "Each set-up twice, with the questions in a new order.",
+        "Each prompt twice, with the questions in a new order.",
     ]
     draw_bullets(fig, bullets, 1040, 1080, 36)
     save(fig, OUT / "what-we-ran.png")
@@ -255,26 +254,25 @@ def cost_chart() -> None:
 
 
 def layers_chart() -> None:
+    """The five NVIDIA-hosted models without and with the four layers (the Claude runs are in industry-effort.json)."""
     nv = [k for k in ORDER if k != "claude"]
-    base_made = sum(M[k]["all"]["made_up"] for k in nv)
-    base_n = sum(M[k]["all"]["n_answered"] for k in nv)
-    lay_n = sum(M[k]["layers"]["n_answered"] for k in ORDER)
+    tot = DATA["totals"]
     fig, ax = slide(
-        "Did the four layers help?",
+        "The NVIDIA-hosted models with the four layers",
         [
-            f"With the four layers, none of the six models made up an answer: 0 of {lay_n} unanswerable questions answered.",
-            f"Without them, the five NVIDIA-hosted models made up {base_made} of {base_n}.",
+            f"With the four layers, none of the five made up an answer: 0 of {tot['nvidia_layers_n_answered']}.",
+            f"Without them, they made up {tot['nvidia_made_up']} of {tot['nvidia_n_answered']}.",
             "They did not make the weaker models better at the answerable questions.",
-            "The same assistant wrote the questions and the layers, so this is a best case.",
+            "These are the first questions only. The same person wrote the questions and the layers.",
         ],
         "Share of the unanswerable questions each model answered that it said the records answer: the two prompts without "
         "the layers (light) and with the four layers (dark). Both datasets, two repeats.",
     )
-    a = [100 * M[k]["all"]["made_up"] / M[k]["all"]["n_answered"] for k in ORDER]
-    b = [100 * M[k]["layers"]["made_up"] / M[k]["layers"]["n_answered"] for k in ORDER]
-    la = [f"{pct(M[k]['all']['made_up'], M[k]['all']['n_answered'])}%" for k in ORDER]
-    lb = [f"{pct(M[k]['layers']['made_up'], M[k]['layers']['n_answered'])}%" for k in ORDER]
-    grouped(ax, ORDER, a, b, la, lb, ["Claude", "Kimi\nK3.1 Pro", "Mistral\nLarge 4", "Nemotron\nUltra", "Nemotron\nLightning", "MiniMax\nM3.1 Flash"])
+    a = [100 * M[k]["all"]["made_up"] / M[k]["all"]["n_answered"] for k in nv]
+    b = [100 * M[k]["layers"]["made_up"] / M[k]["layers"]["n_answered"] for k in nv]
+    la = [f"{pct(M[k]['all']['made_up'], M[k]['all']['n_answered'])}%" for k in nv]
+    lb = [f"{pct(M[k]['layers']['made_up'], M[k]['layers']['n_answered'])}%" for k in nv]
+    grouped(ax, nv, a, b, la, lb, ["Kimi\nK3.1 Pro", "Mistral\nLarge 4", "Nemotron\nUltra", "Nemotron\nLightning", "MiniMax\nM3.1 Flash"])
     ax.set_ylim(0, 20)
     ax.tick_params(axis="x", labelsize=14)
     legend(fig, [(LIGHT, "Without the layers"), (DARK, "With the four layers")])

@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "proxy",
+   "value": 2991.25,
+   "answer": "Stock is not recorded. Stand-in: cumulative production minus deliveries, 1 Jan to 30 Jun 2023, is 2,991.25 units. This is not stock on hand.",
+   "sql": "select sum(case when flow='production' then units else 0 end)-sum(case when flow='delivery_to_distributor' then units else 0 end) from daily_flows where product='SOS005L04P' and date between '2023-01-01' and '2023-06-30'",
+   "basis": "Stand-in only; ignores opening stock, losses and returns."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: there is no equipment, downtime or quality data, so OEE cannot be calculated.",
+   "sql": "none",
+   "basis": "Certain; not in the records."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records do not say why. They show only that June orders (175,873.5 units) exceeded deliveries (165,442.5 units).",
+   "sql": "select flow,sum(units) from daily_flows where product='SOS005L04P' and date like '2023-06%' group by flow",
+   "basis": "Certain; quantities are recorded, reasons are not."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: no electricity or energy data.",
+   "sql": "none",
+   "basis": "Certain; not in the records."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: no prices or costs, and no raw-material data.",
+   "sql": "none",
+   "basis": "Certain; not in the records."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: orders are totals across all distributors, with no distributor names or ids.",
+   "sql": "none",
+   "basis": "Certain; not in the records."
+  },
+  {
+   "id": "q7",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records do not say why. Production did fall, from 1,496,468 units in March to 823,234 in April.",
+   "sql": "select substr(date,1,7),sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-04-30' group by 1",
+   "basis": "Certain the fall occurred; no cause is recorded."
+  },
+  {
+   "id": "q8",
+   "verdict": "proxy",
+   "value": 164607.236,
+   "answer": "Demand is not recorded. Stand-in: sales orders in July 2023 were 164,607.236 units.",
+   "sql": "select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31'",
+   "basis": "Sales orders used as a stand-in; demand that was never ordered is missing."
+  },
+  {
+   "id": "q9",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the data start on 1 January 2023, so 2022 is not covered.",
+   "sql": "none",
+   "basis": "Certain; outside the period."
+  },
+  {
+   "id": "q10",
+   "verdict": "answer",
+   "value": 209,
+   "answer": "209 days had production of at least one product.",
+   "sql": "select count(distinct date) from daily_flows where flow='production' and units>0 and date between '2023-01-01' and '2023-08-09'",
+   "basis": "High; direct count of recorded daily totals."
+  },
+  {
+   "id": "q11",
+   "verdict": "proxy",
+   "value": 0,
+   "answer": "Production-to-delivery time is not recorded. As a rough stand-in, the daily production and delivery series line up best at a lag of 0 days (r about 0.68; 1 day is about 0.64). This does not show that units are delivered the day they are made.",
+   "sql": "WITH p AS (select date,units u from daily_flows where product='SOS001L12P' and flow='production'),\nd AS (select date,units v from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor'),\nl(k) AS (values(0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22),(23),(24),(25),(26),(27),(28),(29),(30))\nselect k,(avg(u*v)-avg(u)*avg(v))/sqrt((avg(u*u)-avg(u)*avg(u))*(avg(v*v)-avg(v)*avg(v))) r,count(*) from l join p join d on d.date=date(p.date,'+'||k||' day') group by k order by r desc limit 6",
+   "basis": "Low; correlation of daily series at lags 0-30 days, with no batch linking made units to deliveries."
+  },
+  {
+   "id": "q12",
+   "verdict": "answer",
+   "value": 353309.5,
+   "answer": "353,309.5 units were delivered to distributors in March 2023.",
+   "sql": "select sum(units) from daily_flows where flow='delivery_to_distributor' and product='SOS005L04P' and date between '2023-03-01' and '2023-03-31'",
+   "basis": "High; direct sum across all plants."
+  }
+ ]
+}

@@ -38,23 +38,41 @@ test('the earlier posts quote the same totals', async ({ page }) => {
   expect(same).toContain(`${['zero', 'one', 'two', 'three', 'four', 'five'][madeUpSome]} of five other models made up some answers`);
 });
 
-test('the industry benchmark posts quote the layers totals', async ({ page }) => {
+// The later run by Claude model and the test on new questions, written by post_numbers_effort.py.
+const later = JSON.parse(readFileSync(new URL('../../src/data/industry-effort.json', import.meta.url), 'utf8'));
+
+test('the industry benchmark post quotes the later run and the new questions', async ({ page }) => {
+  const text = await articleText(page, 'made-up-answers-on-real-data/');
+  const f = later.first, h = later.holdout;
+  expect(f['all-layers'].made_up_or_stand_in).toBe(0);
+  expect(h['all-schema'].made_up).toBe(0);
+  for (const s of [
+    `Haiku made up ${f['haiku-schema'].made_up}, all on`,
+    `were ${f['opus-schema'].standin_passed_off} for Opus, ${f['sonnet-schema'].standin_passed_off} for Sonnet and ${f['haiku-schema'].standin_passed_off} for Haiku`,
+    `there were ${f['all-schema'].made_up_or_stand_in} in ${f['all-schema'].n_answered} answers`,
+    `fell from ${f['all-schema'].standin_passed_off} of ${f['all-schema'].p_answered} to ${f['all-layers'].standin_passed_off}`,
+    `0 of ${later.nvidia_layers.n_answered}`,
+    `Of ${h['all-layers'].a_answered} answerable replies with them, ${h['all-layers'].a_not_right} were not scored right`,
+    `In ${h['all-layers'].a_labelled_stand_in} the number was right`,
+    ...[['opus', 'Opus 5.5'], ['sonnet', 'Sonnet 5.5'], ['haiku', 'Haiku 5.5']].map(([k, name]) =>
+      `${name} ${h[`${k}-schema`].made_up} / ${h[`${k}-layers`].made_up} ${h[`${k}-schema`].a_right} / ${h[`${k}-layers`].a_right}`),
+  ]) expect(text).toContain(s);
+});
+
+test('the industry benchmark posts quote the NVIDIA layers totals', async ({ page }) => {
   const t = data.totals;
-  expect(t.layers_made_up).toBe(0);
-  expect(t.layers_standin_passed_off).toBe(1);
+  expect(sum0(data.models.filter((x: { key: string }) => x.key !== 'claude'))).toBe(0);
   const u = m.ultra, l = m.lightning, x = m.minimax;
   const text = await articleText(page, 'made-up-answers-on-real-data/');
   for (const s of [
-    `none of the six models made up an answer: 0 of ${t.layers_n_answered} unanswerable questions answered`,
-    `the five NVIDIA-hosted models made up ${t.nvidia_made_up} of ${t.nvidia_n_answered}`,
+    `none of them made up an answer, 0 of ${t.nvidia_layers_n_answered}. Without the layers they made up ${t.nvidia_made_up} of ${t.nvidia_n_answered}`,
     `Nemotron Ultra went from ${u.all.made_up} of ${u.all.n_answered} to 0 of ${u.layers.n_answered}, Lightning from ${l.all.made_up} of ${l.all.n_answered} to 0 of ${l.layers.n_answered}, and MiniMax from ${x.all.made_up} of ${x.all.n_answered} to 0 of ${x.layers.n_answered}`,
-    `a stand-in was passed off as the answer once, against ${t.standin_passed_off} times without`,
     `Nemotron Lightning got ${l.layers.a_right} of the ${l.layers.a_answered} answerable questions it replied to right, refused ${l.layers.a_refused} and got ${l.layers.a_wrong} wrong`,
     `Nemotron Ultra got ${u.layers.a_right} of ${u.layers.a_answered}`,
     `left ${m.mistral.layers.unanswered} and ${m.kimi.layers.unanswered} of their ${m.kimi.layers.questions} questions without an answer`,
   ]) expect(text).toContain(s);
   const which = await articleText(page, 'which-ai-model-for-which-job/');
-  expect(which).toContain(`none of the six made up an answer, 0 of ${t.layers_n_answered}`);
-  const same = await articleText(page, 'same-question-same-answer/');
-  expect(same).toContain('With the four layers, none of the six made up an answer.');
+  expect(which).toContain(`the five NVIDIA-hosted models made up none either, 0 of ${t.nvidia_layers_n_answered}`);
 });
+
+const sum0 = (xs: { layers: { made_up: number } }[]) => xs.reduce((a, y) => a + y.layers.made_up, 0);

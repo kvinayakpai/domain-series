@@ -64,6 +64,7 @@ def main() -> None:
         "standin_passed_off": sum(m["all"]["standin_passed_off"] for m in out["models"]),
         "nvidia_n_answered": sum(m["all"]["n_answered"] for m in nv),
         "nvidia_made_up": sum(m["all"]["made_up"] for m in nv),
+        "nvidia_layers_n_answered": sum(m["layers"]["n_answered"] for m in nv),
     }
     dest = ROOT / "src" / "data" / "industry-benchmark.json"
     dest.write_text(json.dumps(out, indent=2) + "\n")
