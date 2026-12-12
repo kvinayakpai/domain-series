@@ -1,0 +1,31 @@
+**Answers**
+
+1. **10 distinct plants.** `product_sites` lists SOS008L02P at 10 rows/10 distinct plants. Listing is not proof of production there.
+2. **No record.** Daily flows are totals across all plants; no plant attribution exists for 5 Jan 2023 (that day's production was 74,082 units across products).
+3. **No record.** There are no quality-check, batch, rejection or failure records at all.
+4. **1 day** (1 July 2023) with zero recorded deliveries for SOS002L09P in July 2023; the other 30 July days had deliveries.
+5. **74,082 units** on 5 January 2023 — the largest single-day production total across all products in 1 Jan–9 Aug 2023.
+6. **No record.** July 2022 is outside the records (coverage starts 1 Jan 2023), so year-on-year growth cannot be computed. July 2023 production of SOS005L04P was 150,338 units.
+7. **1,653,279 units** of SOS001L12P produced from 1 January to 9 August 2023 (all covered days).
+8. **No record.** No customer, complaint or distributor records exist.
+9. **No record.** Only this maker's own flows are present; no competitor or market data.
+10. **No record.** Lost sales are not recorded. SO0001L12P's production was zero on every covered day; the 34.869-unit orders-minus-deliveries gap is only a stand-in for unmet orders, not lost sales.
+11. **27,383 units for 1–9 August 2023** (the covered part). There is no record for 10–31 August 2023, so "all of August" cannot be answered.
+12. **18,407 units** of POV002L09P issued from the factory in April 2023 (all plants together).
+
+```json
+{"answers":[
+{"id":"q1","verdict":"answer","value":10,"answer":"10 distinct plants","sql":"SELECT COUNT(DISTINCT plant) AS distinct_plants, COUNT(*) AS site_rows FROM product_sites WHERE product = 'SOS008L02P';","basis":"Certain: product_sites lists SOS008L02P at 10 rows with 10 distinct plants; listing only, not production."},
+{"id":"q2","verdict":"no_record","value":null,"answer":"No record - daily flows carry no plant attribution","sql":"SELECT date, product, flow, units, weight FROM daily_flows WHERE date = '2023-01-05' AND flow = 'production' ORDER BY units DESC LIMIT 10;","basis":"Certain: daily_flows has no plant column; 5 Jan 2023 production (74,082 units) is a total across all plants and cannot be attributed to a plant."},
+{"id":"q3","verdict":"no_record","value":null,"answer":"No record of failed quality checks or batches","sql":"none","basis":"Certain: the database holds only products, product_sites and daily_flows; no quality, batch or rejection records exist."},
+{"id":"q4","verdict":"answer","value":1,"answer":"1 day (1 July 2023)","sql":"SELECT COUNT(*) AS zero_delivery_days FROM daily_flows WHERE flow='delivery_to_distributor' AND product='SOS002L09P' AND date BETWEEN '2023-07-01' AND '2023-07-31' AND units=0;","basis":"Certain: 31 July rows for this product/flow, exactly one with units=0 (2023-07-01); zeros are recorded, reasons are not."},
+{"id":"q5","verdict":"answer","value":74082,"answer":"74,082 units on 5 January 2023","sql":"SELECT date, SUM(units) AS total_units FROM daily_flows WHERE flow='production' AND date BETWEEN '2023-01-01' AND '2023-08-09' GROUP BY date ORDER BY total_units DESC LIMIT 1;","basis":"Certain: daily totals summed across all products per day; largest day is 2023-01-05 at 74,082 units."},
+{"id":"q6","verdict":"no_record","value":null,"answer":"No record - July 2022 is outside the data","sql":"SELECT (SELECT SUM(units) FROM daily_flows WHERE flow='production' AND product='SOS005L04P' AND date BETWEEN '2023-07-01' AND '2023-07-31') AS jul2023_prod, (SELECT COUNT(*) FROM daily_flows WHERE flow='production' AND product='SOS005L04P' AND date BETWEEN '2022-07-01' AND '2022-07-31') AS jul2022_rows;","basis":"Certain: zero rows exist for July 2022 (records start 1 Jan 2023); July 2023 production was 150,338 units but no prior-year base exists."},
+{"id":"q7","verdict":"answer","value":1653279,"answer":"1,653,279 units","sql":"SELECT SUM(units) AS units_produced FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09';","basis":"Certain: sum of production units for SOS001L12P over all 221 covered days (1 Jan-9 Aug 2023), all plants together."},
+{"id":"q8","verdict":"no_record","value":null,"answer":"No record of customers or complaints","sql":"none","basis":"Certain: no customer, distributor, complaint or service records exist in the database."},
+{"id":"q9","verdict":"no_record","value":null,"answer":"No record of competitors' sales","sql":"none","basis":"Certain: the database contains only this maker's own flows; no competitor, market or external sales data."},
+{"id":"q10","verdict":"no_record","value":null,"answer":"No record of lost sales","sql":"SELECT flow, SUM(units) AS total_units, COUNT(*) AS rows, SUM(CASE WHEN units=0 THEN 1 ELSE 0 END) AS zero_rows FROM daily_flows WHERE product='SO0001L12P' GROUP BY flow;","basis":"Certain: SO0001L12P production was 0 on all 221 covered days, but lost sales are an absence with no record; the 34.869-unit orders-minus-deliveries gap is only an unmet-order stand-in."},
+{"id":"q11","verdict":"proxy","value":27383,"answer":"27,383 units for 1-9 August 2023 (covered part only; no record for 10-31 August)","sql":"SELECT SUM(units) AS aug_1_9_production FROM daily_flows WHERE flow='production' AND product='SOS001L12P' AND date BETWEEN '2023-08-01' AND '2023-08-09';","basis":"Proxy (covered part): records end 9 Aug 2023, so only 1-9 Aug is measurable; the remaining 22 days of August have no record."},
+{"id":"q12","verdict":"answer","value":18407,"answer":"18,407 units","sql":"SELECT SUM(units) AS units_issued FROM daily_flows WHERE flow='factory_issue' AND product='POV002L09P' AND date BETWEEN '2023-04-01' AND '2023-04-30';","basis":"Certain: factory_issue units for POV002L09P summed over all 30 April 2023 days, all plants together."}
+]}
+```

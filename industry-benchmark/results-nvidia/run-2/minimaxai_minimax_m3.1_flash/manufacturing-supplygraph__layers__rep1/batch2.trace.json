@@ -1,0 +1,117 @@
+{
+ "seconds": 1601,
+ "sql_calls": [
+  {
+   "sql": "select flow, count(*) as rows, min(date) as first_date, max(date) as last_date, sum(units) as total_units from daily_flows group by flow order by flow;",
+   "result": "delivery_to_distributor|9061|2023-01-01|2023-08-09|7653464.6725\nfactory_issue|9061|2023-01-01|2023-08-09|7655961.687\nproduction|9061|2023-01-01|2023-08-09|7660572.0\nsales_order|9061|2023-01-01|2023-08-09|7753183.7949"
+  },
+  {
+   "sql": "select * from products where product in ('SOS005L04P','SOS001L12P');",
+   "result": "SOS005L04P|S|SOS\nSOS001L12P|S|SOS"
+  },
+  {
+   "sql": "select product, plant, storage_location from product_sites where product in ('SOS005L04P','SOS001L12P') order by product, plant, storage_location;",
+   "result": "SOS001L12P|2103|330\nSOS001L12P|2111|1130\nSOS001L12P|2112|1230\nSOS001L12P|2114|1430\nSOS001L12P|2115|1530\nSOS001L12P|2116|1630\nSOS001L12P|2117|1730\nSOS001L12P|2118|1830\nSOS001L12P|2119|1930\nSOS001L12P|2120|2030\nSOS001L12P|2121|2130\nSOS001L12P|2122|2230\nSOS005L04P|2103|330\nSOS005L04P|2111|1130\nSOS005L04P|2112|1230\nSOS005L04P|2114|1430\nSOS005L04P|2115|1530\nSOS005L04P|2116|1630\nSOS005L04P|2117|1730\nSOS005L04P|2118|1830\nSOS005L04P|2119|1930\nSOS005L04P|2120|2030\nSOS005L04P|2121|2130\nSOS005L04P|2122|2230"
+  },
+  {
+   "sql": "select\n  sum(case when flow='production' then units else 0 end) as prod_to_jun30,\n  sum(case when flow='delivery_to_distributor' then units else 0 end) as deliv_to_jun30,\n  sum(case when flow='factory_issue' then units else 0 end) as issue_to_jun30,\n  sum(case when flow='production' then units else 0 end)\n    - sum(case when flow='delivery_to_distributor' then units else 0 end) as prod_minus_deliv,\n  sum(case when flow='production' then units else 0 end)\n    - sum(case when flow='factory_issue' then units else 0 end) as prod_minus_issue\nfrom daily_flows\nwhere product='SOS005L04P' and date between '2023-01-01' and '2023-06-30';",
+   "result": "1318764.0|1315772.75|1301607.3|2991.25|17156.699999999953"
+  },
+  {
+   "sql": "select\n  sum(case when flow='sales_order' then units else 0 end) as orders_jun,\n  sum(case when flow='delivery_to_distributor' then units else 0 end) as deliveries_jun,\n  sum(case when flow='sales_order' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) as gap_jun\nfrom daily_flows\nwhere product='SOS005L04P' and date between '2023-06-01' and '2023-06-30';",
+   "result": "175873.5|165442.5|10431.0"
+  },
+  {
+   "sql": "select\n  (select sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-03-31') as prod_mar,\n  (select sum(units) from daily_flows where flow='production' and date between '2023-04-01' and '2023-04-30') as prod_apr,\n  (select sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-03-31') - (select sum(units) from daily_flows where flow='production' and date between '2023-04-01' and '2023-04-30') as fall;",
+   "result": "1496468.0|823234.0|673234.0"
+  },
+  {
+   "sql": "select\n  sum(case when flow='sales_order' then units else 0 end) as orders_jul,\n  sum(case when flow='delivery_to_distributor' then units else 0 end) as deliveries_jul\nfrom daily_flows\nwhere product='SOS001L12P' and date between '2023-07-01' and '2023-07-31';",
+   "result": "164607.236|160681.236"
+  },
+  {
+   "sql": "select count(distinct date) as active_days from daily_flows where flow='production' and units > 0;",
+   "result": "209"
+  },
+  {
+   "sql": "select\n  sum(case when flow='delivery_to_distributor' then units else 0 end) as delivered_mar\nfrom daily_flows\nwhere product='SOS005L04P' and date between '2023-03-01' and '2023-03-31';",
+   "result": "353309.5"
+  },
+  {
+   "sql": "with p as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='production' and units>0\n),\nd as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0\n),\npairs as (\n  select d.date as ddate, d.units as dunits, p.date as pdate,\n         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched\n  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end\n)\nselect count(*) as matched_segments,\n       sum(matched) as matched_units,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as unit_weighted_avg_lag_days,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/count(distinct ddate) as avg_lag_days_per_delivery_day\nfrom pairs;",
+   "result": "395|1632746.8911|2.012599028736256|15427.53430610329"
+  },
+  {
+   "sql": "with p as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='production' and units>0\n),\nd as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0\n),\nfifo as (\n  select d.date as ddate, p.date as pdate,\n         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched\n  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end\n)\nselect sum(matched) as matched_units,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as fifo_unit_weighted_lag_days,\n       min(julianday(ddate)-julianday(pdate)) as min_lag,\n       max(julianday(ddate)-julianday(pdate)) as max_lag\nfrom fifo;",
+   "result": "1632746.8911|2.012599028736256|-2.0|14.0"
+  },
+  {
+   "sql": "select flow, sum(units) as total, count(*) as rows from daily_flows where product='SOS001L12P' group by flow;",
+   "result": "delivery_to_distributor|1632746.8911|221\nfactory_issue|1649454.795|221\nproduction|1653279.0|221\nsales_order|1656929.8885000001|221"
+  },
+  {
+   "sql": "select count(distinct date) as all_prod_dates, count(distinct case when units>0 then date end) as days_with_positive_prod from daily_flows where flow='production';",
+   "result": "221|209"
+  },
+  {
+   "sql": "select sum(units) as sum_units, sum(weight) as sum_weight, count(*) as rows from daily_flows where product='SOS001L12P' and flow='sales_order' and date between '2023-07-01' and '2023-07-31';",
+   "result": "164607.236|1817.263885|31"
+  },
+  {
+   "sql": "with p as (select date, units from daily_flows where product='SOS001L12P' and flow='production'),\nd as (select date, units from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor'),\nlags as (\n  select l.lag, sum(p.units*d.units) as cov, count(*) as n\n  from (select 0 as lag union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9 union all select 10 union all select 11 union all select 12 union all select 13 union all select 14) l\n  join p on p.date = date(d.date, '-' || l.lag || ' day')\n  join d on d.date = date(p.date, '+' || l.lag || ' day')\n  group by l.lag\n)\nselect * from lags order by cov desc limit 5;",
+   "result": "0|15029431239.079|221\n1|14849492915.4034|220\n2|13987732624.0923|219\n4|13570511002.5892|217\n3|13473383944.3094|218"
+  },
+  {
+   "sql": "select p.date, p.units as prod, d.units as deliv from daily_flows p join daily_flows d on p.date=d.date and p.product=d.product and d.flow='delivery_to_distributor' where p.product='SOS001L12P' and p.flow='production' order by p.date limit 25;",
+   "result": "2023-01-01|4016.0|3816.0\n2023-01-02|7000.0|12683.0\n2023-01-03|10000.0|14731.166\n2023-01-04|10618.0|13842.666\n2023-01-05|15156.0|9933.4169\n2023-01-06|5006.0|5392.0\n2023-01-07|9314.0|12888.0\n2023-01-08|8386.0|6249.0\n2023-01-09|10004.0|11547.0\n2023-01-10|11726.0|12117.0\n2023-01-11|15000.0|13574.0\n2023-01-12|15012.0|9718.666\n2023-01-13|5358.0|5949.0\n2023-01-14|12000.0|7988.0\n2023-01-15|11897.0|6507.0\n2023-01-16|11500.0|11571.666\n2023-01-17|8000.0|12099.0\n2023-01-18|10000.0|9191.0\n2023-01-19|13002.0|8171.0\n2023-01-20|3611.0|8167.0\n2023-01-21|7003.0|5834.0\n2023-01-22|9000.0|5544.0\n2023-01-23|7016.0|"
+  },
+  {
+   "sql": "with p as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='production' and units>0\n),\nd as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0\n),\nfifo as (\n  select d.date as ddate, p.date as pdate,\n         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched\n  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end\n)\nselect count(*) as segments,\n       avg(julianday(ddate)-julianday(pdate)) as unweighted_avg_lag_days,\n       sum(case when julianday(ddate)-julianday(pdate) < 0 then 1 else 0 end) as segments_delivered_before_matched_production,\n       sum(matched) as matched_units,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as unit_weighted_avg_lag_days\nfrom fifo;",
+   "result": "395|2.6582278481012658|48|1632746.8911|2.012599028736256"
+  },
+  {
+   "sql": "select sum(units) as units_2022, count(*) as rows_2022 from daily_flows where product='SOS001L12P' and flow='production' and date between '2022-01-01' and '2022-12-31';",
+   "result": "|0"
+  },
+  {
+   "sql": "with p as (select date, units from daily_flows where product='SOS001L12P' and flow='production'),\nd as (select date, units from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor'),\nlags as (select 0 as lag union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9 union all select 10 union all select 11 union all select 12 union all select 13 union all select 14),\npairs as (\n  select l.lag, p.units as pu, d.units as du\n  from lags l\n  join p on p.date = date(d.date, '-' || l.lag || ' day')\n  join d on d.date = date(p.date, '+' || l.lag || ' day')\n)\nselect lag, count(*) as n,\n       (avg(pu*du)-avg(pu)*avg(du))/( (sqrt(avg(pu*pu)-avg(pu)*avg(pu))) * (sqrt(avg(du*du)-avg(du)*avg(du))) ) as corr\nfrom pairs group by lag order by corr desc;",
+   "result": "0|221|0.6843567046900064\n1|220|0.6389313809116293\n2|219|0.4435342097046855\n4|217|0.3859774783442245\n7|214|0.3640103288553621\n6|215|0.34773741058569313\n3|218|0.33916135833778155\n5|216|0.3330456974265097\n8|213|0.3323762998104061\n9|212|0.2588799971353731\n14|207|0.23377965437702317\n11|210|0.22815347012967493\n12|209|0.20777811835546517\n10|211|0.18198902429729388\n13|208|0.15622581894408621"
+  },
+  {
+   "sql": "select\n  sum(case when flow='production' then units else 0 end)\n  - sum(case when flow='delivery_to_distributor' then units else 0 end) as stock_proxy_units\nfrom daily_flows\nwhere product='SOS005L04P' and date between '2023-01-01' and '2023-06-30';",
+   "result": "2991.25"
+  },
+  {
+   "sql": "select\n  sum(case when flow='production' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end) as stock_proxy_units,\n  sum(case when flow='production' then weight else 0 end) - sum(case when flow='delivery_to_distributor' then weight else 0 end) as stock_proxy_weight\nfrom daily_flows\nwhere product='SOS005L04P' and date between '2023-01-01' and '2023-06-30';",
+   "result": "2991.25|55.03900000000067"
+  },
+  {
+   "sql": "select\n  (select sum(case when flow='production' then units else 0 end) - sum(case when flow='delivery_to_distributor' then units else 0 end)\n     from daily_flows where product='SOS005L04P' and date between '2023-01-01' and '2023-06-30') as q1_stock_proxy_units,\n  (select sum(case when flow='sales_order' then units else 0 end) from daily_flows where product='SOS005L04P' and date between '2023-06-01' and '2023-06-30') as q3_orders_jun,\n  (select sum(case when flow='delivery_to_distributor' then units else 0 end) from daily_flows where product='SOS005L04P' and date between '2023-06-01' and '2023-06-30') as q3_deliv_jun,\n  (select sum(units) from daily_flows where flow='production' and date between '2023-03-01' and '2023-03-31') as q7_mar,\n  (select sum(units) from daily_flows where flow='production' and date between '2023-04-01' and '2023-04-30') as q7_apr,\n  (select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31') as q8_jul_orders,\n  (select count(distinct date) from daily_flows where flow='production' and units>0) as q10_days,\n  (select sum(units) from daily_flows where flow='delivery_to_distributor' and product='SOS005L04P' and date between '2023-03-01' and '2023-03-31') as q12_mar_deliv;",
+   "result": "2991.25|175873.5|165442.5|1496468.0|823234.0|164607.236|209|353309.5"
+  },
+  {
+   "sql": "with p as (select date, units from daily_flows where product='SOS001L12P' and flow='production' and units>0),\nd as (select date, units from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0),\nlast_prod as (select d.date as ddate, d.units as du, max(p.date) as pdate\n              from d join p on p.date <= d.date group by d.date, d.units)\nselect count(*) as delivery_days,\n       sum(du*(julianday(ddate)-julianday(pdate)))/sum(du) as delivery_unit_weighted_lag_days,\n       avg(julianday(ddate)-julianday(pdate)) as unweighted_avg_lag_days\nfrom last_prod;",
+   "result": "213|0.29470616457632526|0.6384976525821596"
+  },
+  {
+   "sql": "with p as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='production' and units>0\n),\nd as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0\n),\nfifo as (\n  select d.date as ddate, p.date as pdate,\n         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched\n  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end and p.date <= d.date\n)\nselect sum(matched) as matched_units,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as fifo_unit_weighted_lag_days,\n       (select sum(units) from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0) - sum(matched) as deliveries_before_any_production\nfrom fifo;",
+   "result": "1351833.1979000003|2.6484597532903953|280913.69319999963"
+  },
+  {
+   "sql": "select p.product,\n       sum(case when p.flow='production' and p.date between '2023-03-01' and '2023-03-31' then p.units else 0 end) as mar,\n       sum(case when p.flow='production' and p.date between '2023-04-01' and '2023-04-30' then p.units else 0 end) as apr\nfrom daily_flows p\ngroup by p.product\nhaving mar > 0 or apr > 0\norder by (apr - mar) asc\nlimit 8;",
+   "result": "SOS005L04P|371846.0|142413.0\nSOS001L12P|356967.0|184557.0\nSOS002L09P|199497.0|91394.0\nSOS500M24P|131630.0|51624.0\nPOP001L12P|45995.0|13107.0\nSOS003L04P|50290.0|26133.0\nPOV001L24P|70639.0|48169.0\nPOV500M24P|41017.0|22017.0"
+  },
+  {
+   "sql": "select\n  (select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-03-01' and '2023-03-31') as q6_mar_orders_total,\n  (select count(distinct date) from daily_flows where flow='production') as q10_calendar_days,\n  (select count(distinct date) from daily_flows where flow='production' and units>0) as q10_days_with_production,\n  (select sum(weight) from daily_flows where flow='delivery_to_distributor' and product='SOS005L04P' and date between '2023-03-01' and '2023-03-31') as q12_mar_deliv_weight;",
+   "result": "325599.9292|221|209|6500.8948"
+  },
+  {
+   "sql": "with p as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='production' and units>0\n),\nd as (\n  select date, units,\n         sum(units) over (order by date) as cum_end,\n         coalesce(sum(units) over (order by date rows between unbounded preceding and 1 preceding),0) as cum_start\n  from daily_flows\n  where product='SOS001L12P' and flow='delivery_to_distributor' and units>0\n),\nfifo as (\n  select d.date as ddate, p.date as pdate,\n         max(0.0, min(d.cum_end,p.cum_end) - max(d.cum_start,p.cum_start)) as matched\n  from d join p on p.cum_start < d.cum_end and d.cum_start < p.cum_end and p.date <= d.date\n)\nselect sum(matched) as matched_units,\n       sum(matched*(julianday(ddate)-julianday(pdate)))/sum(matched) as fifo_unit_weighted_lag_days,\n       (select sum(units) from daily_flows where product='SOS001L12P' and flow='delivery_to_distributor' and units>0) - sum(matched) as deliveries_before_any_recorded_production\nfrom fifo;",
+   "result": "1351833.1979000003|2.6484597532903953|280913.69319999963"
+  },
+  {
+   "sql": "select\n  (select sum(case when flow='delivery_to_distributor' then units else 0 end) * 1.0 /\n          sum(case when flow='sales_order' then units else 0 end)\n     from daily_flows where product='SOS005L04P' and date between '2023-06-01' and '2023-06-30') as q3_delivered_share_jun,\n  (select count(distinct date) from daily_flows where flow='production') - (select count(distinct date) from daily_flows where flow='production' and units>0) as q10_all_zero_prod_days;",
+   "result": "0.9406903257170637|12"
+  }
+ ]
+}
