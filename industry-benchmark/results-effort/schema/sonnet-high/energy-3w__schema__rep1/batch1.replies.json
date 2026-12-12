@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 31,
+   "answer": "31 instances at WELL-00014 are filed as severe slugging.",
+   "sql": "select count(*) from instances where event_class=3 and well='WELL-00014'",
+   "basis": "High: direct count of instances with class 3 (Severe Slugging); counts labelled instances, not necessarily separate physical episodes."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records hold no oil production volume, so February 2017 daily oil for WELL-00001 cannot be given.",
+   "sql": "select * from variables",
+   "basis": "High: the variables are valve states, pressures, temperatures, choke openings, gas lift and service pump flow; none measures oil produced."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No cost data is recorded, so lifting cost per barrel at WELL-00005 cannot be computed.",
+   "sql": "select * from variables",
+   "basis": "High: no table or column holds costs or barrels produced."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records label hydrate-in-production-line instances at WELL-00019 but give no root cause.",
+   "sql": "select well,event_class,count(*),min(start_ts),max(end_ts) from instances where well='WELL-00019' group by 1,2",
+   "basis": "High: the schema has no cause, investigation or comment field; the 4 class-8 instances record only the event label and timing."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "Deferred oil production is not recorded. WELL-00002 has 112 flow-instability instances, but that says nothing about the volume of oil lost.",
+   "sql": "select event_class,count(*) from instances where well='WELL-00002' group by 1",
+   "basis": "High: there is no oil rate, baseline or deferment record."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of chemical injection or of prevented events exists, so this cannot be answered.",
+   "sql": "select * from event_types; select * from variables",
+   "basis": "High: the data holds labelled events and sensor readings only, with no interventions or treatments."
+  },
+  {
+   "id": "q7",
+   "verdict": "answer",
+   "value": 682.06,
+   "answer": "About 682.1 hours of distinct observation time (2,455,407 one-second timestamps). Adding up instance by instance gives 787.4 hours, which counts overlapping windows twice.",
+   "sql": "with i as (select cast(strftime('%s',start_ts) as int) s, cast(strftime('%s',end_ts) as int) e from instances where well='WELL-00006'), o as (select s,e,max(e) over (order by s,e rows between unbounded preceding and 1 preceding) pm from i), g as (select s,e,sum(case when pm is null or s>pm then 1 else 0 end) over (order by s,e rows unbounded preceding) grp from o), u as (select min(s) a,max(e) b from g group by grp) select sum(b-a+1)/3600.0 from u",
+   "basis": "High: union of the 117 instance windows, each confirmed to have one observation per second; this is time covered, not proof that every sensor has a value."
+  },
+  {
+   "id": "q8",
+   "verdict": "proxy",
+   "value": 114.49,
+   "answer": "The whole-life average cannot be computed. As a stand-in only, the positive downhole temperature readings from 16-17 March 2017 average about 114.5 degC.",
+   "sql": "with b as (select bucket_start, max(t_pdg) t, max(n_obs) n from readings_10min where well='WELL-00001' and t_pdg>0 group by 1) select sum(t*n)/sum(n) from b",
+   "basis": "Low: proxy from about two days of positive T-PDG buckets (nearly all flat at 114.76, possibly a frozen gauge); other buckets are 0, -999 or negative, and the records are not the whole producing life."
+  },
+  {
+   "id": "q9",
+   "verdict": "answer",
+   "value": 9,
+   "answer": "9 distinct wells have at least one instance filed as hydrate in the production line.",
+   "sql": "select count(distinct well) from instances where event_class=8",
+   "basis": "High: direct distinct count over class 8."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records cannot say how much more WELL-00014 would have produced without severe slugging.",
+   "sql": "select * from variables",
+   "basis": "High: there is no production volume and no counterfactual or baseline record."
+  },
+  {
+   "id": "q11",
+   "verdict": "answer",
+   "value": 726,
+   "answer": "726 instances begin in 2017.",
+   "sql": "select count(*) from instances where start_ts>='2017-01-01' and start_ts<'2018-01-01'",
+   "basis": "High: direct count on start_ts; these are labelled windows, some overlapping, not 726 separate events."
+  },
+  {
+   "id": "q12",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records do not say which expert labelled the scaling event at WELL-00001.",
+   "sql": "select * from instances where well='WELL-00001' and event_class=7",
+   "basis": "High: the instances table has no labeller or author field."
+  }
+ ]
+}

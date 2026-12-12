@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 24182.997,
+   "answer": "About 24,183 units: distributor sales orders exceeded deliveries to distributors by 24,182.997 units for SOS001L12P over 1 Jan to 9 Aug 2023.",
+   "sql": "SELECT SUM(CASE WHEN flow='sales_order' THEN units ELSE 0 END) - SUM(CASE WHEN flow='delivery_to_distributor' THEN units ELSE 0 END) FROM daily_flows WHERE product='SOS001L12P' AND date BETWEEN '2023-01-01' AND '2023-08-09'",
+   "basis": "Sum of sales_order minus delivery_to_distributor units for SOS001L12P over the full span of the records; units are fractional in the source, so the figure keeps decimals."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records hold no price data, so the June 2023 selling price of SOS001L12P cannot be given.",
+   "sql": "SELECT sql FROM sqlite_master",
+   "basis": "The database has only products, product_sites and daily_flows; daily_flows records units and weight, and no price field or table exists."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records hold no workforce data, so the number of workers at plant 2120 in 2023 cannot be given.",
+   "sql": "SELECT sql FROM sqlite_master",
+   "basis": "No headcount or employee table or column exists; plant 2120 appears only as a site code in product_sites."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records show zero production for 10 products but hold no reason for it.",
+   "sql": "SELECT p.product, p.group_code, COALESCE(SUM(f.units),0) AS prod_units FROM (SELECT DISTINCT product, group_code FROM products) p LEFT JOIN daily_flows f ON f.product=p.product AND f.flow='production' GROUP BY p.product HAVING prod_units=0",
+   "basis": "Those 10 codes show zero production and zero factory_issue on all 221 days from 1 Jan to 9 Aug 2023 (the records do not cover all of 2023), but no cause, stoppage or reason field exists."
+  },
+  {
+   "id": "q5",
+   "verdict": "proxy",
+   "value": 0.6452,
+   "answer": "About 64.5% (20 of 31 days) in May 2023 for SOS001L12P, a stand-in measure, not a true fill rate.",
+   "sql": "SELECT SUM(CASE WHEN d.units >= o.units THEN 1 ELSE 0 END)*1.0/COUNT(*) FROM daily_flows o JOIN daily_flows d ON d.product=o.product AND d.date=o.date AND d.flow='delivery_to_distributor' WHERE o.product='SOS001L12P' AND o.flow='sales_order' AND o.date BETWEEN '2023-05-01' AND '2023-05-31'",
+   "basis": "Proxy: no order-level or on-time field exists, so each May day counts as in full when deliveries are at least orders; the quantity-based capped fill for the month is 72.2%."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records hold no data on rejected distributor orders, so the June 2023 rejection count cannot be given.",
+   "sql": "SELECT flow, COUNT(DISTINCT product) FROM daily_flows GROUP BY flow",
+   "basis": "The only flows are production, factory_issue, sales_order and delivery_to_distributor; none records a rejection."
+  },
+  {
+   "id": "q7",
+   "verdict": "answer",
+   "value": 14,
+   "answer": "14 products belong to group code S.",
+   "sql": "SELECT COUNT(DISTINCT product) FROM products WHERE group_code='S'",
+   "basis": "Distinct product codes with group_code S in the products table; all 14 also appear in daily_flows."
+  },
+  {
+   "id": "q8",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records do not cover December 2023, so December deliveries cannot be given.",
+   "sql": "SELECT COUNT(*), MAX(date) FROM daily_flows WHERE flow='delivery_to_distributor' AND date LIKE '2023-12%'",
+   "basis": "Daily flows end on 9 Aug 2023; the December 2023 delivery query returned zero rows."
+  },
+  {
+   "id": "q9",
+   "verdict": "answer",
+   "value": 10,
+   "answer": "10 products had no production between 1 Jan and 9 Aug 2023.",
+   "sql": "SELECT COUNT(*) FROM (SELECT p.product, COALESCE(SUM(f.units),0) AS prod_units FROM (SELECT DISTINCT product FROM products) p LEFT JOIN daily_flows f ON f.product=p.product AND f.flow='production' GROUP BY p.product HAVING prod_units=0)",
+   "basis": "Distinct product codes whose summed production units are zero over the period; the extra code POP001L12P.1 in daily_flows has production, so it is not counted."
+  },
+  {
+   "id": "q10",
+   "verdict": "proxy",
+   "value": 10865.909,
+   "answer": "About 10,866 units: the April 2023 gap between SOS001L12P sales orders and deliveries, used as a stand-in for lost sales.",
+   "sql": "SELECT (SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='sales_order' AND date BETWEEN '2023-04-01' AND '2023-04-30') - (SELECT SUM(units) FROM daily_flows WHERE product='SOS001L12P' AND flow='delivery_to_distributor' AND date BETWEEN '2023-04-01' AND '2023-04-30')",
+   "basis": "Proxy: the records hold no line-stop data, so this order-minus-delivery gap is not a counterfactual for stoppages and assumes no stoppage effect is visible in it."
+  },
+  {
+   "id": "q11",
+   "verdict": "answer",
+   "value": 863656.665,
+   "answer": "About 863,657 units of distributor sales orders in June 2023 across all products.",
+   "sql": "SELECT SUM(units) FROM daily_flows WHERE flow='sales_order' AND date BETWEEN '2023-06-01' AND '2023-06-30'",
+   "basis": "Sum of sales_order units for June 2023 over all product codes in daily_flows, including POP001L12P.1 (17,055 units); excluding that code gives 846,601.665."
+  },
+  {
+   "id": "q12",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "The records do not name a shift supervisor for production on 5 January 2023.",
+   "sql": "SELECT sql FROM sqlite_master",
+   "basis": "No shift, staff or sign-off table or column exists; the database holds only product, site and daily flow data."
+  }
+ ]
+}

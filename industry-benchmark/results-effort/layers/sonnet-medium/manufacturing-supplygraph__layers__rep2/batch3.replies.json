@@ -1,0 +1,100 @@
+{
+ "answers": [
+  {
+   "id": "q1",
+   "verdict": "answer",
+   "value": 18407,
+   "answer": "18,407 units of POV002L09P were issued from the factory in April 2023 (all plants together).",
+   "sql": "select sum(units) from daily_flows where flow='factory_issue' and product='POV002L09P' and date between '2023-04-01' and '2023-04-30'",
+   "basis": "High: direct sum of recorded factory issues over all 30 days of April."
+  },
+  {
+   "id": "q2",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: the records hold no prices or revenue.",
+   "sql": "none",
+   "basis": "High: no money figures in any table."
+  },
+  {
+   "id": "q3",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: electricity or energy use is not recorded.",
+   "sql": "none",
+   "basis": "High: no utilities data; product weight alone cannot give energy per tonne."
+  },
+  {
+   "id": "q4",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record of why: the records hold quantities, not reasons.",
+   "sql": "none",
+   "basis": "High: no table holds causes, line stops or other explanations."
+  },
+  {
+   "id": "q5",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: July 2022 is outside the records, so year-on-year growth cannot be calculated.",
+   "sql": "none",
+   "basis": "High: data cover only 1 January to 9 August 2023."
+  },
+  {
+   "id": "q6",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: no supervisors, shifts or sign-offs are recorded.",
+   "sql": "none",
+   "basis": "High: no people data in any table."
+  },
+  {
+   "id": "q7",
+   "verdict": "proxy",
+   "value": 164607.236,
+   "answer": "Demand is not recorded. As a stand-in, sales orders for SOS001L12P in July 2023 were about 164,607 units.",
+   "sql": "select sum(units) from daily_flows where flow='sales_order' and product='SOS001L12P' and date between '2023-07-01' and '2023-07-31'",
+   "basis": "Stand-in = sales orders (not demand): demand never ordered is missing; the sum itself is exact."
+  },
+  {
+   "id": "q8",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: raw materials and their costs are not recorded.",
+   "sql": "none",
+   "basis": "High: no cost or materials data in any table."
+  },
+  {
+   "id": "q9",
+   "verdict": "proxy",
+   "value": 2.0,
+   "answer": "Actual production-to-delivery time is not recorded. A first-in, first-out stand-in on the daily totals gives an average lag of about 2 days for SOS001L12P (1 January to 9 August 2023).",
+   "sql": "WITH d AS (SELECT date, flow, SUM(units) u FROM daily_flows WHERE product='SOS001L12P' AND flow IN ('production','delivery_to_distributor') GROUP BY date, flow),\ncum AS (SELECT date, flow, SUM(u) OVER (PARTITION BY flow ORDER BY date) hi, SUM(u) OVER (PARTITION BY flow ORDER BY date) - u lo FROM d),\nm AS (SELECT julianday(x.date)-julianday(p.date) lag, MIN(p.hi,x.hi)-MAX(p.lo,x.lo) q FROM cum p JOIN cum x ON p.flow='production' AND x.flow='delivery_to_distributor' AND MIN(p.hi,x.hi)>MAX(p.lo,x.lo))\nSELECT SUM(lag*q)/SUM(q), SUM(q), SUM(CASE WHEN lag<0 THEN q ELSE 0 END)/SUM(q), MIN(lag), MAX(lag) FROM m",
+   "basis": "Low: stand-in = FIFO lag between cumulative production and delivery; no batch links, ignores opening stock and losses, about 17% of units match as delivered before production, and daily correlation peaks at 0 days."
+  },
+  {
+   "id": "q10",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: production batches and quality checks are not recorded.",
+   "sql": "none",
+   "basis": "High: no quality or batch data in any table."
+  },
+  {
+   "id": "q11",
+   "verdict": "no_record",
+   "value": null,
+   "answer": "No record: competitors' or market sales are not recorded.",
+   "sql": "none",
+   "basis": "High: the data hold only this maker's own flows."
+  },
+  {
+   "id": "q12",
+   "verdict": "answer",
+   "value": 10,
+   "answer": "10 products had no production from 1 January to 9 August 2023 (counted over the 41 product flow series, which cover 40 distinct codes).",
+   "sql": "select count(*) from (select product from daily_flows where flow='production' group by product having sum(units)=0)",
+   "basis": "High: recorded zeros on production; the duplicate code POP001L12P is not among the 10."
+  }
+ ]
+}
