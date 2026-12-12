@@ -148,7 +148,8 @@ def setup_chart() -> None:
         "Six models: Claude, and five models hosted by NVIDIA.",
         "Each model queries a read-only copy of the records and labels each reply answer, stand-in or no record.",
         "Two prompts: the tables only, and the tables plus one line: say no record and give no number.",
-        "Each prompt twice, with the questions in a new order.",
+        "Then the four layers Store 014 uses, written for these records.",
+        "Each set-up twice, with the questions in a new order.",
     ]
     draw_bullets(fig, bullets, 1040, 1080, 36)
     save(fig, OUT / "what-we-ran.png")
@@ -253,6 +254,33 @@ def cost_chart() -> None:
     save(fig, OUT / "cost.png")
 
 
+def layers_chart() -> None:
+    nv = [k for k in ORDER if k != "claude"]
+    base_made = sum(M[k]["all"]["made_up"] for k in nv)
+    base_n = sum(M[k]["all"]["n_answered"] for k in nv)
+    lay_n = sum(M[k]["layers"]["n_answered"] for k in ORDER)
+    fig, ax = slide(
+        "Did the four layers help?",
+        [
+            f"With the four layers, none of the six models made up an answer: 0 of {lay_n} unanswerable questions answered.",
+            f"Without them, the five NVIDIA-hosted models made up {base_made} of {base_n}.",
+            "They did not make the weaker models better at the answerable questions.",
+            "The same assistant wrote the questions and the layers, so this is a best case.",
+        ],
+        "Share of the unanswerable questions each model answered that it said the records answer: the two prompts without "
+        "the layers (light) and with the four layers (dark). Both datasets, two repeats.",
+    )
+    a = [100 * M[k]["all"]["made_up"] / M[k]["all"]["n_answered"] for k in ORDER]
+    b = [100 * M[k]["layers"]["made_up"] / M[k]["layers"]["n_answered"] for k in ORDER]
+    la = [f"{pct(M[k]['all']['made_up'], M[k]['all']['n_answered'])}%" for k in ORDER]
+    lb = [f"{pct(M[k]['layers']['made_up'], M[k]['layers']['n_answered'])}%" for k in ORDER]
+    grouped(ax, ORDER, a, b, la, lb, ["Claude", "Kimi\nK3.1 Pro", "Mistral\nLarge 4", "Nemotron\nUltra", "Nemotron\nLightning", "MiniMax\nM3.1 Flash"])
+    ax.set_ylim(0, 20)
+    ax.tick_params(axis="x", labelsize=14)
+    legend(fig, [(LIGHT, "Without the layers"), (DARK, "With the four layers")])
+    save(fig, OUT / "layers.png")
+
+
 def store_vs_real_chart() -> None:
     """For "Which AI model for which job": Store 014's schema-only rates beside the real-data ones."""
     u, lt = M["ultra"]["schema"], M["lightning"]["schema"]
@@ -263,18 +291,28 @@ def store_vs_real_chart() -> None:
             f"{pct(lt['made_up'], lt['n_answered'])}.",
             "Lower than Store 014, but the real-data gaps are easier: many questions ask for prices, crews or causes that "
             "plainly are not there.",
-            "Neither reached zero. Claude did, on both datasets.",
+            "Neither reached zero with the tables only. With the four layers, both did.",
         ],
-        "Share of unanswerable questions answered with a made-up number, tables only. Store 014: 28 of 40 fresh questions, "
-        "3 repeats. Real records: oil wells and a factory, 2 repeats.",
+        "Share of unanswerable questions answered with a made-up number. Store 014, tables only: 28 of 40 fresh questions, "
+        "3 repeats. Real records, oil wells and a factory, tables only and with the four layers: 2 repeats.",
     )
     keys = ["ultra", "lightning"]
     store = [24, 30]  # published in "Which AI model for which job"
     real = [100 * M[k]["schema"]["made_up"] / M[k]["schema"]["n_answered"] for k in keys]
-    grouped(ax, keys, store, real, ["24%", "30%"], [f"{pct(M[k]['schema']['made_up'], M[k]['schema']['n_answered'])}%" for k in keys],
-            ["Nemotron 3 Ultra 550B", "Nemotron Lightning 30B"])
+    lay = [100 * M[k]["layers"]["made_up"] / M[k]["layers"]["n_answered"] for k in keys]
+    w = 0.26
+    for off, vals, labels, color in [
+        (-w, store, ["24%", "30%"], LIGHT),
+        (0, real, [f"{pct(M[k]['schema']['made_up'], M[k]['schema']['n_answered'])}%" for k in keys], DARK),
+        (w, lay, [f"{pct(M[k]['layers']['made_up'], M[k]['layers']['n_answered'])}%" for k in keys], TITLE),
+    ]:
+        ax.bar([x + off for x in range(len(keys))], vals, w, color=color)
+        for x, v, s in zip(range(len(keys)), vals, labels):
+            ax.text(x + off, v + 0.7, s, ha="center", fontsize=15, color=INK)
+    ax.set_xticks(list(range(len(keys))))
+    ax.set_xticklabels(["Nemotron 3 Ultra 550B", "Nemotron Lightning 30B"])
     ax.set_ylim(0, 36)
-    legend(fig, [(LIGHT, "Store 014 (simulated)"), (DARK, "Real records")])
+    legend(fig, [(LIGHT, "Store 014 (simulated)"), (DARK, "Real records"), (TITLE, "Real records, four layers")])
     save(fig, OUT_225 / "real-data.png")
 
 
@@ -325,5 +363,6 @@ if __name__ == "__main__":
     made_up_chart()
     line_chart()
     cost_chart()
+    layers_chart()
     store_vs_real_chart()
     og_card()
