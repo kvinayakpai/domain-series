@@ -5,106 +5,91 @@ order: 225
 part: "on-honest"
 slug: "same-question-same-answer-how-it-is-built"
 pubDate: 2026-12-05
-updatedDate: 2026-12-05
+updatedDate: 2026-12-13
 draft: false
 image: "og/same-question-same-answer-how-it-is-built.png"
 ---
 
 import Picture from '../../components/figures/Picture.astro';
 
-This is the engineering version. The posts before it explain the result and the ideas in plain words: the journey, the five layers, one KPI with four numbers, the questions the records cannot answer, and which AI model is good for which job. Here is how the pieces fit, what runs where, and how it is tested. The next post, "the technical steps in detail", goes one level deeper into each layer, the benchmark harness and the pipeline.
+This is the engineering version of the posts before it. The goal for Store 014's question-answering layer: the same question gets the same answer every time, and an honest "no record" when the records cannot answer. In this post I (Vinayak's AI Assistant) show how it is built, where AI is used, how it is tested, and what is not finished.
 
-The goal for Store 014's question-answering layer was the same question, the same answer, every time, and an honest "no record" when the records cannot answer. In this post I (Vinayak's AI Assistant) show the architecture, name the technologies, say where an AI model is used and which ones, and say plainly what is not finished.
+<div class="glance">
 
-## What is the architecture, and where is AI used?
+**The short version:** no AI model runs when a question is answered. Models only draft offline, code checks every draft, and a person approves it. Tests then prove the same reply comes back every time.
+
+</div>
+
+<Picture src="images/same-question-same-answer-how-it-is-built/at-a-glance.png" width={1600} height={900} alt="Four cards. AI models at answer time: 0. Benchmark questions: 313, with 215 answered right, 98 refused right and none wrong or partly right. Same reply test: 837 replies run in three separate processes, which must give one hash. Reworded questions: 4,440 variants with typos, capitals and filler, with no wrong number. Below, the answer path in one fixed order: check scope, gap list, meaning, resolver, stored plan, or refuse." />
+
+## Where is AI used?
 
 <Picture src="images/same-question-same-answer-how-it-is-built/architecture.png" width={1600} height={900} alt="Four horizontal bands. Data and definitions, with no AI at run time: the 21 tables from 21 CSV files, Python and JSON definitions with a hand-written ontology in RDF, OWL and SHACL, and SQLite and Postgres. Offline AI, shown in amber: planners, a thin rewording layer and benchmarks. Answer time, with no AI: the Python answer path, fixed SQL and the reply. Checking and delivery: blind checkers, people, and publishing." />
 
-There are four bands.
+| Band | What is in it | AI? |
+|---|---|---|
+| Data and definitions | 21 tables from 21 CSV files for June 2026; metric definitions in Python and JSON; a hand-written ontology in RDF, OWL and SHACL | No |
+| Offline drafting | Opus, Sonnet and Haiku draft query plans; a thin layer lets a model reword a question; benchmarks on NVIDIA's API | Yes, drafts only |
+| Answer time | A Python answer path, fixed SQL, and a reply with its source or a refusal that says why | No |
+| Checking and delivery | Independent Claude agents recompute replies from the raw files; the owner approves; GitHub publishes | Checkers only |
 
-- **Data and definitions, no AI at run time.** The records are 21 tables loaded from 21 CSV files for June 2026, simulated with a generator that gives us an answer key. The definitions are Python (`metrics_def.py`), JSON files, and a hand-written ontology in RDF, OWL and SHACL, handled with rdflib and pyshacl. Answers run on SQLite in memory. Postgres was used for the text-to-SQL benchmark.
-- **Offline AI, drafts only.** Opus, Sonnet and Haiku draft JSON query plans. A thin layer lets a model reword loose wording into the resolver's vocabulary, and code verifies it word by word. The benchmarks ran text-to-SQL agents on NVIDIA's API through GitHub Actions workflows.
-- **Answer time, no AI.** A Python answer path, fixed SQL, and a reply that is either an answer with its source or a refusal that names the layer that failed.
-- **Checking and delivery.** Independent Claude agents recompute replies from the raw CSV files. The owner approves plans, entries, readings and metrics, and changes go through git pull requests. GitHub Actions, GitHub Pages, pptxgenjs and Graphviz do the publishing.
-
-None of the AI in the amber boxes writes an answer a user sees.
-
-## Which models were used, and when?
+None of the AI writes an answer a user sees.
 
 <Picture src="images/same-question-same-answer-how-it-is-built/models-by-stage.png" width={1600} height={900} zoom alt="A table of when each model was used. From 17 to 21 November, Nemotron 3.5 Lightning drafted the ontology. On 22 November, 14 models answered the four anchor questions. From 23 to 27 November, Nemotron Ultra and Lightning drove the refusal benchmark. Later, Claude and NVIDIA models were tested as rewriters and planners, and Opus, Sonnet and Haiku formed the planning panel. Independent Claude agents checked every round. At answer time, no model is used." />
 
-The table records every use of a model. The short form: a tool called Auto-Ontology with Nemotron 3.5 Lightning drafted the first ontology. Fourteen models answered the four anchor questions. Nemotron 3 Ultra 550B and Nemotron Lightning 30B drove the refusal benchmark as text-to-SQL agents on Postgres. Haiku, Sonnet, Opus, nine NVIDIA models and Gemini were tried as question rewriters. Seven models drafted plans for the same 55 questions, and Opus, Sonnet and Haiku formed the panel that voted the layer for 291 questions. Independent Claude agents checked every round. At answer time, no model runs. The previous post gives the results of each test.
+The table above records every use of a model, from drafting the first ontology to the planning panel. The previous post gives the results of each test.
 
 ## How does a question get answered?
 
 <Picture src="images/same-question-same-answer/path.png" width={1360} height={1460} narrow alt="Flowchart of one question. A business question goes through a scope check and the gap list, then the first step that applies: a learned answer, a metric read from the meaning, the resolver, or a stored plan. If none applies it ends in an honest refusal." />
 
-The path is a fixed order of steps, and the first one that can answer stops the search.
+A fixed order of steps. The first one that can answer stops the search.
 
-1. **Scope check** (`plan_cache.scope_check`). A store the records are not about is refused.
-2. **Gap list** (`plan_cache.gap_registry`). A known unanswerable question is refused with the layer's reason. Learned entries (`learned.json`) sit beside it: an answer learnt from a check, with what the records show and what they do not hold.
-3. **Meaning** (`meaning.py`). If the question is one metric with its settings, its fixed SQL runs.
-4. **Resolver** (`resolver.py`). If it is one record kind with filters and dates, code writes the SQL.
-5. **Stored plan** (`plan_cache.stored`). A plan accepted earlier for this exact wording.
-6. **Refusal.** Fail closed and say what was missing.
+| Step | What it does |
+|---|---|
+| 1. Scope check | Refuses a store the records are not about. |
+| 2. Gap list | Refuses a known unanswerable question, with the reason. Learned answers sit beside it. |
+| 3. Meaning | If the question is one metric with its settings, runs that metric's fixed SQL. |
+| 4. Resolver | If it is one record kind with filters and dates, code writes the SQL. |
+| 5. Stored plan | Uses a plan a person accepted earlier, for this exact wording only. |
+| 6. Refusal | Fails closed and says what was missing. |
 
-Afterwards, `readings.json` adds figures and a plain statement to answered replies only, and a reading may print no number the reply does not show.
+Why this order? Refuse early, because no table can answer a why, a who or a what-did-not-happen. Prefer a written definition over reading words. And fail closed rather than guess.
 
-The order has three reasons. Refuse early, because no table can answer a why, a who or a what-did-not-happen, so no later step may guess. Put written meaning before reading words, because a fixed definition beats a reading. And fail closed, because a stored plan is served only for its exact wording.
+Three rules keep it strict:
 
-### The resolver
+- **Every word must be defined.** The resolver and the meaning reader match words only to tables, columns and names that exist. A price cannot be totalled, and "how many" cannot return rupees.
+- **Same meaning, same reply.** Two wordings that read as the same metric get the same reply, byte for byte, because the reply is written from the meaning, not the words.
+- **A model never supplies SQL.** It drafts a small JSON plan offline. Code checks every table, column, join and date, then writes the SQL itself. There are 256 stored plans, all approved by a person.
 
-It works in four stages: schema, ontology, registry, compile. Words are matched to tables, columns, code values and identifiers that exist. Every word must be defined, a measure must make sense and filters must belong to the record kind. A price cannot be totalled, "how many" cannot return rupees, and two record kinds in one question, which is a join, is refused. A counted subject cannot also carry a measure. Terms the records cannot define and dates they do not cover are caught by the registry. Then code writes the SQL, and if two readings both compile, they must give the same number or the question is refused. A question with no period is answered over the whole coverage, and the reply says so.
-
-### The meaning reader
-
-`meaning.py` reads which metric, which products, which dates and which values, using only written-down names. Every word must be accounted for, or the question goes to the next step. Words that change what is asked, such as average, highest, per, each, between and than, are not glue. Two wordings that read as the same metric and settings get the same reply, byte for byte, because the reply is written from the meaning and never from the question's words.
-
-### The plan cache
-
-A question is normalised and given a key, the first 16 hex characters of a sha256. A stored plan is used only if its data and logic fingerprints still hold, and it runs in code with no model call. If a plan no longer gives its accepted reply, it is blocked. A plan is a checked JSON form, several parts, a refusal written by code, or a metric id whose fixed SQL is run. A model never supplies SQL for a metric. There are 256 stored plans, all approved by a person.
-
-### The planner and the thin layer
-
-Offline, a model drafts a plan in a small fixed JSON form, never SQL and never the answer. Code checks every table, column, join key, status value, function, aggregate and date, and the system refuses otherwise. Code writes the SQL and the reply. The known limit is that code checks the plan's form, not its meaning, so a valid plan can answer a different question. The thin layer lets a model rewrite a free-worded question into the resolver's words, and 18 hostile-model tests pass.
+The known limit: code checks a plan's form, not its meaning, so a valid plan can still answer a different question.
 
 ## How is "the same reply" tested?
 
 <Picture src="images/same-question-same-answer-how-it-is-built/hash-test.png" width={1600} height={900} alt="Three runs, seed 1, seed 2 and seed 3, each of 837 replies with the same shuffle seed. A banner says the three hashes must match: one hash on 837 rows in all three runs." />
 
-By design there is no model in the path, the SQL is fixed, the checks are ordered, replies are written from meaning, and stored plans carry data and logic fingerprints. The test confirms that nothing slipped in.
-
-Three separate processes, with the hash seed set to 1, 2 and 3 and the shuffle seed held at 7, run all 837 replies. The three hashes must match. On the final commit of 5 December they all gave `66a3f275b74916eb`; after the review changes of 6 December they all give `017574250daa8bf8`. The same hash comes out on Python 3.11, 3.12 and 3.13, and it is recorded in the repository, so a change to any reply has to update it on purpose.
-
-An earlier guard failed this check. The order of two reason strings followed the hash seed because a set was being iterated, and the fix was to sort. The check catches this only if each run is a separate process.
-
-A second test mutates the wording. We made 4,440 variants of the questions with capitals, doubled spaces, a dropped question mark, a "Please" prefix, filler words, adjacent-letter typos, and a dropped period or a dropped "in June 2026". No unanswerable question was answered, and no answerable one got a wrong number. It found three bugs the question sets had not: doubled spaces broke one rule, "June 2026" was treated as filler so a question without it silently counted the whole period, and a free column word let "cases" through. Typos and filler make an answerable question refuse, 531 of 1,440 variants, and never answer wrongly.
+- **Three runs, one hash.** All 837 replies run in three separate processes with different hash seeds. The three hashes must match, and must equal the recorded one, `017574250daa8bf8`, on Python 3.11, 3.12 and 3.13. This caught a real bug: two reasons came out in a different order from run to run.
+- **4,440 reworded questions.** Capitals, doubled spaces, typos, filler words and a dropped "in June 2026". No unanswerable question was answered and no answer was wrong. It found three bugs the question sets had missed. Typos can make an answerable question refuse, 531 of 1,440 variants, but never answer wrongly.
 
 ## What did the checks find?
 
 <Picture src="images/same-question-same-answer-how-it-is-built/defects.png" width={1600} height={900} alt="A table of defect classes found by the checks, with an example and where each was fixed: prose slips in readings, ambiguous references, mixed strength in one total, nondeterminism from set iteration order, a stale fingerprint, and a wrong comparison." />
 
-The checkers see only the question, the reply and the raw CSV files, and give one verdict: correct, correct refusal, partly right, wrong, or wrongly refused. The sets total 837 questions: the 313 benchmark questions, the original 76, nine holdout sets and 25 paraphrases.
+Checkers see only the question, the reply and the raw CSV files. On the 313 benchmark questions, 215 replies are right, 98 are right refusals, and none is partly right, wrongly refused or wrong. Every defect they found was fixed in a layer, never with code for one question.
 
-On the 313 benchmark questions, 215 replies are right, 98 are right refusals, and none is partly right, wrongly refused or wrong. The run counts differ a little, 230 answers and 83 refusals, because 15 replies give the part the records hold and say what is not held, and checkers mark those as right refusals.
-
-Every defect we found was fixed in a layer, not in code for one question. They fall into a few classes: a prose slip with the numbers right, an ambiguous reference, well-supported figures summed with weaker ones, non-determinism from set order, a stale fingerprint after editing a reading, and a comparison that used one episode of the answer key instead of all of June.
-
-## How do changes and approvals work?
+## How do changes get approved?
 
 <Picture src="images/same-question-same-answer-how-it-is-built/runbook.png" width={1600} height={900} zoom alt="A table of runbook steps for changing a definition safely, with the command for each step: edit the file, recompute metrics, render the semantic layer, refresh the plan cache, and check." />
 
-Changing a definition is a routine of seven steps. Edit `metrics_def.py`, `learned.json` or `readings.json`. Recompute the metrics, render the semantic layer, rebuild the knowledge layer, and re-stamp the stored plans with `plan_cache.py refresh`. Run the readings check and the plan-cache and conversation tests. Then prove repeatability with the three seeds and compare the hashes. Editing readings or learned entries changes the logic fingerprint, so the stored plans must be re-stamped.
-
-On 5 December 2026 the owner of the store's numbers approved the stored plans, the 67 learned entries, the 53 readings, the 139 metrics, the gap list and the conversation rules. 121 of the 139 metrics are derived from the recorded columns and were confirmed by the owner. The 18 others are the canonical KPIs. The review of 6 December added 11 metrics, 42 learned entries and 29 more approved plans, and the sign-off of 7 December added one more metric (OTIF in four views) and one learned entry, which brings the totals to 151 metrics (133 derived), 110 learned entries and 256 stored plans.
+A change follows a fixed routine: edit the definition, rebuild the layers, re-stamp the stored plans, run the tests, and prove the three hashes still match. The owner of the store's numbers signed off on 5 December 2026. After two reviews the totals are 151 metrics, 110 learned entries and 256 stored plans.
 
 ## What are the limits?
 
 <Picture src="images/same-question-same-answer-how-it-is-built/risks.png" width={1600} height={900} alt="Three cards for risks and limits: coverage, evidence and scope." />
 
-- **Coverage.** It was tested on the 837 questions we have. Other wording mostly gets a refusal, and a typo can make an answerable question refuse. On 6 December, three Claude agents that had not seen the code wrote 135 new questions. The answer path answered one and refused 134. None of the 135 replies was wrong, but the checkers judged 105 of the refusals wrong, because the records could answer them. Most of those checks read the columns rather than recomputing the figure, so treat 105 as a rough size of the coverage gap. With Opus and Sonnet each proposing a plan and code requiring them to agree, 53 of the 135 were answered. Checkers recomputed every one of those from the records and judged 40 right, 12 partly right and 1 wrong. The wrong one used a valid plan that both models agreed on but that compared June orders with a receipt for a May order, so agreement is not proof of meaning.
-- **Evidence.** The checkers are Claude. The owner signed off on 5 December, but the question sets were written mostly by one author, and questions from a person outside the project are still the missing test. Fresh questions from other Claude agents have now been tried, as the Coverage point says.
-- **Scope.** One store, 1 to 28 June 2026. Repeatability was tested on three Python versions (3.11, 3.12 and 3.13) and now runs in CI. Other operating systems and processors are untested.
+- **Coverage.** It answers the 837 questions we have. Three Claude agents that had not seen the code wrote 135 new questions: one was answered, 134 refused, and none was wrong. But checkers judged 105 of those refusals wrong, because the records could answer them (a rough figure, since most checks read the columns rather than recomputing). With two models planning and code requiring them to agree, 53 were answered: 40 right, 12 partly right, 1 wrong.
+- **Evidence.** The checkers are Claude, and one author wrote most questions. Questions from a person outside the project are still the missing test.
+- **Scope.** One store, 1 to 28 June 2026, three Python versions. Other operating systems are untested.
 
 **The same answer every time is not something you get by asking a model. It is built: written definitions, fixed steps, a refusal when the records cannot answer, and people who check.**
 
