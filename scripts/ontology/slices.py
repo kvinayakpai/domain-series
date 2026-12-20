@@ -99,6 +99,32 @@ SLICES = {
             'StockChange': (1, 1, 'a write-off: expired'), 'LostSale': (3, 1, 'the crate was empty'),
         },
     },
+    'an-item-is-the-pack': {
+        'title': 'Part of the Store 014 ontology: an item is the pack',
+        'nodes': {
+            'StoreOrder': (0, 0, ''), 'Pick': (1, 0, ''), 'Case': (2, 0, ''), 'Pallet': (3, 0, ''),
+            'ScanMethod': (0, 1, 'pack code, slot label or pallet label'), 'WarehouseSlot': (1, 1, ''),
+            'Item': (2, 1, 'the pack, known by its GTIN'), 'Product': (3, 1, 'whole-wheat atta'),
+        },
+    },
+    'a-delivery-ends-on-the-shelf': {
+        'title': 'Part of the Store 014 ontology: a delivery ends on the shelf',
+        'nodes': {
+            'Case': (0, 0, ''), 'Pallet': (1, 0, ''), 'Shipment': (2, 0, '^in a delivery window'), 'Receiving': (3, 0, ''),
+            'Stock': (4, 0, ''), 'ScanMethod': (3, 1, 'pack code or pallet label'), 'Place': (4, 1, ''),
+            'Shelf': (4, 2, 'where the delivery ends'),
+        },
+        'thing': {'at place': ['Stock']},
+    },
+    'four-corrections-one-mistake': {
+        'title': 'Part of the Store 014 ontology: four corrections, one mistake',
+        'nodes': {
+            'StockChange': (1, 0, '^with a reason'), 'Stock': (2, 0, ''), 'Receiving': (3, 0, ''),
+            'Product': (0, 1, ''), 'Item': (1, 1, ''), 'Place': (2, 1, ''),
+            'WarehouseSlot': (1, 2, 'in the warehouse'), 'Shelf': (3, 2, 'in the store'),
+        },
+        'thing': {'of item': ['StockChange', 'Stock'], 'at place': ['Stock']},
+    },
     'store-014-ontology': {
         'title': 'Part of the Store 014 ontology: following one bag of atta',
         'nodes': {
