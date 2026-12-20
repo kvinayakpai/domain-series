@@ -148,6 +148,18 @@ SLICES = {
         },
         'thing': {'by customer': ['Complaint']},
     },
+    'the-whole-map': {
+        'title': 'The whole Store 014 ontology: the 22 things and their links, put back together',
+        'nodes': {
+            'StoreOrder': (0, 0, ''), 'Pick': (1, 0, ''), 'Case': (2, 0, ''), 'Pallet': (3, 0, ''),
+            'Shipment': (4, 0, ''), 'Receiving': (5, 0, ''),
+            'Product': (1, 1, ''), 'Item': (2, 1, ''), 'Forecast': (3, 1, ''), 'StockChange': (4, 1, ''), 'Stock': (5, 1, ''),
+            'LostSale': (2, 2, ''), 'Demand': (3, 2, ''), 'Sale': (4, 2, ''), 'Place': (5, 2, ''),
+            'Settlement': (1, 3, ''), 'Debit': (2, 3, ''), 'PaymentAttempt': (3, 3, ''), 'Bill': (4, 3, ''), 'Customer': (5, 3, ''),
+            'Complaint': (1, 4, ''), 'Refund': (2, 4, ''),
+        },
+        'thing': {'at place': ['Stock'], 'by customer': ['Bill']},
+    },
     'store-014-ontology': {
         'title': 'Part of the Store 014 ontology: following one bag of atta',
         'nodes': {
