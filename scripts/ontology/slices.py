@@ -57,6 +57,15 @@ SLICES = {
         'omit': ['assigned item'],
         'thing': {'of item': ['Stock'], 'at place': ['Stock']},
     },
+    'ontology-in-open-standards': {
+        'title': 'Rules 7 and 10 on the graph: the two checks in this blog',
+        'nodes': {
+            'Pick': (0, 0, ''), 'Case': (1, 0, ''), 'Item': (2, 0, '^known by its GTIN'),
+            'ScanMethod': (0, 1, 'pack code, slot label or pallet label'),
+            'Debit': (0, 2, ''), 'PaymentAttempt': (1, 2, ''), 'Bill': (2, 2, ''),
+            'TillStatus': (1, 3, 'approved, declined or timeout'),
+        },
+    },
     'store-014-ontology': {
         'title': 'Part of the Store 014 ontology: following one bag of atta',
         'nodes': {
