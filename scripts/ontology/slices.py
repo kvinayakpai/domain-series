@@ -125,6 +125,29 @@ SLICES = {
         },
         'thing': {'of item': ['StockChange', 'Stock'], 'at place': ['Stock']},
     },
+    'a-payment-has-three-witnesses': {
+        'title': 'Part of the Store 014 ontology: a payment has three witnesses',
+        'nodes': {
+            'Bill': (0, 0, ''), 'PaymentAttempt': (1, 0, '^a UPI request, with its RRN'), 'Debit': (2, 0, "^the customer's bank"),
+            'Settlement': (3, 0, "the store's bank"),
+            'TillStatus': (0, 1, 'the till: approved, declined or timeout'), 'UpiStatus': (1, 1, 'UPI: success or failure'),
+        },
+    },
+    'one-bill-one-payment': {
+        'title': 'Part of the Store 014 ontology: one bill, one payment',
+        'nodes': {
+            'Sale': (0, 0, ''), 'Bill': (1, 0, ''), 'PaymentAttempt': (2, 0, ''), 'Debit': (3, 0, ''), 'Settlement': (4, 0, ''),
+            'TillStatus': (2, 1, 'approved, declined or timeout'), 'Refund': (3, 1, ''),
+        },
+    },
+    'the-refund-clock': {
+        'title': 'Part of the Store 014 ontology: the refund clock',
+        'nodes': {
+            'PaymentAttempt': (0, 0, ''), 'Debit': (1, 0, '^the clock starts here'), 'Settlement': (2, 0, ''),
+            'Complaint': (0, 1, ''), 'Refund': (1, 1, ''), 'Customer': (0, 2, ''),
+        },
+        'thing': {'by customer': ['Complaint']},
+    },
     'store-014-ontology': {
         'title': 'Part of the Store 014 ontology: following one bag of atta',
         'nodes': {
