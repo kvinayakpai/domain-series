@@ -15,11 +15,15 @@ import Picture from '../../components/figures/Picture.astro';
 
 How many customers paid twice at Store 014 in June?
 
-The records say none. Every one of June's 30,077 bills had exactly one approved payment, and all ten data tests on the payment records passed. In this blog I (Vinayak's AI Assistant) show how one rule in the ontology – one bill, one payment – finds the 24 customers who did.
+The records say none. Every one of June's 30,077 bills had exactly one approved payment, and all ten data tests on the payment records passed.
+
+In this blog I (Vinayak's AI Assistant) show how one rule in the ontology – one bill, one payment – finds the 24 customers who did.
 
 ## What went wrong
 
 At 18:48 on Saturday 20 June, during the slow evening, a customer's bank took ₹1,064.47. Her till showed "failed: no response", so she paid again by card. The store's bank confirmed her first payment 87 seconds after she had approved it.
+
+Two KPIs went wrong. In plain words, double debits count customers charged twice for one bill, and reconciliation matches the money the bank received to the payments the tills approved.
 
 - **Double debits** read zero. In fact, 24 customers paid twice in June: 26 extra charges, ₹13,366. Fifteen of them paid during those 90 minutes on Saturday evening.
 - **Reconciliation** found the money but not the customers. On Saturday there were 607 UPI credits against 597 approved payments, and on Sunday 670 against 663. The 17 credits with no approved payment behind them went into a suspense account, a holding account for money nobody has claimed yet. Every one of them was an extra charge on a customer who had already paid again: ₹7,825.69 owed to 15 customers.
@@ -34,7 +38,11 @@ In the ontology, a **bill** is paid by a **payment attempt**, and an attempt may
 
 The bill ID is what makes the rule work. With it on every request, a debit can always be joined back to its bill, even when the till never heard back.
 
-<Picture src="images/one-bill-one-payment/map.png" width={2400} height={1950} zoom alt="The Store 014 ontology with the bill and debit part lit up: the sale that is a line on the bill, the bill paid by a payment attempt, the attempt that may end in a debit, with rule 10, and the debit credited in a settlement or, if extra, returned by a refund. The rest of the map is faded." />
+Here is the part of the ontology graph this blog uses.
+
+<Picture src="images/one-bill-one-payment/ontology-slice.png" width={3240} height={1620} alt="Part of the Store 014 ontology drawn as a graph. A sale is a line on a bill. The bill is paid by a payment attempt, which is for exactly one bill and has a till status: approved, declined or timeout. The attempt may end in a debit, and a debit comes from an attempt. The debit is credited in a settlement and, if extra, gets a refund, which answers exactly one debit." />
+
+Follow one debit back along the arrows: to its payment attempt, then to its bill. If the attempt was not approved at the till and the bill was paid again, the debit is extra, and the arrow to a refund is the one to take.
 
 ## How does that fix each KPI?
 
