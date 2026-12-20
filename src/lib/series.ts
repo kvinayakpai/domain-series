@@ -26,6 +26,7 @@ export const PARTS = [
   { id: 'on-retail', name: 'Retail', short: 'retail', domain: undefined, season: 'ontology', start: false },
   { id: 'on-logistics', name: 'Logistics', short: 'logistics', domain: undefined, season: 'ontology', start: false },
   { id: 'on-payments', name: 'Payments', short: 'payments', domain: undefined, season: 'ontology', start: false },
+  { id: 'on-recap', name: 'The whole map', short: 'the whole map', domain: undefined, season: 'ontology', start: false },
   { id: 'on-together', name: 'Putting it together', short: 'putting it together', domain: undefined, season: 'ontology', start: false },
   { id: 'on-honest', name: 'Making it say no record', short: 'making it say no record', domain: undefined, season: 'ontology', start: false },
   { id: 'og-start', name: 'Oil & Gas: start here', short: 'start here', domain: undefined, season: 'oil-gas', start: true },

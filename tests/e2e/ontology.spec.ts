@@ -43,6 +43,7 @@ const POSTS: [string, string][] = [
   ['a-payment-has-three-witnesses', 'Ontology · Payments: 1 of 3'],
   ['one-bill-one-payment', 'Ontology · Payments: 2 of 3'],
   ['the-refund-clock', 'Ontology · Payments: 3 of 3'],
+  ['the-whole-map', 'Ontology · The whole map'],
   ['learning-ontology-through-ai', 'Ontology · Putting it together: 1 of 6'],
   ['what-would-a-machine-draft', 'Ontology · Putting it together: 2 of 6'],
   ['does-written-down-knowledge-help', 'Ontology · Putting it together: 3 of 6'],
@@ -65,9 +66,9 @@ const PROBLEMS = ['demand-is-not-sales', 'a-correction-needs-a-reason', 'waste-a
 // Post 1 is in Vinayak's voice; the others are narrated by his AI assistant.
 // The six 'putting it together' posts are LinkedIn's text; linkedin.spec.ts checks them.
 const PUBLISHED = ['learning-ontology-through-ai', 'what-would-a-machine-draft', 'does-written-down-knowledge-help', 'start-a-domain-ontology', 'the-auto-ontology-experiment-in-full', 'ontology-tools-in-the-market'];
-const NARRATED = ['why-ontology-matters', 'store-014-ontology', 'ontology-in-open-standards', 'stock-has-a-place', ...PROBLEMS];
+const NARRATED = ['why-ontology-matters', 'store-014-ontology', 'ontology-in-open-standards', 'stock-has-a-place', ...PROBLEMS, 'the-whole-map'];
 // Posts that end with one rule for an agent. The full ontology post lists all twelve instead.
-const ONE_RULE = ['why-ontology-matters', 'ontology-in-open-standards', 'stock-has-a-place', ...PROBLEMS];
+const ONE_RULE = ['why-ontology-matters', 'ontology-in-open-standards', 'stock-has-a-place', ...PROBLEMS, 'the-whole-map'];
 // Posts about a Season 1 problem carry its record and reality lines; the opening posts explain instead.
 const WITH_PAIR = ['stock-has-a-place', ...PROBLEMS];
 
@@ -107,14 +108,14 @@ test('home points to Season 2 ahead of Season 3, and the season pages say which 
   await expect(page.locator('.season')).toHaveText(/season three/i);
 });
 
-test('the season page lists all twenty-nine posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
+test('the season page lists all thirty posts, links the ones that are out, and covers every Season 1 KPI', async ({ page, request }) => {
   await page.goto('ontology/');
   await expect(page.locator('.opener a[href$="/what-is-an-ontology/"]')).toHaveCount(1);
-  await expect(page.locator('.on-posts li')).toHaveCount(29);
+  await expect(page.locator('.on-posts li')).toHaveCount(30);
   await expect(page.locator('.on-posts li.is-out')).toHaveCount(POSTS.length);
-  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(29 - POSTS.length);
+  await expect(page.locator('.on-posts li.is-coming')).toHaveCount(30 - POSTS.length);
   for (const [slug] of POSTS) await expect(page.locator(`.on-posts a[href$="/${slug}/"]`)).toHaveCount(1);
-  await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'Putting it together', 'Making it say no record']);
+  await expect(page.locator('.on-part h3')).toHaveText(['Start here', 'A technical detour', 'Retail', 'Logistics', 'Payments', 'The whole map', 'Putting it together', 'Making it say no record']);
   // Every one of Season 1's eighteen KPIs is solved by some post of the plan.
   const solves = (await page.locator('.on-posts .note').allInnerTexts()).join(' ').toLowerCase();
   const kpis = await kpiList(request);
@@ -397,6 +398,8 @@ const DRAWS_ON: Record<string, string[]> = {
   'a-payment-has-three-witnesses': ['payment-success', 'technical-declines', 'payments'],
   'one-bill-one-payment': ['charged-twice', 'match-rate', 'payments'],
   'the-refund-clock': ['refund-turnaround', 'payments'],
+  // The close of the first fourteen posts quotes its numbers from the posts it sums up.
+  'the-whole-map': ['store-014-ontology', 'stock-has-a-place', 'four-corrections-one-mistake', 'one-bill-one-payment'],
   'same-question-same-answer': ['store-014-ontology'],
   'why-five-layers': ['store-014-ontology'],
   'one-kpi-four-numbers': ['store-014-ontology'],
