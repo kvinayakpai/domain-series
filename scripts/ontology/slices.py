@@ -66,6 +66,39 @@ SLICES = {
             'TillStatus': (1, 3, 'approved, declined or timeout'),
         },
     },
+    'stock-has-a-place': {
+        'title': 'Part of the Store 014 ontology: stock has a place',
+        'nodes': {
+            'StockChange': (0, 0, ''), 'Stock': (1, 1, ''), 'Sale': (2, 0, ''),
+            'Receiving': (0, 1, ''), 'StockBasis': (2, 1, 'seen or believed'), 'Place': (1, 2, ''),
+            'Shelf': (0, 3, 'where a shopper can reach it'), 'Backroom': (1, 3, ''), 'WarehouseSlot': (2, 3, ''),
+        },
+        'omit': ['assigned item'],
+        'thing': {'at place': ['Stock']},
+    },
+    'demand-is-not-sales': {
+        'title': 'Part of the Store 014 ontology: demand is not sales',
+        'nodes': {
+            'Forecast': (0, 0, ''), 'Demand': (1, 0, '^a customer wants an item'), 'Sale': (2, 0, ''), 'Stock': (3, 0, ''),
+            'LostSale': (1, 1, 'no record holds it'), 'Bill': (2, 1, ''),
+        },
+        'thing_to': {'scored against': ['Demand']},
+    },
+    'a-correction-needs-a-reason': {
+        'title': 'Part of the Store 014 ontology: a correction needs a reason',
+        'nodes': {
+            'StockChange': (0, 0, '^receipt, sale, write-off or count'), 'Stock': (1, 0, ''), 'Sale': (2, 0, ''),
+            'Item': (0, 1, ''), 'Product': (1, 1, ''), 'Receiving': (2, 1, ''),
+        },
+        'thing': {'of item': ['StockChange', 'Stock']},
+    },
+    'waste-and-the-empty-shelf': {
+        'title': 'Part of the Store 014 ontology: waste and the empty shelf',
+        'nodes': {
+            'Receiving': (0, 0, ''), 'Stock': (1, 0, ''), 'Sale': (2, 0, ''), 'Demand': (3, 0, ''), 'Forecast': (4, 0, ''),
+            'StockChange': (1, 1, 'a write-off: expired'), 'LostSale': (3, 1, 'the crate was empty'),
+        },
+    },
     'store-014-ontology': {
         'title': 'Part of the Store 014 ontology: following one bag of atta',
         'nodes': {
@@ -119,9 +152,13 @@ def slice_edges(data, spec):
         froms = [e['from']]
         if e['from'].startswith('thing'):
             froms = [f's14:{c}' for c in spec.get('thing', {}).get(label, [])]
+        tos = [e['to']]
+        if e['to'].startswith('thing'):
+            tos = [f's14:{c}' for c in spec.get('thing_to', {}).get(label, [])]
         for f in froms:
-            if f in ids and e['to'] in ids:
-                out.append({**e, 'from': f, 'label': label})
+            for t in tos:
+                if f in ids and t in ids:
+                    out.append({**e, 'from': f, 'to': t, 'label': label})
     return out
 
 
@@ -141,7 +178,16 @@ def draw_slice(data, slug, spec):
     d.text((PAD * 0.5 * k, 44 * k), spec['title'], font=font(30, True), fill=INK)
 
     edges = slice_edges(data, spec)
-    pairs = {(e['from'], e['to']) for e in edges}
+    # two links between the same two classes bow to opposite sides, so their labels don't overlap
+    by_pair = {}
+    for e in edges:
+        by_pair.setdefault(tuple(sorted((e['from'], e['to']))), []).append(e)
+    def bow_of(e):
+        group = by_pair[tuple(sorted((e['from'], e['to'])))]
+        if len(group) < 2:
+            return 0
+        sign = 1 if group.index(e) == 0 else -1
+        return sign if e['from'] < e['to'] else -sign
     fl = font(19)
     labels = []
     for e in edges:
@@ -150,7 +196,7 @@ def draw_slice(data, slug, spec):
         dist = math.hypot(dx, dy)
         ux, uy = dx / dist, dy / dist
         nx, ny = -uy, ux
-        bow = 46 * k if (e['to'], e['from']) in pairs else 0
+        bow = 46 * k * bow_of(e)
         # a quadratic curve; a straight line when there is no link back
         cx, cy = (ax + bx) / 2 + nx * bow * 2, (ay + by) / 2 + ny * bow * 2
         def pt(t):
